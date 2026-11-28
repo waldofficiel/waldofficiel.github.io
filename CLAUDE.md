@@ -624,3 +624,6 @@ cd /home/claude/wo && (python3 -m http.server 8765 >/dev/null 2>&1 &); sleep 1
 - HUD CS (`csHud`/`csTop`) : santé ✚ / gilet 🛡 / argent en bas à gauche, munitions en bas à droite, en haut score des 2 équipes + chrono (rouge si bombe posée) + barres des joueurs en vie. Fil des éliminations à droite (`csFeedFmt` : tueur ︻デ═ arme victime, couleurs d'équipe). On cache barres/EN VIE/ÉLIM en mode cs.
 - Grenades achetables (slots 2-4, `CSGS`) : `gren` (explose, 98 dégâts, rayon 5,5), `flash` (`flashBoom` : écran blanc selon la distance et si on la regarde ; bots `cs.blind`), `fumi` (`smokeBoom` : nuage 15 s, `smokeBlocks` coupe la vue des bots). Elles rebondissent (`grenStep`) puis partent après la mèche (`fuse`). Les bots en lancent une par manche. Réseau : message 'f' comme la patate (`WEAPONS[k].thr`).
 - Plus de dalles roses/bleues aux spawns ; sites A/B juste une légère trace de peinture.
+
+## v158 — Radeau Pétard : retour aux bonshommes bizarres (PAS des humains)
+- Demande du créateur : dans le Radeau Pétard ce sont des petits bonshommes bizarres à grosses fesses, pas des humains. `farter(i)` refait en cartoon : corps en poire (Lathe), énormes fesses en maillot, petites jambes, bras-moufles, yeux globuleux qui louchent, gros nez, grand sourire. `farterQ` n'est plus utilisé. Ne pas remettre de corps humains ici.
