@@ -627,3 +627,10 @@ cd /home/claude/wo && (python3 -m http.server 8765 >/dev/null 2>&1 &); sleep 1
 
 ## v158 — Radeau Pétard : retour aux bonshommes bizarres (PAS des humains)
 - Demande du créateur : dans le Radeau Pétard ce sont des petits bonshommes bizarres à grosses fesses, pas des humains. `farter(i)` refait en cartoon : corps en poire (Lathe), énormes fesses en maillot, petites jambes, bras-moufles, yeux globuleux qui louchent, gros nez, grand sourire. `farterQ` n'est plus utilisé. Ne pas remettre de corps humains ici.
+
+## v159 — Wald Off de retour, salon en vrai 3D, bouton PÉTER, bande-annonce Mode Histoire
+- Skin **Wald Off** (recette `wald` de qskins) n'est plus « bientôt » : tag Créateur, gratuit, skin par défaut, remis une fois sur tout le monde (`waldBack`). Boutique : section « ⭐ SKINS WALD » avec Wald Off + les premiers skins (Léa, Stan, Flubb, Rico, Nova) achetables. `skinThumb` traite aussi les skins détaillés à nom (`QS.LIST[id]`), plus seulement `q<n>`.
+- Salon : les vieux sapins en cônes sont cachés (`userData.coneTree`), remplacés par les vrais arbres 3D. EFFET 3D : la caméra tourne autour du perso selon la souris / l'inclinaison du téléphone (`LPAR`) + respiration.
+- Radeau Pétard : `#bFart` était DANS `#lobby` (donc visible au menu, invisible en partie) → déplacé dans `body`, affiché avec `body.rfplay` (en partie seulement). VISER / TIR AUTO cachés en mode radeau.
+- Launcher, bandes-annonces Mode Histoire (TR[2] cinématique, TR[4] pub) : `epic: 1` + émotion par plan (`q[5]` : open, growl, braam, tender, rise, hunt, drop, title ; `q[6]` = décalage dans la cinématique). Son de cinéma `epicScore` : réverb (convolver), compresseur, vent, cœur qui bat, piano, grognements, BRAAM, riser, chœur, tambours, feu de camp, hurlement de loup, silence avant le coup. Image : bords qui pulsent avec le cœur, fondus au noir, flash + tremblement sur les coups, grain. `window.WRTVSCORE(i, ctx)` = rendu du son hors ligne (tests).
+- Cinématiques : les animaux passent par `FAUNE.prep` (lissés + fourrure) ; `faune.js` chargé par `cine.js`.

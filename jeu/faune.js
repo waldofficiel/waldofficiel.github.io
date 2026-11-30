@@ -115,6 +115,7 @@
       if (d < 70 || a.tame) m.mx.update(dt); else if ((a.lod = (a.lod || 0) + dt) > .2) { m.mx.update(a.lod); a.lod = 0; }
       if (a.flash > 0) { a.flash -= dt; m.root.visible = Math.sin(now * 60) > -.3; } else m.root.visible = true; } }
   window.FAUNE = {
+    prep: function (TT, o) { if (!T) T = TT; prepFur(o); },   /* animaux lissés + fourrure (aussi pour les cinématiques du launcher) */
     _demo: function (TT, sc) { if (!T) T = TT; loadAll(); var keys = Object.keys(K); if (!keys.every(function (k) { return TPLS[k]; })) return null; var c0 = C; C = { scene: sc }; var out = keys.map(function (k) { var m = model(k); m.k = k; return m; }); C = c0; return out; },
     on: false,
     init: function (THREE, ctx, extra) { T = THREE; C = ctx; X = extra || {}; GB = new T.BoxGeometry(1, 1, 1); load(); loadAll(); ON = this.on = true; uiInit(); setTimeout(tamedSpawn, 1500);

@@ -2,7 +2,7 @@
    window.CINE.load(cb)  : charge three + modèles du jeu (créatures, loups, cerfs, taureau, arbres)
    window.CINE.frame(id, t, W, H) -> canvas : dessine le plan « id » au temps t (secondes dans le plan) */
 (function () {
-  var J = '../jeu/', SRC = ['three.min.js', 'GLTFLoader.js', 'SkeletonUtils.js', 'anim.js', 'skins.js', 'qskins.js', 'zombies.js'], READY = false, LOADING = false, CBS = [];
+  var J = '../jeu/', SRC = ['three.min.js', 'GLTFLoader.js', 'SkeletonUtils.js', 'anim.js', 'skins.js', 'qskins.js', 'zombies.js', 'faune.js'], READY = false, LOADING = false, CBS = [];
   var T, R, S, CAM, FOG, HEMI, MOON, RIM, RIM2, FIRE, FLASH, ground, stars, motes, Z = [], ANI = {}, MIX = [], TREES = [], WALLS = [], BOSS = null, CAMPF = null, last = 0;
   window.WG_BASE = J;
   function js(i, cb) { if (i >= SRC.length) return cb(); if (i === 0 && window.THREE) return js(1, cb); var s = document.createElement('script'); s.src = J + SRC[i]; s.onload = function () { js(i + 1, cb); }; s.onerror = function () { js(i + 1, cb); }; document.head.appendChild(s); }
@@ -24,7 +24,7 @@
     ['PineTree_1', 'PineTree_3', 'PineTree_4', 'NormalTree_2', 'DeadTree_1', 'DeadTree_3'].forEach(function (n) { left++; var pre = n.split('_')[0], bark = pre === 'DeadTree' ? 'NormalTree_Bark.jpg' : pre + '_Bark.jpg';
       L.load(J + 'models/trees/' + n + '.glb', function (g) { g.scene.traverse(function (o) { if (!o.isMesh) return; o.castShadow = true; var lf = /leaves/i.test(o.name) || /leaves/i.test(o.material.name || '');
           o.material = new T.MeshStandardMaterial(lf ? { map: tex(pre + '_Leaves.png'), color: '#7a9a8a', alphaTest: .42, side: T.DoubleSide, roughness: .9 } : { map: tex(bark), color: '#b8a8a0', roughness: .95 }); }); TR0[n] = g.scene; fin(); }, null, fin); });
-    ['Wolf', 'Stag', 'Bull', 'Deer'].forEach(function (n) { left++; L.load(J + 'models/animaux/' + n + '.glb', function (g) { ANI[n] = g; fin(); }, null, fin); });
+    ['Wolf', 'Stag', 'Bull', 'Deer'].forEach(function (n) { left++; L.load(J + 'models/animaux/' + n + '.glb', function (g) { try { if (window.FAUNE && FAUNE.prep) FAUNE.prep(T, g.scene); } catch (e) {} ANI[n] = g; fin(); }, null, fin); });
     left++; waitZ(Date.now(), function () { buildZombies(); fin(); }); buildWalls(); buildCamp(); }
   /* zombies au NOUVEAU FORMAT (les mêmes que dans la Survie) : on attend qu'ils soient chargés (25 s max, sinon anciens modèles) */
   var ZK = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
