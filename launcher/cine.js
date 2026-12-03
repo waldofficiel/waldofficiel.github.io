@@ -41,8 +41,20 @@
     g.fillStyle = '#8a5228'; g.fillRect(0, 0, 512, 26); g.fillRect(0, 332, 512, 26); g.fillRect(0, 0, 26, 358); g.fillRect(486, 0, 26, 358);
     var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; var m = new T.MeshStandardMaterial({ map: t, roughness: .8 });
     [[0, 0, -1.5, 0], [-2.5, 0, -4, 1], [2.5, 0, -4, 1], [0, 0, -6.5, 0], [-2.5, 3.5, -4, 1], [2.5, 3.5, -4, 1], [0, 3.5, -6.5, 0], [0, 3.5, -1.5, 0]].forEach(function (p, i) { var w = new T.Mesh(new T.BoxGeometry(5, 3.5, .3), m); w.castShadow = w.receiveShadow = true; w.position.set(p[0], p[1] + 1.75, p[2]); if (p[3]) w.rotation.y = Math.PI / 2; w.userData.y = w.position.y; w.userData.d = i * .3; w.visible = false; S.add(w); WALLS.push(w); }); }
-  function buildCamp() { var g = new T.Group(); for (var i = 0; i < 7; i++) { var l = new T.Mesh(new T.CylinderGeometry(.09, .1, 1.1, 8), new T.MeshStandardMaterial({ color: '#4a2a12', roughness: .9 })); l.rotation.z = Math.PI / 2; l.rotation.y = i / 7 * Math.PI; l.position.y = .1; g.add(l); }
-    var fl = new T.Mesh(new T.ConeGeometry(.45, 1.4, 10), new T.MeshBasicMaterial({ color: '#ffb02a', transparent: true, opacity: .85 })); fl.position.y = .55; g.add(fl); g.userData.fl = fl; g.visible = false; S.add(g); CAMPF = g; }
+  /* FEU DE CAMP : vrai modèle CC0 (Quaternius, bûches + flammes) + vraies flammes en particules (sprites lumineux qui montent, braises, fumée) — plus de cône fait maison */
+  var FTX = null, CPART = [];
+  function fireTex(a, b) { var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, a); gr.addColorStop(.45, b); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); }
+  function buildCamp() { var g = new T.Group(); g.visible = false; S.add(g); CAMPF = g;
+    new T.GLTFLoader().load(J + 'models/nature/bonfire.glb', function (gl) { var o = gl.scene, bb = new T.Box3().setFromObject(o), sz = bb.getSize(new T.Vector3()), sc = 1.35 / Math.max(sz.x, sz.z, .001); o.scale.setScalar(sc); bb.setFromObject(o); o.position.y = -bb.min.y; var c = bb.getCenter(new T.Vector3()); o.position.x = -c.x; o.position.z = -c.z;
+      o.traverse(function (q) { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; var m = q.material; if (m && /fire/i.test(m.name || '')) q.visible = false;   /* les flammes du modèle (blocs) sont remplacées par des particules */ } }); g.add(o); });
+    var tf = fireTex('rgba(255,236,170,1)', 'rgba(255,110,20,.7)'), te = fireTex('rgba(255,220,120,1)', 'rgba(255,90,20,.8)'), ts = fireTex('rgba(70,60,70,.55)', 'rgba(40,30,40,.25)');
+    for (var i = 0; i < 46; i++) { var k = i < 28 ? 'f' : i < 38 ? 'e' : 's', sp = new T.Sprite(new T.SpriteMaterial({ map: k === 'f' ? tf : k === 'e' ? te : ts, transparent: true, depthWrite: false, blending: k === 's' ? T.NormalBlending : T.AdditiveBlending, opacity: 0 }));
+      sp.userData = { k: k, ph: (i * .6180339) % 1, a: i * 2.399, r: k === 'f' ? .05 + (i % 5) * .045 : .1 + (i % 4) * .08 }; g.add(sp); CPART.push(sp); } }
+  function campTick(now) { CPART.forEach(function (p) { var u = p.userData, spd = u.k === 'f' ? 1.25 : u.k === 'e' ? .55 : .22, age = (now * spd + u.ph) % 1, x, y, z, s, o;
+      if (u.k === 'f') { var rr = u.r * (1 - age * .7); x = Math.cos(u.a + now * 2) * rr; z = Math.sin(u.a + now * 2) * rr; y = .2 + age * 1.35 + Math.sin(now * 9 + u.a) * .04; s = (.95 - age * .7) * (1 + Math.sin(now * 13 + u.a) * .15); o = Math.min(1, age * 8) * (1 - age) * .7; p.material.color.setHSL(.09 - age * .08, 1, .55 - age * .25); }
+      else if (u.k === 'e') { x = Math.cos(u.a) * u.r + Math.sin(now * 3 + u.a) * .15 * age; z = Math.sin(u.a) * u.r + Math.cos(now * 2.6 + u.a) * .15 * age; y = .4 + age * 2.6; s = .07; o = (1 - age) * (Math.sin(now * 25 + u.a) > -.3 ? 1 : .3); }
+      else { x = Math.sin(now * .7 + u.a) * .3 * age; z = Math.cos(now * .5 + u.a) * .3 * age; y = 1.3 + age * 3.2; s = .5 + age * 1.6; o = Math.min(1, age * 4) * (1 - age) * .45; }
+      p.position.set(x, y, z); p.scale.set(s, u.k === 'f' ? s * 1.5 : s, 1); p.material.opacity = o; }); }
   var ACT = [];
   function animal(n, x, z, a, clip, sc) { var A = ANI[n]; if (!A || !T.SkeletonUtils) return null; var o = T.SkeletonUtils.clone(A.scene); o.traverse(function (q) { if (q.isMesh) q.castShadow = true; }); o.position.set(x, 0, z); o.rotation.y = Math.PI / 2 - a; o.scale.setScalar(sc || 1); S.add(o);
     var mx = new T.AnimationMixer(o), cl = A.animations.filter(function (c) { return c.name === clip; })[0] || A.animations[0]; mx.clipAction(cl).play(); MIX.push(mx); var q = { o: o, mx: mx, a: a, x0: x }; ACT.push(q); return q; }
@@ -71,7 +83,7 @@
     else if (id === 'loups') { ACT.forEach(function (q) { q.o.position.x = q.x0 + t * 11.5; }); cam(-14 + t * 10.5, 1.2, 8.5, -12 + t * 11.5, .9, 0, 42); }
     else if (id === 'faune') { var a3 = t * .18; cam(Math.sin(a3) * 12, 2.6, Math.cos(a3) * 12, 0, 1, -4, 40); }
     else if (id === 'base') { WALLS.forEach(function (w) { var k = Math.min(1, Math.max(0, (t - w.userData.d) / .35)); w.scale.set(1, Math.max(.001, k), 1); w.position.y = w.userData.y - (1 - k) * 1.75; }); var a4 = .35 + t * .2; cam(Math.sin(a4) * 12, 4.5, Math.cos(a4) * 12 - 4, 0, 3, -4, 42); }
-    else if (id === 'feu') { var fl2 = .8 + Math.sin(now * 17) * .1 + Math.sin(now * 7.3) * .12; FIRE.intensity = 3.2 * fl2; CAMPF.userData.fl.scale.set(fl2, .9 + Math.sin(now * 11) * .15, fl2); var a5 = t * .15; cam(-1 + Math.sin(a5) * 3, 1.5, 6.5, .6, .6, -.4, 40); }
+    else if (id === 'feu') { var fl2 = .8 + Math.sin(now * 17) * .1 + Math.sin(now * 7.3) * .12; FIRE.intensity = 3.2 * fl2; campTick(now); var a5 = t * .15; cam(-1 + Math.sin(a5) * 3, 1.5, 6.5, .6, .6, -.4, 40); }
     R.render(S, CAM); return R.domElement; }
   window.CINE = { ready: function () { return READY; }, frame: frame,
     load: function (cb) { if (READY) return cb && cb(); if (cb) CBS.push(cb); if (LOADING) return; LOADING = true; js(0, function () { try { setup(function () { READY = true; CBS.forEach(function (f) { try { f(); } catch (e) {} }); CBS = []; }); } catch (e) { console.warn('CINE', e); } }); } };

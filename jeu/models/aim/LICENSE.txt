@@ -1,0 +1,2 @@
+drone.glb = « enemy-flying » du Starter Kit FPS de Kenney (www.kenney.nl), https://github.com/KenneyNL/Starter-Kit-FPS
+Modèles 3D sous licence CC0 1.0 (domaine public) : https://creativecommons.org/publicdomain/zero/1.0/
