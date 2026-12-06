@@ -932,7 +932,7 @@
         if (window.ZOMB && ZOMB.on) ZOMB.reset(d ? d.zdead : []); showBed(); }
       stumpsRefresh(); hudRes(); hudBuild(); setTimeout(function () { if (C.state() === 'play') intro(); }, 60); saveT = 0; },
     respawn: function () { var P = me(); P.hp = 100; P.sh = 0; P.vx = P.vz = P.vy = 0; if (P.veh) return false;
-      if (C.CREA) { var A = C.BF && C.ARENA ? C.ARENA : C.TOWNS[0]; P.x = A[1] + (C.PROPM ? 17 : 3) + (Math.random() - .5) * 8; P.z = A[2] + (C.BF ? 0 : 6); P.y = P.gy = C.hgt(P.x, P.z); var kit = C.crKit && C.crKit(); if (!kit) { P.inv = [null, null, null]; P.slot = 0; } C.toast(kit ? '⚔️ C\'EST REPARTI · ' + (P.sh ? '200' : '100') + ' PV' : '🎨 RÉAPPARITION'); return true; }
+      if (C.CREA) { var A = C.BF && C.ARENA ? C.ARENA : C.TOWNS[0]; P.x = A[1] + (C.PROPM ? 17 : 3) + (Math.random() - .5) * 8; P.z = A[2] + (C.BF ? 0 : 6); P.y = P.gy = C.hgt(P.x, P.z); var kit = C.crKit && C.crKit(true); if (!kit) { P.inv = [null, null, null]; P.slot = 0; } C.toast(kit ? '⚔️ C\'EST REPARTI · ' + (P.sh ? '200' : '100') + ' PV' : '🎨 RÉAPPARITION'); return true; }
       if (BED) { P.x = BED.x + Math.cos(BED.a + 1.57) * 1.4; P.z = BED.z + Math.sin(BED.a + 1.57) * 1.4; C.toast('🛏 TU TE RÉVEILLES DANS TON LIT'); }
       else { var T0 = C.TOWNS[0]; P.x = T0[1] + 3; P.z = T0[2] + 6; ['bois', 'pierre', 'metal'].forEach(function (k) { RES[k] = Math.floor(RES[k] / 2); }); hudRes(); C.toast('☠ TU ES MORT · PAS DE LIT : RETOUR AU CAMP (MOITIÉ DES MATÉRIAUX PERDUE)'); }
       P.y = P.gy = Math.max(C.hgt(P.x, P.z), groundAt(P.x, P.z, (BED ? BED.y : 0) + 1)); C.noise(.8, .2, 300); save(); return true; },

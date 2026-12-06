@@ -41,6 +41,7 @@ button{font-family:inherit}
 .bar i{position:absolute;inset:0;width:100%;transform-origin:left;transition:transform .15s}
 .bar span{position:absolute;inset:0;font:800 11px/16px var(--body);padding-left:6px;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
 #hpB i{background:linear-gradient(90deg,#1fd36b,var(--hp))}
+#hpB.ko i{background:linear-gradient(90deg,#ff2b4a,#ff7a3a)!important;animation:koP 1s infinite}@keyframes koP{50%{filter:brightness(1.6)}}
 #shB i{background:linear-gradient(90deg,#1d8fff,var(--shield))}
 #vhB i{background:linear-gradient(90deg,#ff8a3d,var(--sun))}
 body.touch #bars{bottom:auto;top:calc(42px + env(safe-area-inset-top,0px));width:150px}
@@ -1592,7 +1593,7 @@ var SV = null, SVC = null; if (window.SURVIE) try { SURVIE.init(THREE, SVC = { s
       bf: ['⚔️ MAP 1V1', 'Build fight : 200 PV, armes sur le carré, celui qui construit le mieux gagne.', []], prop: ['🎭 PROP HUNT', '1 chercheur tiré au hasard, les autres se transforment en objets. 3 joueurs minimum.', []],
       cs: ['🎯 CS WILD GO', 'Attaquants contre défenseurs : pose la bombe sur A ou B, ou désamorce-la. Achat avec B, poser/désamorcer en maintenant E. Map et vue FPS faites avec le Créatif.', []],
       lave: ['🌋 SOL EN LAVE', 'La lave monte : construis vers le haut, le dernier en vie gagne.', []], obby: ['🏃 PARCOURS', 'Saute de plateforme en plateforme, les points verts te sauvegardent.', []], gg: ['🔫 GUN GAME', 'Chaque élimination te donne l\'arme suivante. Le premier au Fusil Doré gagne.', []], mm: ['🔪 MEURTRE MYSTÈRE', '1 meurtrier caché parmi vous, 1 shérif avec un pistolet. Tout le monde meurt en 1 coup. Observe… et survis.', []] }[TPL] || ['🎨 CRÉATIF', '', []];
-    return { t: M[0], d: M[1], r: M[2].concat(gen) }; }, editRel: function () { return SET.editRel !== false; }, crKit: function () { return crKit(); }, mat500: function () { return !!(rLive() && RCUR && RCUR.mats === '500'); }, genOn: function () { return !CREA || rLive() && (!RCUR || !!RCUR.gen); }, SURV: SURV, CREA: CREA, NOPICK: MODE === 'aim' || MODE === 'city' || MODE === 'raft' || MODE === 'soleil' || MODE === 'lave' || MODE === 'mm' || MODE === 'obby' || MODE === 'cs', get EDITOR() { return terOK(); }, BF: BF, PROPM: PROPM, ARENA: ARENA, BUILD: BUILD, DES: DES, scene: scene, hgt: hgt, TREES: TREES, WALLS: WALLS, MATS: MATS, WMAT: WMAT, BOX: BOX, worldMat: worldMat, TX: TX, PCOL: PROPCOL, TOWNS: TOWNS, LAKE: LAKE, PEAKS: PEAKS, DARKFS: DARKFS, darkIn: darkIn, onLand: onLand, inTown: inTown, nearRoad: nearRoad, ISLM: ISLM, HALF: HALF,
+    return { t: M[0], d: M[1], r: M[2].concat(gen) }; }, editRel: function () { return SET.editRel !== false; }, crKit: function (r) { return crKit(r); }, mat500: function () { return !!(rLive() && RCUR && RCUR.mats === '500'); }, genOn: function () { return !CREA || rLive() && (!RCUR || !!RCUR.gen); }, SURV: SURV, CREA: CREA, NOPICK: MODE === 'aim' || MODE === 'city' || MODE === 'raft' || MODE === 'soleil' || MODE === 'lave' || MODE === 'mm' || MODE === 'obby' || MODE === 'cs', get EDITOR() { return terOK(); }, BF: BF, PROPM: PROPM, ARENA: ARENA, BUILD: BUILD, DES: DES, scene: scene, hgt: hgt, TREES: TREES, WALLS: WALLS, MATS: MATS, WMAT: WMAT, BOX: BOX, worldMat: worldMat, TX: TX, PCOL: PROPCOL, TOWNS: TOWNS, LAKE: LAKE, PEAKS: PEAKS, DARKFS: DARKFS, darkIn: darkIn, onLand: onLand, inTown: inTown, nearRoad: nearRoad, ISLM: ISLM, HALF: HALF,
   setWall: function (w, on) { setWall(w, on); }, bhp: function (x, y, z, h, m) { bHp(x, y, z, h, m); }, meleePl: function (fx, fz, dmg) { var best = null, bd = 2.5; pl.forEach(function (o) { if (o === me || !o.alive || o.mode !== 'ground' || o.veh) return; if (o.team != null && o.team === me.team && (TM() > 1 || TPL === 'cs')) return; if (Math.abs(o.y - me.y) > 1.8) return; var dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz); if (d > bd || (dx * fx + dz * fz) / (d || 1) < .5) return; bd = d; best = o; });
     if (!best) return false; potDmg(best, dmg, me); dmgNum(best.x, best.y + 2.1, best.z, dmg, best.sh > 0, false); return true; }, hitWall: function (w, d, by) { hitWall(w, d, by); }, me: function () { return me; }, cam: function () { return cam; }, camA: function () { return camA; }, camP: function () { return camP; }, state: function () { return state; },
   toast: function (t) { toast(t); }, burst: function () { burst.apply(null, arguments); }, tone: function () { tone.apply(null, arguments); }, noise: function () { noise.apply(null, arguments); }, SFX: SFX, isTouch: isTouch, rayBox: rayBox, hurt: function (p, d) { hurt(p, d, null); },
@@ -1695,7 +1696,8 @@ function rKit(s) { s = s || RCUR || rSetGet(); var L = s.kit === 'perso' ? (s.k 
 function rLive() { return !!(ROUND && ROUND.ph !== 'end'); }
 function rDisarm() { var any = me.inv.some(Boolean) || me.heals.shield || me.heals.mini || me.heals.heal; if (any) { me.inv = [null, null, null]; me.slot = 0; me.heals = { mini: 0, shield: 0, heal: 0, bulle: 0 }; hbKey = ''; if (typeof hudRefresh === 'function') try { hudRefresh(); } catch (e) {} }
   if (items.length) items.slice().forEach(removeItem); }
-function crKit() { if (!rLive() || !RCUR || (TPL !== 'libre' && TPL !== 'bf')) return false; var L = rKit(RCUR); me.inv = [0, 1, 2].map(function (i) { var w = L[i] ? newSlot(L[i]) : null; if (w && TPL === 'bf') w.res = 999; return w; }); me.slot = 0;
+var KEEPINV = null;
+function crKit(respawn) { if (!rLive() || !RCUR || (TPL !== 'libre' && TPL !== 'bf')) return false; var L = rKit(RCUR); if (!respawn) KEEPINV = null; else if (TPL === 'bf' && KEEPINV && KEEPINV.some(function (k) { return k && WEAPONS[k]; })) L = KEEPINV.slice(0, 5); me.inv = [0, 1, 2, 3, 4].map(function (i) { var w = L[i] && WEAPONS[L[i]] ? newSlot(L[i]) : null; if (w && TPL === 'bf') w.res = 999; return w; }); me.slot = 0;
   me.hp = 100; me.sh = RCUR.hp >= 200 ? 100 : 0; me.heals = { mini: 0, shield: RCUR.hp >= 200 ? 2 : 0, heal: 0, bulle: 0 }; hbKey = ''; return true; }
 function rSetLabel(k, v) { var o = (RSOPT[k] || []).filter(function (q) { return q[0] === v; })[0]; return o ? o[1] : k + ' : ' + v; }
 function rSetOpen() { var d = $('rSetM'); if (!d) { d = document.createElement('div'); d.id = 'rSetM'; d.className = 'modal'; document.body.appendChild(d); }
@@ -2899,7 +2901,7 @@ function netPlayer(m) { var p = NETP[m.id]; if (p) { if (m.sk && skOk(m.sk) && (
   NETP[m.id] = p; pl.push(p); toast('👋 ' + p.name + ' A REJOINT LA PARTIE'); netBadge();
   if (SV && SV.myPieces) SV.myPieces().forEach(function (a, k) { setTimeout(function () { netPub({ t: 'b', p: a }); }, k * 40); });   // il reçoit nos constructions
   return p; }
-function netMsg(m) { if (!m || !m.t) return; if (RAFTM && rfMsg(m)) return; if (SOLM && solMsg(m)) return; if (m.t === 'fb') { (m.a || []).forEach(function (e) { e.t = 'f'; if (!e.bid) e.id = m.id; netMsg(e); }); return; } if (m.bid) { if (BOTS[m.bid]) return; if (CREA && m.t === 's' && (!rLive() || ROUND.ids.indexOf(m.bid) < 0)) return; m.id = m.bid; } if (rMsg(m)) return; if (TPL === 'cs' && csMsg(m)) return;
+function netMsg(m) { if (!m || !m.t) return; if (BRN && BRGO && m.t === 's' && m.f && m.f === BRGO.lead) BRSEEN = Math.max(BRSEEN || 0, performance.now());   /* le chef donne des nouvelles */ if (RAFTM && rfMsg(m)) return; if (SOLM && solMsg(m)) return; if (m.t === 'fb') { (m.a || []).forEach(function (e) { e.t = 'f'; if (!e.bid) e.id = m.id; netMsg(e); }); return; } if (m.bid) { if (BOTS[m.bid]) return; if (CREA && m.t === 's' && (!rLive() || ROUND.ids.indexOf(m.bid) < 0)) return; m.id = m.bid; } if (rMsg(m)) return; if (TPL === 'cs' && csMsg(m)) return;
   if (m.t === 'h' && BOTS[m.to]) { var bb = BOTS[m.to]; if (bb.alive) { bb.lastHit = NETP[m.id] || null; bb.lastHitT = performance.now(); hurt(bb, TPL === 'prop' || TPL === 'mm' ? 9999 : m.d, NETP[m.id] || null); } return; }
   if (m.t === 'bs') { if (BRN) brBots(m); return; }
   if (m.t === 'rv') { if (m.to === NETID && me.ko) revive(me); else if (BRN && BRLEAD && /^b\d+$/.test(m.to)) { var rb0 = pl[+m.to.slice(1)]; if (rb0 && rb0.ko) revive(rb0); } return; }
@@ -2954,13 +2956,13 @@ function discoMesh(r) { var g = new THREE.IcosahedronGeometry(r, 2).toNonIndexed
 /* ===== KO / RÉANIMATION (Duo, Trio, Section — comme Fortnite) : on tombe au sol au lieu de mourir si un coéquipier est encore debout.
    5 s invincible, puis 100 PV de KO (qui baissent doucement) qu'un ennemi peut finir ; un coéquipier réanime en restant 10 s à côté (E maintenu). ===== */
 function koCan(c) { if (TM() <= 1 || CREA || SURV || WARMI || c.team == null || c.ko) return false; return pl.some(function (o) { return o !== c && o.alive && !o.ko && o.team === c.team; }); }
-function knock(c, by) { c.ko = true; c.koHp = 100; c.koInv = 5; c.hp = 1; c.sh = 0; c.vx = c.vz = 0; c.danceT = 0; c.dabT = 0; c.revT = 0; c.useT = 0; if (c.veh) leave(c);
+function knock(c, by) { c.ko = true; c.koHp = 100; c.koInv = 1.5; c.koN = (c.koN || 0) + 1; c.hp = 1; c.sh = 0; c.vx = c.vz = 0; c.danceT = 0; c.dabT = 0; c.revT = 0; c.useT = 0; if (c.veh) leave(c);
   feed((by && by.name ? by.name + ' a mis KO ' : '') + c.name + (by && by.name ? '' : ' est KO')); if (c === me) { toast('💀 TU ES KO ! Un coéquipier peut te réanimer'); SFX.hurt(); } teamWipe(c.team); }
 function revive(c) { if (!c || !c.ko) return; c.ko = false; c.koInv = 0; c.hp = 30; c.sh = 0; c.revT = 0; feed(c.name + ' a été réanimé'); if (c === me) toast('💚 RÉANIMÉ !'); burst(c.x, c.y + 1, c.z, 18, ['#7dff6a', '#ffffff', '#3dd6ff'], 5, .2, .8); }
 function teamWipe(team) { if (team == null || TM() <= 1) return; if (pl.some(function (o) { return o.alive && !o.ko && o.team === team; })) return;
   pl.forEach(function (o) { if (o.alive && o.ko && o.team === team && !o.net && !o.remote) { o.ko = false; eliminate(o); } }); }
-function koTick(p, dt) { p.vx = p.vz = 0; if (p.koInv > 0) p.koInv -= dt; else { p.koHp -= dt * 2; if (p.koHp <= 0 && !p.net && !p.remote) { p.ko = false; eliminate(p); return; } }
-  if (p === me) { var e = $('koB'); if (!e) { e = document.createElement('div'); e.id = 'koB'; e.className = 'hud'; document.body.appendChild(e); } e.hidden = false; e.textContent = '💀 KO · ' + (p.koInv > 0 ? 'invincible encore ' + Math.ceil(p.koInv) + ' s' : Math.ceil(p.koHp) + ' PV') + ' · un coéquipier peut te réanimer'; } }
+function koTick(p, dt) { p.vx = p.vz = 0; if (p.koInv > 0) p.koInv -= dt; else { p.koHp -= dt * (3.4 + 1.6 * Math.max(0, (p.koN || 1) - 1)); if (p.koHp <= 0 && !p.net && !p.remote) { p.ko = false; eliminate(p); return; } }
+  if (p === me) { var e = $('koB'); if (!e) { e = document.createElement('div'); e.id = 'koB'; e.className = 'hud'; document.body.appendChild(e); } e.hidden = false; e.textContent = '💀 KO · ' + (p.koInv > 0 ? 'invincible encore ' + Math.ceil(p.koInv) + ' s' : Math.ceil(p.koHp) + ' PV qui descendent') + ' · un coéquipier peut te réanimer'; } }
 function reviveTick(p, dt) { var e = $('koB'); if (e && !e.hidden) e.hidden = true; if (TM() <= 1) return; var tg = null, bd = 2.3; pl.forEach(function (o) { if (o !== p && o.alive && o.ko && o.team === p.team) { var d = dist(o.x, o.z, p.x, p.z); if (d < bd) { bd = d; tg = o; } } });
   if (!tg) { p.revT = 0; return; } REVUI = { lbl: 'RÉANIMER ' + String(tg.name || '').toUpperCase(), k: 0 }; var hold = isTouch || kd('interagir'); if (!hold) { p.revT = 0; return; }
   p.revT = (p.revT || 0) + dt; REVUI.k = p.revT / 10; if (p.revT >= 10) { p.revT = 0; if (tg.net) netPub({ t: 'rv', to: tg.id }); else if (tg.remote) netPub({ t: 'rv', to: 'b' + pl.indexOf(tg) }); else revive(tg); } }
@@ -3821,6 +3823,7 @@ function eliminate(c) {
   if (WARMI && c === me) { warmSpawn(true); return; }   // île d'attente : on réapparaît
   if (SCR.on) { if (c === me) scrEv('death'); else if (c.lastHit === me) scrEv('kill', c.name); }
   if (TPL === 'cs' && CS && c === me) { csKill(me); return; }
+  if (c === me && CREA && TPL === 'bf' && rLive()) KEEPINV = me.inv.map(function (w) { return w && w.k ? w.k : null; });   /* MAP 1V1 : on garde les armes choisies aux générateurs pour la réapparition */
   if (c.crbot) { if (TPL === 'cs') csKill(c); crBotDie(c); return; }
   if (BRN && BRLEAD && c.bot && c.lastHit && c.lastHit.net && performance.now() - (c.lastHitT || 0) < 8000) netPub({ t: 'bk', by: c.lastHit.id, n: c.name });
   if (c === me && CREA) ruleFire('mort');
@@ -4310,6 +4313,7 @@ function update(dt) {
       if (actPress && !p.veh && DOORS.use(p)) actPress = false;   // ouvrir / fermer une porte
       if (actPress && SURV && SV && SV.act()) actPress = false;   // survie : ouvrir son coffre
       if (actPress) { if (p.veh) leave(p); else { var nv = nearVeh(p), sw = nearSwap(p); if (nv) enter(p, nv); else if (sw) { var old = p.inv[p.slot], ca = Math.cos(p.a), sa = Math.sin(p.a);
+          if (CREA && old && !old.h) old = null;   /* CRÉATIF : l'arme qu'on lâche pour en prendre une autre disparaît (pas de tas d'armes par terre) */
           if (old && old.h) { for (var hd = 0; hd < (p.heals[old.h] || 0); hd++) dropItem(p.x - sa * (1 + hd * .35) + ca * .6, p.z + ca * (1 + hd * .35) + sa * .6, old.h); p.heals[old.h] = 0; } else if (old) dropItem(p.x - sa * 1.2 + ca * .6, p.z + ca * 1.2 + sa * .6, old.k, old);
           if (WEAPONS[sw.t]) p.inv[p.slot] = sw.slot; else { p.inv[p.slot] = { h: sw.t }; p.heals[sw.t] = (p.heals[sw.t] || 0) + 1; p.healSel = sw.t; }
           removeItem(sw); hbKey = ''; SFX.pick(); toast((WEAPONS[sw.t] || HEAL[sw.t]).name.toUpperCase()); } } }
@@ -4516,8 +4520,9 @@ function icon0(g, k, w, h) {
   g.fillStyle = c; g.fillRect(4, -6, L * .5, 3); g.restore();
 }
 function hud() { if (me && me.stam != null) { var sb = $('stamB'); sb.classList.toggle('on', me.stam < .995 && state === 'play'); sb.firstChild.style.width = Math.round(me.stam * 100) + '%'; }
-  $('hpB').firstChild.style.transform = 'scaleX(' + Math.max(0, me.hp) / 100 + ')'; $('shB').firstChild.style.transform = 'scaleX(' + me.sh / 100 + ')';
-  setT2($('hpB').lastChild, Math.max(0, Math.ceil(me.hp)) + ' VIE'); setT2($('shB').lastChild, Math.ceil(me.sh) + ' BOUCLIER');
+  var hpv = me.ko ? Math.max(0, me.koHp || 0) : Math.max(0, me.hp);   /* KO : la barre de vie montre les 100 PV de KO qui descendent */
+  $('hpB').firstChild.style.transform = 'scaleX(' + hpv / 100 + ')'; $('shB').firstChild.style.transform = 'scaleX(' + me.sh / 100 + ')'; $('hpB').classList.toggle('ko', !!me.ko);
+  setT2($('hpB').lastChild, Math.ceil(hpv) + (me.ko ? ' KO' : ' VIE')); setT2($('shB').lastChild, Math.ceil(me.sh) + ' BOUCLIER');
   $('vhB').hidden = !me.veh; if (me.veh) { $('vhB').firstChild.style.transform = 'scaleX(' + Math.max(0, me.veh.hp / me.veh.max) + ')'; setT2($('vhB').lastChild, VT[me.veh.k].name + (me.veh.nitro ? ' · nitro ×' + me.veh.nitro : '')); }
   setT('alive', String(pl.filter(function (c) { return c.alive; }).length)); setT('kills', String(me.kills));
   var cw = cur(me); setT('wname', me.veh || me.mode !== 'ground' ? '' : SV && SV.tool() ? SV.toolName() : cw ? WEAPONS[cw.k].name + (cw.rlT > 0 ? ' · recharge…' : ' · ' + cw.mag + ' / ' + cw.res) : SURV ? 'Pioche ⛏ : casse des arbres et des pierres' : RAFTM || SOLM || CREA ? '' : 'Pas d\'arme : ramasse-en une !');
@@ -5184,11 +5189,11 @@ function warmSpawn(dead) { var a = Math.random() * 6.283, r = Math.random() * (W
 function warmGround(p) { var d = Math.hypot(p.x - WX, p.z - WZ); if (d < WR0 + 1) p.gy = Math.max(p.gy, WY); if (p === me && d > WR0 - .5 && d < WR0 + 25 && p.y > -1) { var k = (WR0 - .5) / d; p.x = WX + (p.x - WX) * k; p.z = WZ + (p.z - WZ) * k; } }
 function warmTick(dt) { var left = BRGO ? BRGO.wend - Date.now() : 0, d = $('warmB'); if (d) d.textContent = '🏝️ ÎLE D\'ATTENTE · le bus part dans ' + Math.max(0, Math.ceil(left / 1000)) + ' s · ' + (1 + Object.keys(NETP).length) + ' joueur(s)';
   if (left <= 0) warmEnd(); }
-function warmEnd() { WARMI = false; if (WMESH) WMESH.visible = false; var d = $('warmB'); if (d) d.hidden = true; reset(); WAIT0 = performance.now(); toast('🚌 EMBARQUEMENT DANS LE BUS !'); }
+function warmEnd() { WARMI = false; BRSEEN = performance.now() + 8000;   /* le temps que le chef relance la partie : pas de « TU REPRENDS LA PARTIE » à tort */ if (WMESH) WMESH.visible = false; var d = $('warmB'); if (d) d.hidden = true; reset(); WAIT0 = performance.now(); toast('🚌 EMBARQUEMENT DANS LE BUS !'); }
 function netLate() { var k = 0, iv = setInterval(function () { if (NETON) netPub({ t: 'late', i: BRGO.ls }); if (++k > 6) clearInterval(iv); }, 800); }
 function brLate(i) { if (BRGONE.indexOf(i) < 0) BRGONE.push(i); var p = pl[i]; if (p && p.bot) { p.gone = true; p.alive = false; if (p.model) p.model.root.visible = false; } }
-function brStale() { if (BRN && !BRLEAD && BRSEEN && state === 'play' && !WARMI && performance.now() - BRSEEN > 7000) {   /* le chef a quitté la partie : on reprend ses bots (ils redeviennent des IA chez nous) pour pouvoir finir */
-    BRLEAD = true; pl.forEach(function (p) { if (p.bot && p.remote) { p.remote = false; p.tx = null; } }); toast('👑 TU REPRENDS LA PARTIE'); return; }
+function brStale() { if (BRN && !BRLEAD && BRSEEN && state === 'play' && !WARMI && performance.now() - BRSEEN > 15000) {   /* le chef a quitté la partie : on reprend ses bots (ils redeviennent des IA chez nous) pour pouvoir finir */
+    BRLEAD = true; BRTAKE = true; pl.forEach(function (p) { if (p.bot && p.remote) { p.remote = false; p.tx = null; } }); toast('👑 TU REPRENDS LA PARTIE'); return; }
   if (!BRN || BRLEAD || !BRSEEN || performance.now() - BRSEEN > 3000) return; var now = performance.now(); pl.forEach(function (p) { if (p.bot && p.remote && p.alive && p.seenB && now - p.seenB > 4000) { p.alive = false; p.gone = true; if (p.model) p.model.root.visible = false; } }); }
 function brTeamOf(f) { var T = BRGO && BRGO.teams; if (T && f != null && T[f] != null) return T[f]; var h = 0; String(f || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 9973; }); return 900 + h % 1000; }
 function brTeams() { if (!BRN || !BRGO || !BRGO.teams) return; var tmz = Math.max(1, TM()), K = 0, T = BRGO.teams; Object.keys(T).forEach(function (k) { K = Math.max(K, T[k] + 1); });
@@ -5196,8 +5201,10 @@ function brTeams() { if (!BRN || !BRGO || !BRGO.teams) return; var tmz = Math.ma
 function srand(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function brSendBots(dt) { if (!BRN || !BRLEAD || WARMI) return; BRT -= dt; if (BRT > 0) return; BRT = .25; var a = [];
   for (var i = 1; i < pl.length; i++) { var p = pl[i]; if (p.net || p.gone) continue; var w = cur(p); a.push([i, +p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1), +p.a.toFixed(2), Math.round(p.hp + p.sh), p.alive ? 1 : 0, w ? w.k : '', ['bus', 'fall', 'glide', 'ground'].indexOf(p.mode), p.crouch ? 1 : 0, p.ko ? 1 : 0]); }
-  netPub({ t: 'bs', b: a, w: WIN ? 1 : 0 }); }
-function brBots(m) { BRSEEN = performance.now(); if (BRLEAD) return; if (m.w) pl.forEach(function (p) { if (p.bot && p.remote && p.alive) { p.alive = false; p.model.root.visible = false; } });   /* le chef a gagné : tous ses bots sont morts */
+  netPub({ t: 'bs', b: a, w: WIN ? 1 : 0, f0: FR.id }); }
+var BRTAKE = false;
+function brBots(m) { BRSEEN = performance.now(); if (BRLEAD && BRTAKE && BRGO && m.f0 === BRGO.lead) { BRLEAD = false; BRTAKE = false; }   /* le vrai chef est revenu (simple coupure) : on lui rend ses bots au lieu d'avoir 2 chefs */
+  if (BRLEAD) return; if (m.w) pl.forEach(function (p) { if (p.bot && p.remote && p.alive) { p.alive = false; p.model.root.visible = false; } });   /* le chef a gagné : tous ses bots sont morts */
   m.b.forEach(function (q) { var p = pl[q[0]]; if (!p || p.net || p === me) return; p.remote = true; p.tx = q[1]; p.ty = q[2]; p.tz = q[3]; p.ta = q[4]; p.hp = Math.min(100, q[5]); p.sh = Math.max(0, q[5] - 100);
     if (p.alive && !q[6]) { p.alive = false; p.model.root.visible = false; } else if (!p.alive && q[6]) p.alive = true; p.mode = ['bus', 'fall', 'glide', 'ground'][q[8]] || 'ground'; p.crouch = !!q[9]; p.ko = !!q[10];
     var wk = WEAPONS[q[7]] ? q[7] : null; p.inv[0] = wk ? (p.inv[0] && p.inv[0].k === wk ? p.inv[0] : { k: wk, mag: 1, res: 0, rlT: 0 }) : null; p.slot = 0; p.seenB = performance.now(); }); }

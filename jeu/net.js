@@ -3,7 +3,7 @@
    (sujet wr4/<salon>/...). Sans code, tous ceux qui lancent la même map tombent ensemble (salon public).
    Petit client MQTT 3.1.1 fait maison (CONNECT, SUBSCRIBE, PUBLISH QoS 0, PING). */
 (function () {
-  var BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  var BROKERS = window.WR_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   /* DEUX RELAIS EN MÊME TEMPS (emqx + hivemq) : on publie sur les deux, on lit les deux et on enlève les doublons (n° de message q).
      Avant : si un joueur n'arrivait pas à joindre le 1er relais, il passait au 2e… et ne voyait plus ses potes restés sur le 1er. */
   var C = [], up = false, room = '', base = '', id = '', onMsg = null, onState = null, enc = new TextEncoder(), dec = new TextDecoder(), seq = 0, SEEN = {}, SEENN = 0;
