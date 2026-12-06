@@ -14,11 +14,11 @@ M = {
   'obby':   ('bg_obby', 'ch_jump', 'PARCOURS', 'IMPOSSIBLE ?!', (60, 200, 255), '🍄🤯', 'R', 1),
   'gg':     ('bg_gg', 'ch_gun', 'GUN GAME', '10 ARMES', (255, 210, 40), '🔫💥', 'R', 0),
   'mm':     ('bg_mm', 'ch_think', 'QUI EST LE', 'MEURTRIER ?', (220, 30, 40), '🔪😨', 'R', 1),
-  'aim':    ('bg_aim', 'ch_gun', 'AIM WALD', '100% PRÉCIS', (0, 230, 255), '🎯😤', 'R', 1),
+  'aim':    ('bg_aim', 'ch_gun', 'AIM', 'ENTRAÎNE-TOI|À SHOOT !', (0, 230, 255), '🎯😤', 'R', 0),
   'cs':     ('bg_cs', 'ch_gun', 'CS WILD GO', 'PLANTE LA BOMBE', (255, 170, 40), '💣🔥', 'R', 0),
   'zw':     ('bg_zw', 'ch_gun', 'FIN DE ZONE', 'DERNIER EN VIE', (170, 60, 255), '🌪️💀', 'R', 0),
   'soleil': ('bg_soleil', 'ch_think', '1, 2, 3...', 'SOLEIL !', (255, 60, 120), '🚦😳', 'R', 1),
-  'raft':   ('bg_raft', 'ch_jump', 'RADEAU', 'PÉTARD !!', (90, 230, 80), '💨🤣', 'R', 0),
+  'raft':   ('bg_raft', 'ch_farters', 'RADEAU', 'PÉTARD !!', (90, 230, 80), '💨🤣', 'R', 0),
   'city':   ('bg_city', 'ch_gun', 'WALD CITY', 'LA VILLE !', (255, 120, 200), '🏙️🏍️', 'R', 0),
 }
 
@@ -108,15 +108,19 @@ def build(mode):
     im.alpha_composite(rays.filter(ImageFilter.GaussianBlur(3)))
     try:
         ch = Image.open('/home/claude/thumbs/%s.png' % chk).convert('RGBA'); bb = ch.getbbox(); ch = ch.crop(bb)
-        hh = int(H * .9); ch = ch.resize((int(ch.width * hh / ch.height), hh), Image.LANCZOS); ch = outline(ch, 13, col)
-        im.alpha_composite(ch, (int(W - ch.width + 18) if side == 'R' else int(-ch.width * .08), H - ch.height + 30))
+        if chk == 'ch_farters':   # les bonshommes du radeau, en GROS, en bas
+            ww = int(W * 1.32); ch = ch.resize((ww, int(ch.height * ww / ch.width)), Image.LANCZOS); ch = outline(ch, 13, col); im.alpha_composite(ch, ((W - ch.width) // 2, H - ch.height + 70))
+        else:
+            hh = int(H * .9); ch = ch.resize((int(ch.width * hh / ch.height), hh), Image.LANCZOS); ch = outline(ch, 13, col)
+            im.alpha_composite(ch, (int(W - ch.width + 18) if side == 'R' else int(-ch.width * .08), H - ch.height + 30))
     except FileNotFoundError:
         pass
     text(im, l1, 26, 30, 118, (255, 255, 255), 5)
-    w2, h2 = text(im, l2, 20, 170, 104 if len(l2) < 12 else 84, ((255, 236, 80), (255, 140, 20)), 4)
+    for n2, part in enumerate(l2.split('|')): text(im, part, 20, 170 + n2 * 112, 104 if len(part) < 12 else 84, ((255, 236, 80), (255, 140, 20)), 4)
     es = list(emos.replace('️', ''))
-    if es: emoji(im, es[0], 40, H - 250, 150, 12)
-    if len(es) > 1: emoji(im, es[1], 250, H - 200, 120, -10)
+    top = chk == 'ch_farters'
+    if es: emoji(im, es[0], W - 300 if top else 40, 40 if top else H - 250, 150, 12)
+    if len(es) > 1: emoji(im, es[1], W - 150 if top else 250, 150 if top else H - 200, 120, -10)
     if arr: arrow(im, 230, H - 300, -.35, 230)
     # cadre néon fin
     d = ImageDraw.Draw(im); d.rectangle((3, 3, W - 4, H - 4), outline=col + (255,), width=6)
