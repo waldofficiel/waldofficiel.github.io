@@ -41,6 +41,7 @@ button{font-family:inherit}
 .bar i{position:absolute;inset:0;width:100%;transform-origin:left;transition:transform .15s}
 .bar span{position:absolute;inset:0;font:800 11px/16px var(--body);padding-left:6px;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
 #hpB i{background:linear-gradient(90deg,#1fd36b,var(--hp))}
+#elimB{position:fixed;left:50%;top:27%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;z-index:40;text-align:center;font-family:WRtop,'Russo One',Impact,sans-serif}#elimB.on{animation:elimA 1.9s cubic-bezier(.2,1.4,.3,1) forwards}#elimB b{display:block;font-size:clamp(34px,5.2vw,64px);font-style:italic;letter-spacing:2px;color:#fff;-webkit-text-stroke:2px #1a0820;text-shadow:0 0 18px #ff2bd6,0 0 36px #b44dff,0 4px 0 #1a0820}#elimB span{display:block;font:800 clamp(14px,1.7vw,20px) Inter,sans-serif;color:#ffd23d;text-shadow:0 2px 6px #000;margin-top:2px;text-transform:uppercase}#elimB i{display:inline-block;margin-top:6px;font:900 12px Inter,sans-serif;font-style:normal;color:#fff;background:linear-gradient(90deg,#ff2bd6,#7a2fff);padding:3px 10px;border-radius:99px}@keyframes elimA{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}12%{opacity:1;transform:translate(-50%,-50%) scale(.95)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(.9)}}
 #hpB.ko i{background:linear-gradient(90deg,#ff2b4a,#ff7a3a)!important;animation:koP 1s infinite}@keyframes koP{50%{filter:brightness(1.6)}}
 #shB i{background:linear-gradient(90deg,#1d8fff,var(--shield))}
 #vhB i{background:linear-gradient(90deg,#ff8a3d,var(--sun))}
@@ -1638,6 +1639,10 @@ var SOFT = (function () { var N = 700, mk = function (add) { var g = new THREE.B
         P[i * 3] = p.x; P[i * 3 + 1] = p.y; P[i * 3 + 2] = p.z; C[i * 3] = p.r; C[i * 3 + 1] = p.gg; C[i * 3 + 2] = p.b; Z[i] = p.s0 * (q === S.haze ? 1.2 + t * 1.5 : 1.6 - t * .9); A[i] = Math.max(0, p.l > 0 ? (q === S.haze ? .5 : 1) * Math.min(1, t * 8) * (1 - t) : 0); }
       if (any) ['position', 'aCol', 'aSize', 'aA'].forEach(function (k) { q.g.attributes[k].needsUpdate = true; }); }); };
   return S; })();
+/* ÉLIMINATION : gros bandeau animé au centre + éclat lumineux sur la victime (au lieu d'un simple petit message) */
+function elimFx(name, c) { var e = $('elimB'); if (!e) { e = document.createElement('div'); e.id = 'elimB'; document.body.appendChild(e); }
+  e.innerHTML = '<b>ÉLIMINÉ</b><span>' + String(name || '').replace(/[<>&]/g, '') + '</span><i>' + (me.kills || 0) + ' ÉLIM.</i>'; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('on'); }, 1900);
+  if (c && c.x != null) { burst(c.x, (c.y || 0) + 1.1, c.z, 26, ['#ff2bd6', '#b44dff', '#ffd23d', '#ffffff'], 6, .3, .7, .4); burst(c.x, (c.y || 0) + 1, c.z, 10, ['#d8c8ff', '#a090c8'], 1.6, .5, 1.4, -.1); } }
 /* explosion : boule de feu qui gonfle + fumée sombre qui monte + étincelles */
 function fxBoom(x, y, z, r) { var k = Math.min(2, r / 3); burst(x, y + .4, z, Math.round(22 * k), ['#ffd23d', '#ff9a1a', '#ff5a10', '#ff7a1a'], 5 * k, .55 * k, .55, -.25); burst(x, y + .8, z, Math.round(12 * k), ['#8a847e', '#a49c94', '#6e6862'], 2.4 * k, .6 * k, 2.2, -.16); burst(x, y + .3, z, Math.round(14 * k), ['#ffe07a', '#ffb02a'], 12 * k, .09, .5, .6); }
 function burst(x, y, z, n, col, sp, size, life, grav) { if (grav != null && grav < .8) { for (var j = 0; j < n; j++) { var a1 = Math.random() * 6.283, u1 = Math.random() * 2 - 1, s1 = sp * (.35 + Math.random() * .8);   /* fumée / feu / poussière : particules douces */
@@ -2936,7 +2941,7 @@ function netMsg(m) { if (!m || !m.t) return; if (BRN && BRGO && m.t === 's' && m
   if (m.t === 'bs') { if (BRN) brBots(m); return; }
   if (m.t === 'rv') { if (m.to === NETID && me.ko) revive(me); else if (BRN && BRLEAD && /^b\d+$/.test(m.to)) { var rb0 = pl[+m.to.slice(1)]; if (rb0 && rb0.ko) revive(rb0); } return; }
   if (m.t === 'late') { if (BRN && typeof m.i === 'number') brLate(m.i); return; }
-  if (m.t === 'bk') { if (m.by === NETID) { me.kills++; toast('💀 TU AS ÉLIMINÉ ' + String(m.n || '').toUpperCase()); } return; }
+  if (m.t === 'bk') { if (m.by === NETID) { me.kills++; elimFx(String(m.n || '')); } return; }
   if (m.t === 'h' && BRN && /^b\d+$/.test(m.to)) { if (BRLEAD) { var bi = pl[+m.to.slice(1)]; if (bi && bi.alive) { bi.lastHit = NETP[m.id] || null; bi.lastHitT = performance.now(); hurt(bi, m.d, NETP[m.id] || null); } } return; }
   if (m.t === 'bye') { netDrop(m.id); return; }
   if (m.t === 's') { var p = netPlayer(m); p.isBot = !!m.bid; if (m.gl != null && TPL === 'gg') GGTOP[m.n || 'Joueur'] = m.gl; p.seen = performance.now(); p.tx = m.x; p.ty = m.y; p.tz = m.z; p.ta = m.a; p.pt = m.pt || 0; p.ko = !!m.ko; p.hp = m.hp; p.sh = m.sh; p.crouch = !!m.c; p.name = m.n || p.name; p.pr = m.pr || null; p.alive = m.al !== 0; if (!BRN && m.md != null) p.mode = m.md === 3 || m.md < 0 ? 'ground' : ['bus', 'fall', 'glide', 'ground'][m.md] || 'ground'; if (BRN) { p.mode = ['bus', 'fall', 'glide', 'ground'][m.md] || 'ground'; p.f = m.f; p.team = BRGO && BRGO.teams ? brTeamOf(m.f) : 0; if (TM() > 1 && p.team === me.team && !p.tag && p.model) { p.tag = teamTag(p.name); p.model.root.add(p.tag); } if (!p.alive) p.model.root.visible = false; }
@@ -2953,7 +2958,7 @@ function netMsg(m) { if (!m || !m.t) return; if (BRN && BRGO && m.t === 's' && m
   if (m.t === 'k' && ROUND && m.out) { ROUND.dead[m.id] = 1; if (!m.by) { feed((q ? q.name : '?') + ' est éliminé (plus de vie)'); return; } }
   if (m.t === 'k' && ROUND && (TPL === 'prop' || TPL === 'lave')) { ROUND.dead[m.id] = 1; feed((q ? q.name : '?') + (TPL === 'lave' ? ' a brûlé dans la lave !' : ' a été trouvé !')); return; }
   if (m.t === 'k' && TPL === 'gg' && ROUND) { if (m.by === NETID) ggUp(me, netName()); else if (BOTS[m.by]) ggUp(BOTS[m.by], BOTS[m.by].name); }
-  if (m.t === 'k') { if (m.by === NETID) { me.kills++; toast('💀 TU AS ÉLIMINÉ ' + (q ? q.name : 'TON POTE').toUpperCase()); } else feed((NETP[m.by] ? NETP[m.by].name : '?') + ' a éliminé ' + (q ? q.name : '?')); return; }
+  if (m.t === 'k') { if (m.by === NETID) { me.kills++; elimFx(q ? q.name : 'ton pote', q); } else feed((NETP[m.by] ? NETP[m.by].name : '?') + ' a éliminé ' + (q ? q.name : '?')); return; }
   if (m.t === 'w' && q) { tone('sine', 1500, 2500, .16, .1); tone('sine', 2500, 1700, .28, .1, .2); burst(q.x, q.y + 1.6, q.z, 8, ['#ffffff', '#ff9ae8'], 2, .15, .9); return; }
   if (m.t === 'rz') { if (SV && SV.clearBuilds) SV.clearBuilds(); toast('🔄 ' + String(m.n || 'Un joueur').toUpperCase() + ' A RÉINITIALISÉ LES CONSTRUCTIONS'); return; }
   if (m.t === 'dr') { DOORS.net(m.key, m.o); return; }
@@ -3836,7 +3841,7 @@ function hurt(c, dmg, by, stormDmg) {
   if (WIN && c === me) return;
   if (!c.alive || dmg <= 0) return; if (c === me && by && by.bot) dmg *= .6 + BOTLV * .4;
   if (c.ko) { if (c.koInv > 0 && !stormDmg) return; c.koHp -= dmg; if (by && by !== c) { c.lastHit = by; c.lastHitT = performance.now(); } if (c.koHp <= 0) { c.ko = false; eliminate(c); } return; }   /* KO : 5 s invincible, puis 100 PV de KO qu'on peut finir */
-  if (!stormDmg && c.sh > 0) { var s = Math.min(c.sh, dmg); c.sh -= s; dmg -= s; }
+  if (!stormDmg && c.sh > 0) { var s = Math.min(c.sh, dmg); c.sh -= s; dmg -= s; if (c.sh <= 0 && (by === me || c === me)) { burst(c.x, (c.y || 0) + 1.2, c.z, 18, ['#5ad8ff', '#bff0ff', '#2a8cff'], 5, .22, .5, .5); tone('triangle', 1400, 500, .12, .06); } }   /* bouclier cassé : éclats bleus + petit son */
   c.hp -= dmg; if (by && by !== c) { c.lastHit = by; c.lastHitT = performance.now(); c.hurtT = 1.5; }
   if (c === me) { SFX.hurt(); $('hurt').style.opacity = .9; clearTimeout(hurtTO); hurtTO = setTimeout(function () { $('hurt').style.opacity = 0; }, 160); }
   if (c.hp <= 0) { if (koCan(c)) knock(c, by); else eliminate(c); }
@@ -3868,7 +3873,7 @@ function eliminate(c) {
   if (c.team != null && TM() > 1) setTimeout(function () { teamWipe(c.team); }, 0);
   var aliveN = pl.filter(function (x) { return x.alive; }).length;
   feed(killer ? (killer.name + (killer.veh ? ' a écrasé ' : ' a éliminé ') + c.name) : (c.name + ' a été avalé par la tempête'));
-  if (killer === me) { SFX.elim(); toast('ÉLIMINÉ ! ' + c.name); }
+  if (killer === me) { SFX.elim(); elimFx(c.name, c); }
   if (TM() > 1) { var ta = teamsAlive(), mine = pl.some(function (x) { return x.alive && x.team === me.team; });
     if (!mine) { place = ta + 1; endGame(false, killer); } else if (ta === 1) { place = 1; endGame(true); } else if (c === me) { toast('☠️ ÉLIMINÉ · ton équipe joue encore ! Si elle gagne, tu gagnes'); }
     return; }
