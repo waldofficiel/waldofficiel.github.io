@@ -460,14 +460,14 @@ body:not(.touch) #bCrouch{display:none}
         <div class="stabs" id="stabs"><button type="button" data-st="jeu" class="on">🎮 JEU</button><button type="button" data-st="gfx">✨ GRAPHISMES</button><button type="button" data-st="pc">⌨️ COMMANDES PC</button><button type="button" data-st="tel">📱 COMMANDES TÉLÉPHONE</button><button type="button" data-st="manette">🎮 MANETTE</button></div>
         <div class="spane on" data-sp="jeu">
           <label class="set">Volume <input type="range" id="vol" min="0" max="100" value="80"><output id="volO">80</output></label>
-          <h4 class="advH mouseS">🖱️ SOURIS · comme sur Fortnite</h4>
-          <label class="set mouseS">Sensibilité X <small>% (comme Fortnite)</small> <input type="number" id="fx" min="0.1" max="100" step="0.1" inputmode="decimal"></label>
+          <h4 class="advH mouseS">🖱️ SOURIS</h4>
+          <label class="set mouseS">Sensibilité X <small>%</small> <input type="number" id="fx" min="0.1" max="100" step="0.1" inputmode="decimal"></label>
           <label class="set mouseS">Sensibilité Y <small>%</small> <input type="number" id="fy" min="0.1" max="100" step="0.1" inputmode="decimal"></label>
           <label class="set mouseS">Sensibilité de visée <small>% · clic droit (visée)</small> <input type="number" id="ft" min="1" max="100" step="0.1" inputmode="decimal"></label>
           <label class="set mouseS">Sensibilité de la lunette <small>% · visée à lunette (sniper)</small> <input type="number" id="fsc" min="1" max="100" step="0.1" inputmode="decimal"></label>
           <label class="set mouseS">DPI de ta souris <small>(celui réglé dans le logiciel de ta souris)</small> <input type="number" id="dpi" min="100" max="32000" step="50" inputmode="numeric"></label>
           <div class="set mouseS fxInfo" id="fxInfo"></div>
-          <label class="set mouseS">Entrée brute <small>(sans l'accélération de Windows, comme Fortnite)</small> <select id="raw"><option value="1">Oui</option><option value="0">Non</option></select></label>
+          <label class="set mouseS">Entrée brute <small>(sans l'accélération de Windows)</small> <select id="raw"><option value="1">Oui</option><option value="0">Non</option></select></label>
           <label class="set touchOrPad">Sensibilité <small>(téléphone et manette)</small> <input type="range" id="sens" min="30" max="250" value="100"><output id="sensO">100</output></label>
           <label class="set touchOrPad">Aide à la visée <small>(téléphone et manette seulement)</small> <input type="range" id="aimS" min="0" max="200" value="100"><output id="aimO">100</output></label>
           <h4 class="advH">🎯 VISÉE ET CAMÉRA</h4>
@@ -3248,7 +3248,7 @@ function resetVeh() { var placed = []; vehicles.forEach(function (v) { var sp = 
   DROP.st = 'wait'; DROP.t0 = 55 + Math.random() * 30; DROP.y2 = 0; balloon.visible = false; }
 
 /* ================= bus volant + loot ================= */
-var busM = window.D3 ? D3.make('bus', { l: 13.5 }) : window.buildBus ? window.buildBus(THREE) : new THREE.Group();   /* bus scolaire Quaternius (CC0) */   // bus volant façon Mad Max (bus3d.js), décor fixe fusionné en un bloc
+var busM = window.buildBus ? window.buildBus(THREE) : new THREE.Group();   /* bus volant Mad Max v2 fait main (bus3d.js) */   // bus volant façon Mad Max (bus3d.js), décor fixe fusionné en un bloc
 busM.scale.setScalar(1.6); if (window.OPT) OPT.mergeLocal(busM); scene.add(busM);
 var lootGroup = new THREE.Group(); scene.add(lootGroup);
 var items = [], chests = [];
@@ -4832,7 +4832,7 @@ document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('cli
 $('vol').value = Math.round(SET.vol * 100); $('volO').textContent = $('vol').value; $('vol').addEventListener('input', function () { SET.vol = this.value / 100; $('volO').textContent = this.value; if (OUT) OUT.gain.value = SET.vol; saveSet(); });
 $('fpsOn').value = SET.fps === false ? '0' : '1'; $('fpsOn').addEventListener('change', function () { SET.fps = this.value === '1'; saveSet(); }); $('fpsMax').value = String(SET.fpsMax || 0); $('fpsMax').addEventListener('change', function () { SET.fpsMax = +this.value; saveSet(); }); $('editRel').value = SET.editRel === false ? '0' : '1'; $('editRel').addEventListener('change', function () { SET.editRel = this.value === '1'; saveSet(); }); $('aimS').value = Math.round((SET.aim == null ? 1 : SET.aim) * 100); $('aimO').textContent = $('aimS').value + ' %'; $('aimS').addEventListener('input', function () { SET.aim = this.value / 100; $('aimO').textContent = this.value + ' %'; saveSet(); });
 if (SET.fx == null) { SET.fx = SET.fy = Math.round(24.8 * (SET.sens || 1) * 10) / 10; SET.ft = 65; SET.fsc = 30; SET.dpi = 800; }   /* 1re fois : même ressenti qu'avant */
-function fxInfo() { var e = $('fxInfo'); if (!e) return; var cm = function (p) { return (360 / (.5555 * p / 100) / (SET.dpi || 800) * 2.54); }; e.innerHTML = '🎯 Un tour complet (360°) = <b>' + cm(SET.fx).toFixed(1) + ' cm</b> de souris · eDPI <b>' + Math.round((SET.dpi || 800) * SET.fx / 100) + '</b><br>en visant : <b>' + cm(SET.fx * SET.ft / 100).toFixed(1) + ' cm</b> · à la lunette : <b>' + cm(SET.fx * SET.fsc / 100).toFixed(1) + ' cm</b><br><small>Mêmes valeurs que sur Fortnite = même sensibilité. Teste-la dans AIM WALD.</small>'; }
+function fxInfo() { var e = $('fxInfo'); if (!e) return; var cm = function (p) { return (360 / (.5555 * p / 100) / (SET.dpi || 800) * 2.54); }; e.innerHTML = '🎯 Un tour complet (360°) = <b>' + cm(SET.fx).toFixed(1) + ' cm</b> de souris · eDPI <b>' + Math.round((SET.dpi || 800) * SET.fx / 100) + '</b><br>en visant : <b>' + cm(SET.fx * SET.ft / 100).toFixed(1) + ' cm</b> · à la lunette : <b>' + cm(SET.fx * SET.fsc / 100).toFixed(1) + ' cm</b><br><small>Teste-la dans AIM WALD.</small>'; }
 [['fx', 10, .1, 100], ['fy', 10, .1, 100], ['ft', 65, 1, 100], ['fsc', 30, 1, 100], ['dpi', 800, 100, 32000]].forEach(function (q) { var el = $(q[0]); if (!el) return; el.value = SET[q[0]] != null ? SET[q[0]] : q[1]; el.addEventListener('change', function () { var v = Math.max(q[2], Math.min(q[3], parseFloat(String(this.value).replace(',', '.')) || q[1])); v = q[0] === 'dpi' ? Math.round(v) : Math.round(v * 10) / 10; this.value = v; SET[q[0]] = v; saveSet(); fxInfo(); }); });
 if ($('raw')) { $('raw').value = SET.raw === 0 ? '0' : '1'; $('raw').addEventListener('change', function () { SET.raw = +this.value; saveSet(); }); } fxInfo();
 [['sensY', 100], ['adsS', 100], ['fovS', 70], ['camD', 100]].forEach(function (q) { var el = $(q[0]); if (!el) return; el.value = SET[q[0]] != null ? SET[q[0]] : q[1]; $(q[0] + 'O').textContent = el.value; el.addEventListener('input', function () { SET[q[0]] = +this.value; $(q[0] + 'O').textContent = this.value; saveSet(); }); });
@@ -5166,7 +5166,7 @@ function warmIsle() { var G = WMESH = new THREE.Group(), R = mulberry(2024), L =
   /* ponton qui part dans l'eau */
   var DA = .8; for (var pk = 0; pk < 14; pk++) { var r2 = WR0 + 2 + pk * 1.1; add(new THREE.BoxGeometry(1, .14, 3.2), L(pk % 2 ? '#a0703e' : '#8a5e32'), Math.cos(DA) * r2, .55, Math.sin(DA) * r2, -DA); if (pk % 3 === 0) [-1.5, 1.5].forEach(function (o) { add(new THREE.CylinderGeometry(.12, .12, 2.2, 6), L('#5a3a1a'), Math.cos(DA) * r2 - Math.sin(DA) * o, -.2, Math.sin(DA) * r2 + Math.cos(DA) * o); }); }
   /* le bus garé sur la plage, sous son ballon */
-  if (window.D3 || window.buildBus) { var bb = window.D3 ? D3.make('bus', { l: 13.5 }) : window.buildBus(THREE); bb.scale.setScalar(.55); bb.position.set(Math.cos(2.3) * (WR0 + 8), 1.2, Math.sin(2.3) * (WR0 + 8)); bb.rotation.y = -2.3 + Math.PI / 2; G.add(bb); }
+  if (window.D3 || window.buildBus) { var bb = window.buildBus ? window.buildBus(THREE) : D3.make('bus', { l: 13.5 }); bb.scale.setScalar(.55); bb.position.set(Math.cos(2.3) * (WR0 + 8), 1.2, Math.sin(2.3) * (WR0 + 8)); bb.rotation.y = -2.3 + Math.PI / 2; G.add(bb); }
   /* drapeaux */
   ['#ff2bd6', '#2de2ff', '#ffd23d', '#7dff6a', '#ff6a1a', '#c77dff'].forEach(function (c, i) { var a = i / 6 * 6.283 + .5, x = Math.cos(a) * 9.5, z = Math.sin(a) * 9.5; add(new THREE.CylinderGeometry(.06, .06, 5, 6), L('#dddddd'), x, WY + 2.5, z); var f = add(new THREE.PlaneGeometry(1.6, 1), new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }), x + .8, WY + 4.4, z, 0, 0); f.userData.flag = 1; });
   /* guirlande de lampions entre les palmiers */
