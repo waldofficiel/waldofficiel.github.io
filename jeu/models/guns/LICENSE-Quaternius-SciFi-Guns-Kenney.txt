@@ -1,0 +1,4 @@
+sf_Rifle.glb, sf_LightningGun.glb, sf_RayGun.glb : « Sci-Fi Guns » (mai 2018) par Quaternius (https://quaternius.com), licence CC0 1.0 (domaine public).
+FBX récupérés depuis github.com/beep2bleep/FreeAssetsByKenneyNLandQuaternius, convertis en .glb (couleurs données dans le jeu).
+
+k_blaster.glb + Textures/colormap.png : « Starter Kit FPS » par Kenney (https://kenney.nl), licence CC0 1.0 (domaine public).

@@ -99,7 +99,13 @@
   /* ---------- vraies armes 3D : Quaternius « Animated FPS Guns » (CC0), jeu/models/guns ----------
      Chaque arme est chargée une fois, chaque partie reçoit sa couleur (bois, acier, noir…), puis tout est fusionné en UN mesh
      à couleurs de sommets : un seul appel de dessin par arme. Canon vers +x, crosse vers -x, comme les anciens modèles. */
-  var GUN3 = { pistolet: ['g_Pistol', .36, 0], smg: ['g_P90', .66, -1], pompeS: ['g_Shotgun', 1.04, -1, 'tac'], sniper: ['g_SniperRifle', 1.32, -1] };
+  var GUN3 = { pistolet: ['g_Pistol', .36, 0], smg: ['g_P90', .66, -1], pompeS: ['g_Shotgun', 1.04, -1, 'tac'], sniper: ['g_SniperRifle', 1.32, -1],
+    fusil: ['sf_Rifle', .98, -1, 'ar'], scar: ['g_Rifle', 1, -1, 'gold'], pompe: ['g_Shotgun', 1.04, -1, 'auto'],   /* plus AUCUNE arme faite main : tout vient de modèles CC0 */
+    pmx: ['sf_Rifle', .8, -1, 'ghost'], laser: ['sf_LightningGun', .8, -1, 'laser'], patate: ['sf_RayGun', .74, -1, 'patate'], roquette: ['k_blaster', .92, 1, 'tex'] };
+  var ARPAL = { Main: '#2b2d31', Detail: '#525a64', ScopeHandle: '#1c1d21', Barrel: '#737a84', Glass: '#9fd8ff' };
+  var GHOSTPAL = { Main: '#1d1b2a', Detail: '#9a6aff', ScopeHandle: '#2c2a3c', Barrel: '#c49aff', Glass: '#bff0ff' };
+  var LASERPAL = { Main: '#2f64d0', Detail: '#ff4a2a', Barrel: '#5ae6ff', Trigger: '#1e1e24' };
+  var PATPAL = { Main: '#ff8a2a', Main2: '#c8452a', Detail: '#3a2216', Muzzle: '#7aff3a' };
   var GPAL = { LightWood: '#b9773e', DarkWood: '#6a3c1c', Wood: '#8a5428', Black: '#1d1f24', Metal: '#7d848e', DarkerMetal: '#3c4048', DarkMetal: '#3c4048', Barrels: '#2e3238', Barrel: '#2e3238', Magazine: '#26292f',
     Muzzle: '#1a1a1c', BulletYellow: '#e8b830', BulletOrange: '#d87a2a', BulletRed: '#c8302a', BulletTip: '#c8902a', Trigger: '#141414', Green: '#4d6a3a', 'Material.001': '#2b2f36', 'Material.002': '#43484f', 'Material.003': '#1c1e22', 'Material.004': '#4a515c' };
   var GOLDPAL = { LightWood: '#ffcf4a', DarkWood: '#f0aa30', Metal: '#fff0b0', Black: '#3a2c14', Barrels: '#d8a23a' };
@@ -107,9 +113,9 @@
   var AUTOPAL = { DarkMetal: '#a8b0bc', Black: '#3a2a1c', Barrels: '#5a606a', BulletRed: '#d83030' };   // pompe auto : acier clair + polymère brun
   var GUNT = {}, GREADY = false;
   window.GUNS3D = { ready: function () { return GREADY; }, onReady: null,
-    load: function (THREE) { if (!THREE.GLTFLoader || GREADY) return; T = THREE; var L = new THREE.GLTFLoader(), names = ['g_Pistol', 'g_P90', 'g_Rifle', 'g_Shotgun', 'g_SniperRifle'], left = names.length, raw = {};
+    load: function (THREE) { if (!THREE.GLTFLoader || GREADY) return; T = THREE; var L = new THREE.GLTFLoader(), names = ['g_Pistol', 'g_P90', 'g_Rifle', 'g_Shotgun', 'g_SniperRifle', 'sf_Rifle', 'sf_LightningGun', 'sf_RayGun', 'k_blaster'], left = names.length, raw = {};
       names.forEach(function (n) { L.load('models/guns/' + n + '.glb', function (g) { raw[n] = g.scene; if (--left === 0) done(); }, null, function () { if (--left === 0) done(); }); });
-      function done() { Object.keys(GUN3).forEach(function (k) { var q = GUN3[k], sc = raw[q[0]]; if (!sc) return; GUNT[k] = bake(sc, q[1], q[2], q[3] === 'gold' ? GOLDPAL : q[3] === 'tac' ? TACPAL : q[3] === 'auto' ? AUTOPAL : null); }); GREADY = true; if (window.GUNS3D.onReady) window.GUNS3D.onReady(); } } };
+      function done() { Object.keys(GUN3).forEach(function (k) { var q = GUN3[k], sc = raw[q[0]]; if (!sc) return; GUNT[k] = q[3] === 'tex' ? bakeTex(sc, q[1], q[2]) : bake(sc, q[1], q[2], { gold: GOLDPAL, tac: TACPAL, auto: AUTOPAL, ghost: GHOSTPAL, ar: ARPAL, laser: LASERPAL, patate: PATPAL }[q[3]] || null); }); GREADY = true; if (window.GUNS3D.onReady) window.GUNS3D.onReady(); } } };
   /* Rendu « vraie arme » : chaque partie est rangée par matière (métal, bois, polymère, laiton, lunette) et dessinée en matériau PBR
      avec reflets d'un studio peint (ENV) : acier qui brille, bois mat, plastique satiné. Un mesh par matière (4-5 appels de dessin). */
   var CLS = { Metal: 'm', DarkerMetal: 'm', DarkMetal: 'm', Barrels: 'm', Barrel: 'm', Muzzle: 'm', Trigger: 'm', Magazine: 'm', 'Material.001': 'p', 'Material.002': 'm', 'Material.003': 'p', 'Material.004': 'm',
@@ -129,6 +135,11 @@
     else if (cls === 'b') Object.assign(o, { metalness: 1, roughness: .22, envMapIntensity: 1.3 });
     else Object.assign(o, { metalness: gold ? .9 : .15, roughness: gold ? .28 : .52, envMapIntensity: .8 });
     if (gold) { o.metalness = Math.min(o.metalness, .75); o.emissive = new T.Color('#8a5c00'); o.emissiveIntensity = .55; } return MATS[key] = new T.MeshStandardMaterial(o); }
+  /* modèle texturé (Kenney) : on garde ses matériaux, on le met juste à la bonne taille, canon vers +x */
+  function bakeTex(scene, len, rotY) { var o = scene.clone(true), w = new T.Group(); o.rotation.y = rotY * Math.PI / 2; w.add(o); w.updateMatrixWorld(true);
+    var bb = new T.Box3().setFromObject(w), s = len / Math.max(.001, bb.max.x - bb.min.x); o.scale.setScalar(s); w.updateMatrixWorld(true); bb.setFromObject(w);
+    o.position.set(-(bb.min.x + bb.max.x) / 2 + len * .12, -(bb.min.y + bb.max.y) / 2 - (bb.max.y - bb.min.y) * .08, -(bb.min.z + bb.max.z) / 2);
+    o.traverse(function (m) { if (m.isMesh) { m.castShadow = true; if (m.material && m.material.map) m.material.map.encoding = T.sRGBEncoding; } }); return w; }
   function bake(scene, len, rotY, over) {
     scene.updateMatrixWorld(true); var parts = {};
     scene.traverse(function (o) { if (!o.isMesh) return; var g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld); var nm = (o.material.name || o.name || '').replace(/\.\d+$/, ''), key = o.material.name || '';

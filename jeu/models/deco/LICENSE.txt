@@ -1,0 +1,7 @@
+Décor 3D (tous CC0 1.0, domaine public) :
+- q_Barrel, q_Crate, q_Woodfire : « Updated Modular Dungeon » (mai 2019) par Quaternius (https://quaternius.com).
+- q_SchoolBus, q_TrafficCone, q_TrafficLight : « Public Transport Pack » (fév. 2017) par Quaternius.
+- q_Streetlight_Single, q_Sign_Stop : « Modular Street Pack » (mars 2018) par Quaternius.
+  FBX récupérés depuis github.com/beep2bleep/FreeAssetsByKenneyNLandQuaternius, convertis en .glb (couleurs données dans le jeu).
+- k_fence : « Platformer Kit » par Kenney (https://kenney.nl).
+- k_moto + Textures/colormap.png : « Starter Kit Racing » par Kenney (https://kenney.nl).

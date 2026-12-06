@@ -549,6 +549,7 @@ try { if (/WaldRoyalApp|Electron/.test(navigator.userAgent) && /[?&]jouer/.test(
 <script src="bus3d.js"></script>
 <script src="moto3d.js"></script>
 <script src="loot3d.js"></script>
+<script src="deco3d.js"></script>
 <script src="signs.js"></script>
 <script src="optimize.js"></script>
 <script src="city.js"></script>
@@ -1627,7 +1628,8 @@ function pickDisguise(x, z) { var r = Math.abs(Math.sin(x * 12.9 + z * 78.2) * 4
   if (PCOL.some(function (b) { return Math.abs(b.x - x) < b.hw + 2 && Math.abs(b.z - z) < b.hd + 2; })) return ['banc', 'poubelle', 'tonneau', 'caisse', 'cone'][r * 5 | 0];
   if (inTown(x, z, 0)) return ['poubelle', 'caisse', 'fleurs', 'cone', 'banc'][r * 5 | 0];
   return ['buisson', 'rocher', 'fleurs', 'tonneau'][r * 4 | 0]; }
-function disguiseModel(k) { var g = new THREE.Group(), B = function (sx, sy, sz, x, y, z, c, rz) { var m = new THREE.Mesh(BOX, mat(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); if (rz) m.rotation.z = rz; m.castShadow = true; g.add(m); return m; },
+function disguiseModel(k) { if (window.D3) return D3.make(D3.has(k) ? k : 'fleurs');   /* vrais modèles 3D CC0 (plus de formes faites main) */
+  var g = new THREE.Group(), B = function (sx, sy, sz, x, y, z, c, rz) { var m = new THREE.Mesh(BOX, mat(c)); m.scale.set(sx, sy, sz); m.position.set(x, y, z); if (rz) m.rotation.z = rz; m.castShadow = true; g.add(m); return m; },
     Cy = function (r1, r2, h, y, c, seg) { var m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 16), mat(c)); m.position.y = y; m.castShadow = true; g.add(m); return m; }, Sp = function (r, x, y, z, c) { var m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), mat(c, { flatShading: true })); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
   if (k === 'banc') { for (var i = 0; i < 4; i++) B(1.8, .07, .16, 0, .5, -.27 + i * .18, '#a8743a'); B(1.8, .07, .16, 0, .85, -.4, '#a8743a', 0); [-.75, .75].forEach(function (x) { B(.08, .5, .6, x, .25, 0, '#2a2d34'); }); }
   else if (k === 'poubelle') { Cy(.32, .27, .9, .45, '#2f7a3a'); Cy(.36, .36, .08, .93, '#245a2c'); }
@@ -1939,6 +1941,7 @@ var DECO = { cactus: [2.6, 0], palmier: [6.5, 0], rocher: [1.5, 1], caisse: [1.2
 var OBJK = { banc: { top: .55, hw: 1, hd: .4, n: '🪑 Banc' }, wald: { top: 1.32, hw: 2, hd: .92, n: '🚗 La Wald' }, arbre: { top: 7.6, r: 2.7, n: '🌳 Grand arbre' }, tonneau: { top: 1.1, r: .5, n: '🛢 Tonneau' }, poubelle: { top: 1.05, r: .45, n: '🗑 Poubelle' }, champi: { top: 4, r: 1.5, n: '🍄 Champignon géant' }, grue: { top: 1, hw: 1.7, hd: 1.7, n: '🤖 Robot-grue' }, mirador: { top: 10.2, r: 2.1, n: '🗼 Mirador' }, canon: { top: 1, r: .9, n: '💣 Canon' }, enclos: { top: 0, r: 1, wall: 1, s0: 12, n: '🏟️ Enclos' }, tourporte: { top: 5, hw: 3.5, hd: 1.5, n: '🚪 Tour à porte' }, flamme: { top: 4, hw: .9, hd: .9, n: '🔥 Lance-flammes' } };
 function objMesh(d) { var g = new THREE.Group(), s = d.s || 1, K = d.k;
   if (K === 'wald' && window.buildPolo) { var car = buildPolo(THREE, { lite: true }); g.add(car); }
+  else if ((K === 'champi' || K === 'arbre') && window.D3) { var dk = D3.make(K, K === 'champi' ? { h: (d.h || 4) / s } : null); if (K === 'champi') dk.scale.set(2.2, 1, 2.2); g.add(dk); }   /* vrais modèles 3D */
   else if (K === 'champi') { var H2 = (d.h || 4) / s, cr = 1.5, Lm = function (c, e) { return new THREE.MeshLambertMaterial({ color: c, emissive: e || '#000', emissiveIntensity: e ? .25 : 0 }); }, st = new THREE.Mesh(new THREE.CylinderGeometry(.32, .48, H2 - .35, 12), Lm('#f3ead8')); st.position.y = (H2 - .35) / 2; g.add(st);
     var cols = ['#e8333a', '#ff7ab8', '#ffb02e', '#9a6ae0', '#3ac8b0'], cc = cols[(d.id || 0) % cols.length], cap = new THREE.Mesh(new THREE.SphereGeometry(cr, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), Lm(cc, cc)); cap.scale.y = .55; cap.position.y = H2 - .45; g.add(cap);
     var und = new THREE.Mesh(new THREE.CircleGeometry(cr, 20), Lm('#f6e7c8')); und.rotation.x = Math.PI / 2; und.position.y = H2 - .45; g.add(und);
@@ -2018,7 +2021,8 @@ function terMesh(d) { var R = d.s || 14, H = R * TERK[d.k], N = 26, pts = []; fo
     if (d.k === 'mont' && k > .82) C.copy(CS2); else if (d.k === 'mont' && k > .35) C.copy(CR).lerp(C2, Math.max(0, .6 - k) * 1.5); else C.copy(C1).lerp(C2, (Math.sin(x * .7) * Math.cos(z * .6) + 1) * .3 + nx);
     if (!PC && d.k !== 'pla' && d.k !== 'dune') P.setY(v, y + (k > .05 && k < .97 ? (rnd() - .5) * .25 * (d.k === 'mont' ? 3 : 1) : 0)); col[v * 3] = C.r; col[v * 3 + 1] = C.g; col[v * 3 + 2] = C.b; }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); var m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = m.receiveShadow = true; return m; }
-function decoMesh(d) { var g = new THREE.Group(), s = d.s || 1, L = function (c) { return new THREE.MeshLambertMaterial({ color: c }); }, add = function (geo, mat, x, y, z, rx, rz) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rx) m.rotation.x = rx; if (rz) m.rotation.z = rz; m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+function decoMesh(d) { if (window.D3 && D3.has(d.k)) { var s0 = d.s || 1, dm = D3.make(d.k, d.k === 'rocher' ? { h: 1.2 * s0 } : null); dm.rotation.y = d.id || 0; return dm; }   /* vrais modèles 3D */
+  var g = new THREE.Group(), s = d.s || 1, L = function (c) { return new THREE.MeshLambertMaterial({ color: c }); }, add = function (geo, mat, x, y, z, rx, rz) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rx) m.rotation.x = rx; if (rz) m.rotation.z = rz; m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   if (d.k === 'cactus') { var cm = L('#3f9a3a'); add(new THREE.CylinderGeometry(.26, .3, 2.6, 10), cm, 0, 1.3, 0); add(new THREE.CylinderGeometry(.17, .17, .9, 8), cm, .48, 1.5, 0, 0, Math.PI / 2); add(new THREE.CylinderGeometry(.16, .16, .8, 8), cm, .82, 1.85, 0); add(new THREE.CylinderGeometry(.15, .15, .7, 8), cm, -.42, 1.1, 0, 0, Math.PI / 2); add(new THREE.CylinderGeometry(.14, .14, .7, 8), cm, -.72, 1.4, 0); }
   else if (d.k === 'palmier') { var tr = L('#8a6234'), lf = L('#3aa04a'); for (var i = 0; i < 6; i++) add(new THREE.CylinderGeometry(.2 - i * .015, .23 - i * .015, 1.1, 8), tr, Math.sin(i * .25) * .5, .55 + i * 1.05, 0, 0, -.08 * i); for (var k = 0; k < 7; k++) { var lm = add(new THREE.ConeGeometry(.45, 3, 4), lf, Math.sin(1.5) * .5, 6.4, 0); lm.rotation.set(0, k / 7 * 6.283, 1.25); lm.position.x += Math.cos(k / 7 * 6.283) * 1.2; lm.position.z += -Math.sin(k / 7 * 6.283) * 1.2; } }
   else if (d.k === 'rocher') { var rk = add(new THREE.DodecahedronGeometry(1, 0), L('#8f8a82'), 0, .7 * s, 0); rk.scale.set(1.3 * s, .8 * s, 1.1 * s); rk.rotation.y = d.id || 0; }
@@ -3133,10 +3137,19 @@ function prepCar(sc, tx, len, k) {
   var m = new THREE.MeshPhongMaterial({ map: tx, shininess: 70, specular: '#3a3a3a' });
   return { body: fix(body), mat: m, wheels: whs.map(function (g) { fix(g); g.computeBoundingBox(); var c = g.boundingBox.getCenter(new THREE.Vector3()), r = (g.boundingBox.max.y - g.boundingBox.min.y) / 2; g.translate(-c.x, -c.y, -c.z); return { g: g, p: c, r: r }; }) };
 }
+/* MOTO = modèle Kenney (CC0) : roues qui tournent sur un pivot dans le repère de la moto, repères selle / poignées / repose-pieds pour le pilote */
+function motoD3() { var g = new THREE.Group(); g.userData.wh = []; g.userData.moto = true; g.userData.seat = new THREE.Vector3(-.2, .82, 0);
+  [['gA', .42, .92, .3], ['gB', .42, .92, -.3], ['pA', -.08, .42, .22], ['pB', -.08, .42, -.22], ['seatM', -.22, .84, 0]].forEach(function (q) { var o = new THREE.Object3D(); o.position.set(q[1], q[2], q[3]); o.userData.dyn = true; g.add(o); g.userData[q[0]] = o; });
+  g.add(D3.make('moto', { done: function (w, m) { g.updateMatrixWorld(true); var sz = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()), H = sz.y;
+    g.userData.gA.position.y = g.userData.gB.position.y = H * .86; g.userData.seatM.position.y = H * .72; g.userData.pA.position.y = g.userData.pB.position.y = H * .36; g.userData.seat.y = H * .7;
+    var ws = []; m.traverse(function (o) { if (/^wheel/.test(o.name)) ws.push(o); });
+    ws.forEach(function (o) { var pv = new THREE.Object3D(), wp = o.getWorldPosition(new THREE.Vector3()); g.worldToLocal(wp); pv.position.copy(wp); pv.userData.dyn = true; pv.userData.r = Math.max(.2, H * .27); g.add(pv); pv.updateMatrixWorld(true); pv.attach(o); g.userData.wh.push(pv); }); } }));
+  return g; }
 function carModel(k) {
   if (CART[k]) { var T3 = CART[k], g3 = new THREE.Group(), bm = new THREE.Mesh(T3.body, T3.mat); bm.castShadow = true; g3.add(bm); g3.userData.wh = [];
     T3.wheels.forEach(function (w) { var wm = new THREE.Mesh(w.g, T3.mat); wm.position.copy(w.p); wm.castShadow = true; wm.userData.r = Math.max(.2, w.r); g3.add(wm); g3.userData.wh.push(wm); });
     var sh3 = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.2), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .3, depthWrite: false })); sh3.rotation.x = -Math.PI / 2; sh3.position.y = .03; g3.add(sh3); return g3; }
+  if (k === 'moto' && window.D3) return motoD3();
   if (k === 'moto' && window.buildMoto) { var gm = window.buildMoto(THREE, MOTOI++); return window.OPT ? OPT.mergeLocal(gm) : gm; }
   var g = new THREE.Group(), glass = mat('#20283a'); g.userData.fb = k !== 'polo';
   if (k === 'polo') {   // La Wald : le cabriolet détaillé (polo3d.js)
@@ -3219,7 +3232,7 @@ function resetVeh() { var placed = []; vehicles.forEach(function (v) { var sp = 
   DROP.st = 'wait'; DROP.t0 = 55 + Math.random() * 30; DROP.y2 = 0; balloon.visible = false; }
 
 /* ================= bus volant + loot ================= */
-var busM = window.buildBus ? window.buildBus(THREE) : new THREE.Group();   // bus volant façon Mad Max (bus3d.js), décor fixe fusionné en un bloc
+var busM = window.D3 ? D3.make('bus', { l: 13.5 }) : window.buildBus ? window.buildBus(THREE) : new THREE.Group();   /* bus scolaire Quaternius (CC0) */   // bus volant façon Mad Max (bus3d.js), décor fixe fusionné en un bloc
 busM.scale.setScalar(1.6); if (window.OPT) OPT.mergeLocal(busM); scene.add(busM);
 var lootGroup = new THREE.Group(); scene.add(lootGroup);
 var items = [], chests = [];
@@ -5125,7 +5138,7 @@ function warmIsle() { var G = WMESH = new THREE.Group(), R = mulberry(2024), L =
   /* ponton qui part dans l'eau */
   var DA = .8; for (var pk = 0; pk < 14; pk++) { var r2 = WR0 + 2 + pk * 1.1; add(new THREE.BoxGeometry(1, .14, 3.2), L(pk % 2 ? '#a0703e' : '#8a5e32'), Math.cos(DA) * r2, .55, Math.sin(DA) * r2, -DA); if (pk % 3 === 0) [-1.5, 1.5].forEach(function (o) { add(new THREE.CylinderGeometry(.12, .12, 2.2, 6), L('#5a3a1a'), Math.cos(DA) * r2 - Math.sin(DA) * o, -.2, Math.sin(DA) * r2 + Math.cos(DA) * o); }); }
   /* le bus garé sur la plage, sous son ballon */
-  if (window.buildBus) { var bb = window.buildBus(THREE); bb.scale.setScalar(.55); bb.position.set(Math.cos(2.3) * (WR0 + 8), 1.2, Math.sin(2.3) * (WR0 + 8)); bb.rotation.y = -2.3 + Math.PI / 2; G.add(bb); }
+  if (window.D3 || window.buildBus) { var bb = window.D3 ? D3.make('bus', { l: 13.5 }) : window.buildBus(THREE); bb.scale.setScalar(.55); bb.position.set(Math.cos(2.3) * (WR0 + 8), 1.2, Math.sin(2.3) * (WR0 + 8)); bb.rotation.y = -2.3 + Math.PI / 2; G.add(bb); }
   /* drapeaux */
   ['#ff2bd6', '#2de2ff', '#ffd23d', '#7dff6a', '#ff6a1a', '#c77dff'].forEach(function (c, i) { var a = i / 6 * 6.283 + .5, x = Math.cos(a) * 9.5, z = Math.sin(a) * 9.5; add(new THREE.CylinderGeometry(.06, .06, 5, 6), L('#dddddd'), x, WY + 2.5, z); var f = add(new THREE.PlaneGeometry(1.6, 1), new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }), x + .8, WY + 4.4, z, 0, 0); f.userData.flag = 1; });
   /* guirlande de lampions entre les palmiers */
@@ -5276,6 +5289,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !/WaldRoya
 
 if (window.GUNS3D) { GUNS3D.onReady = function () { ICO3 = {}; hbKey = ''; pl.forEach(function (p) { if (p.model) p.model.gunK = undefined; }); if (lme) { lme.gunK = undefined; setHeld(lme, 'scar'); } }; GUNS3D.load(THREE); }   // vraies armes 3D
 loadCars();
+if (window.D3) D3.load(THREE);   // décor en vrais modèles 3D (deco3d.js)
 if (window.LOOT3D) { LOOT3D.onReady = function () { LOOT3D.benches(scene); hbKey = ''; }; LOOT3D.load(THREE); }   // butin et bancs en vrais modèles 3D
 setGfx(SET.gfx, true); showStats(); reset(); try { R3.compile(scene, cam); R3.compile(lscene, lcam); } catch (e) {} requestAnimationFrame(loop);
 if (!$('lobby').hidden) { initAudio(); music(true); }
