@@ -676,3 +676,7 @@ cd /home/claude/wo && (python3 -m http.server 8765 >/dev/null 2>&1 &); sleep 1
 
 ## v168 — CS WILD GO habillée (modèles CC0)
 - `csDecor()` (appelé à la fin de `csZones`) : tonneaux et caisses en bois contre les murs (22 % des cases qui touchent un mur), palmiers dans les cours/spawns, lampadaires, carcasse de Rouillarde au spawn T (si `CART` chargé), horizon de grands rochers (`rochergrand` = trees/Rock_4 teinté sable) et palmiers autour de la map. Petits obstacles = cercles `PROPCOL` (collisions joueurs). deco3d : les feuilles ne projettent plus d'ombre.
+
+## v169 — Miniatures des maps du Créatif façon jeux à succès
+- `jeu/img/th/<mode>.jpg` (448×368) : bf, prop, lave, obby, gg, mm, aim, cs, zw, soleil, raft, city. Dessinées par-dessus les anciennes miniatures canvas dès qu'elles sont chargées (bloc après `thumbs()`, la taille du canvas passe à celle de l'image).
+- Fabrication (scripts dans `outils/miniatures/`) : `shots.py <modes>` = captures 3D de chaque mode (bots lancés, HUD caché, caméra choisie), `chars.py` = perso Wald Off détouré (rendu alpha du perso du salon, poses fusil / danses), `comp.py` = montage PIL : couleurs saturées, flou de zoom, glitch RGB + bandes décalées + lignes de balayage, rayons, perso avec contour blanc + halo, gros texte Luckiest Guy contour noir (2e ligne en dégradé jaune-orange), emojis Noto avec contour blanc, flèche rouge, cadre néon. Lave : coulée de lave peinte en bas (la lave du jeu n'existe qu'en manche).

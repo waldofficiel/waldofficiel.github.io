@@ -5278,6 +5278,9 @@ document.querySelectorAll('#segRk [data-rk]').forEach(function (b) { b.addEventL
     sil(40, .9, '#1a1030'); sil(80, 1, '#1a1030'); sil(150, .95, '#1a1030'); sil(190, .85, '#1a1030'); sil(114, 1.12, '#000'); g6.fillStyle = '#ff2a3a'; g6.shadowColor = '#ff2a3a'; g6.shadowBlur = 10; g6.fillRect(104, 87, 4, 3); g6.fillRect(120, 87, 4, 3); g6.shadowBlur = 0;
     g6.save(); g6.translate(140, 112); g6.rotate(-.7); g6.fillStyle = '#d8dde8'; g6.beginPath(); g6.moveTo(0, 0); g6.lineTo(30, -4); g6.lineTo(0, -9); g6.fill(); g6.fillStyle = '#5a2a1a'; g6.fillRect(-12, -7, 12, 5); g6.restore();
     g6.fillStyle = 'rgba(255,42,58,.85)'; g6.font = '900 46px Inter, system-ui'; g6.textAlign = 'center'; g6.fillText('?', 114, 66); chrome(g6, 'MEURTRE', W / 2, H2 * .17, 30); } })();
+/* miniatures façon jeux à succès (rendu 3D du jeu + glitch + gros texte + perso détouré), dessinées par-dessus les anciennes dès qu'elles sont chargées */
+(function () { var T = { th1: 'bf', th2: 'prop', th3: 'lave', th4: 'obby', th5: 'gg', th6: 'mm', th13: 'aim', th7: 'cs', th8: 'zw', th11: 'soleil', th10: 'raft', th9: 'city' };
+  Object.keys(T).forEach(function (id) { var c = $(id); if (!c) return; var im = new Image(); im.onload = function () { c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); }; im.src = 'img/th/' + T[id] + '.jpg'; }); })();
 (function () { var nI = $('nameI'), cI = $('codeI'); try { nI.value = localStorage.getItem('wr_name') || ''; cI.value = localStorage.getItem('wr_room') || ''; } catch (e) {}
   nI.addEventListener('input', function () { try { localStorage.setItem('wr_name', nI.value.trim()); } catch (e) {} });
   cI.addEventListener('input', function () { cI.value = cI.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); try { localStorage.setItem('wr_room', cI.value); } catch (e) {} });
