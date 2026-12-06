@@ -222,7 +222,7 @@
     o.updateMatrix(); return o.matrix; }
   // où va la pièce ? (cellule de 4 m, niveau aligné sur les pièces voisines)
   function plan(noAim) { var P0 = me(), onR = PIECES.some(function (q) { return q.t === 'esc' && Math.abs(P0.x - q.x) <= CELL / 2 + .1 && Math.abs(P0.z - q.z) <= CELL / 2 + .1 && P0.y > q.L - .2 && P0.y < q.L + LH + .5; });
-    if (!noAim) { var pa = planAim(); if (pa) return pa; }   // sur une rampe : on construit dans la foulée (règle d'avant)
+    if (!noAim) { var pr = planRay(); if (pr) return pr; var pa = planAim(); if (pa) return pa; }   /* d'abord : la pièce SOUS LE VISEUR (comme Fortnite) */   // sur une rampe : on construit dans la foulée (règle d'avant)
     var P = me(), a = C.camA(), pitch = C.camP(), d = ((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4, dx = [1, 0, -1, 0][d], dz = [0, 1, 0, -1][d];
     var ci = Math.floor(P.x / CELL), cj = Math.floor(P.z / CELL), b0 = null, bd = 14;
     PIECES.forEach(function (q) { var dd = Math.hypot(q.x - P.x, q.z - P.z); if (dd < bd && Math.abs(q.L - P.y) < 10) { bd = dd; b0 = q.L; } });
@@ -247,7 +247,7 @@
     return houseTouch(p); }
   function planOk() { var p = planFree(); if (anchored(p)) return p; var q = plan(true); return q && anchored(q) && !taken(q.key, q) ? q : Object.assign(p, { bad: true }); }   /* visée dans le vide : on retombe sur la case devant soi, sinon rien */
   function planFree() {   /* case visée déjà prise : on essaie la case de la grille devant soi, puis un étage au-dessus (comme Fortnite qui pose toujours quelque part) — sauf l'escalier : UN seul à la fois */
-    var p = plan(); if (!p || p.t === 'lit' || !taken(p.key, p) || p.t === 'esc') return p; var q = plan(true); if (q && !taken(q.key, q)) return q;
+    var p = plan(); if (!p || p.blocked || p.t === 'lit' || !taken(p.key, p) || p.t === 'esc') return p; var q = plan(true); if (q && !taken(q.key, q)) return q;
     var up = Object.assign({}, p, { L: p.L + LH }); up.key = p.key.replace(/\|[-\d.]+$/, '|' + up.L.toFixed(1)); return taken(up.key, up) ? p : up; }
   function slotWalls(p, lin) { var ax = p.hw > p.hd; return C.WALLS.filter(function (w) { return w.alive && !w.build && !!w.lintel === lin && Math.abs(ax ? w.z - p.z : w.x - p.x) < .45 && Math.abs(ax ? w.x - p.x : w.z - p.z) < (ax ? w.hw : w.hd) + CELL / 2 - .3 && w.y0 < p.L + LH - .4 && w.y0 + w.h > p.L + .4; }); }
   /* CONSTRUIRE AU VISEUR : on suit le rayon de la caméra jusqu'au sol, à une pièce ou à un mur ; la pièce va dans la case visée,
@@ -276,6 +276,21 @@
       if (t === 'esc') { var back = PIECES.filter(function (q) { return q.t === 'esc' && q.d === d && Math.abs(q.x - (p.x - dx * CELL)) < .1 && Math.abs(q.z - (p.z - dz * CELL)) < .1 && Math.abs(q.L + LH - p.L) < LH * .8; })[0]; if (back) p.L = back.L + LH; }   // dans le prolongement : pile au bout
       p.key = t[0] + '|' + ci + '|' + cj; }
     p.L = +p.L.toFixed(2); p.key += '|' + p.L.toFixed(1); return p; }
+  /* CONSTRUIRE PILE OÙ TU VISES (comme Fortnite) : pour le MUR et le SOL, on lance le rayon du viseur et on prend la PREMIÈRE case de pièce
+     qu'il touche parmi les places autour de toi (ta case + les 8 voisines, ton étage, celui du dessous et celui du dessus), devant ton perso
+     (jamais entre la caméra et toi), en sautant les places déjà prises. Rien sous le viseur (ciel) → visée « Fortnite » à la direction (planAim). */
+  var RV = null;
+  function planRay() { var t = PIECE; if (t !== 'mur' && t !== 'sol') return null; var cm = C.cam(); if (!cm) return null; if (!RV) RV = new T.Vector3(); cm.getWorldDirection(RV);
+    var o = cm.position, dv = RV, P = me(), oi = Math.floor(P.x / CELL), oj = Math.floor(P.z / CELL), a = C.camA(), d = ((Math.round(a / (Math.PI / 2)) % 4) + 4) % 4;
+    var feet = lvl(oi * CELL + CELL / 2, oj * CELL + CELL / 2, P.y + .35); PIECES.forEach(function (q) { if (q.t === 'esc' && Math.abs(P.x - q.x) <= CELL / 2 + .2 && Math.abs(P.z - q.z) <= CELL / 2 + .2 && P.y > q.L + LH * .35 && P.y < q.L + LH + 1.2) feet = Math.max(feet, q.L + LH); });
+    var t0 = (P.x - o.x) * dv.x + (P.y + 1.1 - o.y) * dv.y + (P.z - o.z) * dv.z - .6, best = null, bt = 13, seen = {}, LV = t === 'mur' ? [feet - LH, feet, feet + LH] : [feet, feet + LH];
+    function take(p, tt) { if (tt < t0 || tt >= bt) return; p.L = +p.L.toFixed(2); p.key += '|' + p.L.toFixed(1); if (taken(p.key, p)) p.blocked = true; bt = tt; best = p; }   /* place déjà prise sous le viseur → rien (comme Fortnite), on ne va pas poser plus loin */
+    for (var ci = oi - 1; ci <= oi + 1; ci++) for (var cj = oj - 1; cj <= oj + 1; cj++) LV.forEach(function (L) {
+      if (t === 'sol') { if (Math.abs(dv.y) < 1e-4) return; var tt = (L - o.y) / dv.y, x = o.x + dv.x * tt, z = o.z + dv.z * tt; if (x >= ci * CELL && x <= ci * CELL + CELL && z >= cj * CELL && z <= cj * CELL + CELL) take({ t: 'sol', m: MATK, d: d, x: ci * CELL + CELL / 2, z: cj * CELL + CELL / 2, L: L, key: 's|' + ci + '|' + cj }, tt); return; }
+      [[ci, cj, 'x'], [ci + 1, cj, 'x'], [ci, cj, 'z'], [ci, cj + 1, 'z']].forEach(function (e) { var k = e[2] + e[0] + '|' + e[1] + '|' + L; if (seen[k]) return; seen[k] = 1; var tt, y, u;
+        if (e[2] === 'x') { if (Math.abs(dv.x) < 1e-4) return; tt = (e[0] * CELL - o.x) / dv.x; y = o.y + dv.y * tt; u = o.z + dv.z * tt; if (y < L || y > L + LH || u < e[1] * CELL || u > e[1] * CELL + CELL) return; take({ t: 'mur', m: MATK, d: d, x: e[0] * CELL, z: e[1] * CELL + CELL / 2, hw: WTH, hd: CELL / 2, L: L, key: 'm|x|' + e[0] + '|' + e[1] }, tt); }
+        else { if (Math.abs(dv.z) < 1e-4) return; tt = (e[1] * CELL - o.z) / dv.z; y = o.y + dv.y * tt; u = o.x + dv.x * tt; if (y < L || y > L + LH || u < e[0] * CELL || u > e[0] * CELL + CELL) return; take({ t: 'mur', m: MATK, d: d, z: e[1] * CELL, x: e[0] * CELL + CELL / 2, hw: CELL / 2, hd: WTH, L: L, key: 'm|z|' + e[0] + '|' + e[1] }, tt); } }); });
+    return best; }
   function taken(key, p) { for (var i = 0; i < PIECES.length; i++) if (PIECES[i].key === key) return true; return !!(p && p.t === 'mur' && (slotWalls(p, false).length || slotWalls(p, true).length)); }   // un mur de maison occupe la place — y compris une PORTE de maison : c'est un « edit » de la map (comme Fortnite), on ne peut pas la boucher
   function placeBed(p) { BED = { x: p.x, z: p.z, y: p.L, a: p.d }; showBed(); C.toast('LIT POSÉ : TU RÉAPPARAÎTRAS ICI'); save(); return true; }
   function showBed() { if (!BED) { if (BEDM) BEDM.visible = false; return; } if (!BEDM) { if (!BEDTPL) return; BEDM = new T.Mesh(BEDTPL.geo, BEDTPL.mat); BEDM.castShadow = true; BEDM.userData.dyn = true; C.scene.add(BEDM); }
@@ -948,9 +963,10 @@
       if (TOOL === 'edit') { if (!EDW) { TOOL = EPREV; return; } if (held && !ELAST) { editTap(); EDRAG = 1; } else if (held && EDRAG) editDrag(); if (!held && ELAST && EDRAG && C.editRel && C.editRel()) { EDRAG = 0; ELAST = false; editWall(); return; } ELAST = held; var P2 = me(); if (Math.hypot(P2.x - EDW.x, P2.z - EDW.z) > 9) editCancel(); return; }
       if (TOOL === 'pioche') { if (held && SW.t < 0) { SW.t = 0; SW.hit = false; C.noise(.12, .05, 1800); } }
       else if (TOOL === 'place' && held && PLACE_CD <= 0) { PLACE_CD = .4; placeItem(); }
-      else if (TOOL === 'build' && held && PLACE_CD <= 0) { PLACE_CD = .2; var p = planOk(); if (p.bad || taken(p.key, p)) return; var cs = cost(p.t), mk = p.t === 'lit' ? 'bois' : pickMat(cs); if (p.t !== 'lit' && mk !== MATK) { MATK = mk; p.m = mk; hudBuild(); }
+      else if (TOOL === 'build' && held && PLACE_CD <= 0) { PLACE_CD = .07; var p = planOk();   /* « turbo build » : on maintient et on tourne → ça pose en continu, comme Fortnite */ if (p.bad || taken(p.key, p)) return; var cs = cost(p.t), mk = p.t === 'lit' ? 'bois' : pickMat(cs); if (p.t !== 'lit' && mk !== MATK) { MATK = mk; p.m = mk; hudBuild(); }
         if (!INF() && !isIX(mk) && RES[mk] < cs) { C.toast('PAS ASSEZ DE ' + NAME[mk] + ' (' + cs + ')'); PLACE_CD = .8; return; }
         if (placePiece(p)) { p.mine = true; if (HOOK) HOOK('b', { p: ser(p) }); if (!INF() && !isIX(mk)) RES[mk] -= cs; hudRes(); hudBuild(); C.tone('triangle', 420, 640, .09, .07); C.noise(.08, .1, 1200); } } },
+    _np: function () { return PIECES.length; }, _last: function () { return PIECES[PIECES.length - 1] || null; }, _plans: function () { return [planRay(), planAim(), planOk()]; },   /* tests */
     groundAt: groundAt,
     pose: function (o, c, ok) {   // bras qui tiennent la pioche / le plan de construction
       if (!TOOL || !ok) return; var th;
