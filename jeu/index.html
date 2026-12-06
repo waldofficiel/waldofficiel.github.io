@@ -2675,7 +2675,23 @@ function csZones() { if (CSZ) return; CSZ = new THREE.Group(); var cnt = { A: [0
     if (c === 'A' || c === 'B') { cnt[c][0] += xz[0]; cnt[c][1] += xz[1]; cnt[c][2]++; } }
   ['A', 'B'].forEach(function (k) { var q = cnt[k], cv = document.createElement('canvas'); cv.width = cv.height = 128; var g = cv.getContext('2d'); g.fillStyle = k === 'A' ? '#ff3a3a' : '#ffb02a'; g.font = '900 110px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k, 64, 70);
     var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false })); sp.scale.set(2.5, 2.5, 1); sp.position.set(q[0] / q[2], 6.5, q[1] / q[2]); CSZ.add(sp); CSZ['c' + k] = [q[0] / q[2], q[1] / q[2]]; });
-  CSZ.userData.dyn = true; scene.add(CSZ); }
+  CSZ.userData.dyn = true; scene.add(CSZ); csDecor(); }
+/* CS : la map habillée comme une vraie map de désert (modèles CC0) : tonneaux et caisses en bois contre les murs, palmiers aux spawns et dans les cours,
+   carcasse de voiture, lampadaires, grands rochers + palmiers tout autour (horizon). Petits obstacles = cercles dans PROPCOL (on ne passe plus à travers). */
+function csDecor() { if (!window.D3 || CSZ.userData.deco) return; CSZ.userData.deco = 1; var R = mulberry(4040), add = function (k, x, z, ry, op, col) { var g = D3.make(k, op); g.position.set(x, CSL0, z); g.rotation.y = ry || 0; CSZ.add(g); if (col) PROPCOL.push({ x: x, z: z, r: col, y: CSL0, h: 1.2 }); return g; };
+  var W = CSMAP[0].length, H = CSMAP.length, free = function (c) { return c && '.ABCT'.indexOf(c) >= 0; };
+  for (var j = 1; j < H - 1; j++) for (var i = 1; i < W - 1; i++) { var c = csC(i, j); if (!free(c)) continue; var xz = csXZ(i, j);
+    var ws = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(function (d) { return csC(i + d[0], j + d[1]) === 'x'; }); if (!ws.length) continue;
+    var r = R(); if (r < .22) { var d = ws[R() * ws.length | 0], side = (R() - .5) * 3, x = xz[0] + d[0] * 1.85 + (d[1] ? side : 0), z = xz[1] + d[1] * 1.85 + (d[0] ? side : 0), k = R() < .55 ? 'tonneau' : 'caisse';
+      add(k, x, z, R() * 6.28, k === 'caisse' ? { h: .95 } : null, .55); if (R() < .35) add('tonneau', x + (d[1] ? .9 : 0), z + (d[0] ? .9 : 0), R() * 6.28, null, .45); }
+    else if (r < .27 && (c === 'T' || c === 'C' || c === '.')) { var d2 = ws[0]; add('palmier', xz[0] + d2[0] * 1.6, xz[1] + d2[1] * 1.6, R() * 6.28, { h: 6 + R() * 3 }, .35); }
+    else if (r < .29) { var d3 = ws[0]; add('lampadaire', xz[0] + d3[0] * 2.2, xz[1] + d3[1] * 2.2, Math.atan2(-d3[0], -d3[1]), { h: 4.2 }, .2); } }
+  /* carcasse au spawn des attaquants (couverture) */
+  if (window.CART && CART['2cv']) { var wr = carModel('2cv'), sp = csXZ(11, 21); wr.position.set(sp[0], CSL0, sp[1]); wr.rotation.y = .6; wr.traverse(function (o) { if (o.material && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(.55); } }); CSZ.add(wr); PROPCOL.push({ x: sp[0], z: sp[1], r: 1.6, y: CSL0, h: 1.6 }); }
+  /* horizon : grands rochers et palmiers derrière les murs */
+  var a0 = csXZ(0, 0), a1 = csXZ(W - 1, H - 1), cx = (a0[0] + a1[0]) / 2, cz = (a0[1] + a1[1]) / 2, rx = Math.abs(a1[0] - a0[0]) / 2 + 14, rz = Math.abs(a1[1] - a0[1]) / 2 + 14;
+  for (var n = 0; n < 34; n++) { var t = n / 34 * 6.283 + R() * .1, px = cx + Math.cos(t) * (rx + R() * 18), pz = cz + Math.sin(t) * (rz + R() * 18);
+    if (n % 3 === 2) add('palmier', px, pz, R() * 6.28, { h: 8 + R() * 5 }); else add('rochergrand', px, pz, R() * 6.28, { h: 9 + R() * 12 }); } }
 function csSite(x, z) { var ij = csIJ(x, z), c = csC(ij[0], ij[1]); return c === 'A' || c === 'B' ? c : ''; }
 var CSPATH = {};
 function csPath(fi, fj, ti, tj) { var W = CSMAP[0].length, H = CSMAP.length, k0 = fi + ',' + fj + '>' + ti + ',' + tj; if (CSPATH[k0]) return CSPATH[k0]; var prev = {}, q = [[fi, fj]], st = fi + ',' + fj; prev[st] = null;

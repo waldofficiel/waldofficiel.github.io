@@ -14,6 +14,7 @@
     buisson: { f: 'trees/Bush_Flowers.glb', h: 1.1, tx: { leaves: 'Bush_Leaves.png#b6d68e', flowers: 'Flowers.png' } },
     sapin: { f: 'trees/PineTree_2.glb', h: 3.2, tx: { leaves: 'PineTree_Leaves.png#a9c98f', bark: 'PineTree_Bark.jpg' } },
     rocher: { f: 'trees/Rock_2.glb', h: 1.2, tx: { bark: 'Rocks.jpg' } },
+    rochergrand: { f: 'trees/Rock_4.glb', h: 10, tx: { bark: 'Rocks.jpg#e0b890' } },
     fleurs: { f: 'trees/Flower_3_Clump.glb', h: .7, tx: { flowers: 'Flowers.png' } },
     cactus: { f: 'nature/q_Cactus_2.glb', h: 2.6 },
     palmier: { f: 'trees/PalmTree_1.glb', h: 7, tx: { leaves: 'PalmTree_Leaves.png#b8e07a', bark: 'PalmTree_Trunk.jpg' } },
@@ -37,7 +38,7 @@
   function prep(sc, D) { var w = new T.Group(), o = sc; if (D.r) o.rotation.y = D.r * Math.PI / 2; w.add(o);
     o.traverse(function (m) { if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true;
       var ms = Array.isArray(m.material) ? m.material : [m.material];
-      if (D.tx) { var nm = /flowers/.test(m.material.name || m.name) ? 'flowers' : /leaves/.test(m.material.name || m.name) ? 'leaves' : 'bark'; if (D.tx[nm]) { m.material = tmat(D.tx[nm], nm !== 'bark'); return; } }
+      if (D.tx) { var nm = /flowers/.test(m.material.name || m.name) ? 'flowers' : /leaves/.test(m.material.name || m.name) ? 'leaves' : 'bark'; if (D.tx[nm]) { m.material = tmat(D.tx[nm], nm !== 'bark'); if (nm !== 'bark') m.castShadow = false; return; } }
       ms.forEach(function (q) { if (D.pal && D.pal[q.name] && q.color) q.color.set(D.pal[q.name]); if (q.map) q.map.encoding = T.sRGBEncoding; }); });
     w.updateMatrixWorld(true); var bb = new T.Box3().setFromObject(w), sz = bb.getSize(new T.Vector3());
     var s = D.h ? D.h / Math.max(.001, sz.y) : D.l / Math.max(.001, sz.x, sz.z); o.scale.multiplyScalar(s); w.updateMatrixWorld(true); bb.setFromObject(w);

@@ -673,3 +673,6 @@ cd /home/claude/wo && (python3 -m http.server 8765 >/dev/null 2>&1 &); sleep 1
 - `models/ferme/` : grange BigBarn, silo, château d'eau, éolienne (pales tournantes : meshes `Windmill_Blades` mis sur un pivot, `window.LBLADES`), puits, poulailler, clôtures (posées sur l'arc des anciens poteaux), vaches/cheval/moutons/cochon (sans animation), nuages roses qui dérivent (`window.LCLOUDS`, fog coupé + émissif). Clés `f_*` de deco3d.js (pas préchargées en partie).
 - Fin de l'IIFE RANCH : l'ancienne grange, l'éolienne, le château d'eau, les poteaux/lisses (`fw`), le foin et les collines en sphères sont cachés. La Wald reste garée derrière le perso. Reste fait main : l'estrade (sol) et les guirlandes.
 - `cg.py` garde le nom du mesh FBX (`M.name = q.name`) pour retrouver les pièces mobiles.
+
+## v168 — CS WILD GO habillée (modèles CC0)
+- `csDecor()` (appelé à la fin de `csZones`) : tonneaux et caisses en bois contre les murs (22 % des cases qui touchent un mur), palmiers dans les cours/spawns, lampadaires, carcasse de Rouillarde au spawn T (si `CART` chargé), horizon de grands rochers (`rochergrand` = trees/Rock_4 teinté sable) et palmiers autour de la map. Petits obstacles = cercles `PROPCOL` (collisions joueurs). deco3d : les feuilles ne projettent plus d'ombre.
