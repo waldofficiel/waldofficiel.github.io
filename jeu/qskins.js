@@ -256,6 +256,10 @@
 
   var V = function () { return new T.Vector3(); }, Qn = function () { return new T.Quaternion(); };
   var LIMBS = [['upperarm_l', 'lowerarm_l', 'aL'], ['lowerarm_l', 'hand_l', 'eL'], ['upperarm_r', 'lowerarm_r', 'aR'], ['lowerarm_r', 'hand_r', 'eR'], ['thigh_l', 'calf_l', 'lL'], ['calf_l', 'foot_l', 'kL'], ['thigh_r', 'calf_r', 'lR'], ['calf_r', 'foot_r', 'kR']];
+  /* buste qui vise : on le garde à peu près droit même si les jambes basculent (glissade, saut) — sinon l'arme pointe vers le ciel */
+  function uprt(c, mx) { var B = c.qB; c.root.updateMatrixWorld(true); var pv = B.pelvis.getWorldPosition(V()), ch = B.spine_03.getWorldPosition(V()), cur = ch.sub(pv).normalize(), up = V().set(0, 1, 0), ang = Math.acos(Math.max(-1, Math.min(1, cur.dot(up))));
+    if (ang <= mx + .01) return; var tq = Qn().setFromUnitVectors(up, cur), tgt = up.clone().applyQuaternion(Qn().slerp(tq, mx / ang)), fq = Qn().setFromUnitVectors(cur, tgt), b = B.spine_01, pq = b.parent.getWorldQuaternion(Qn());
+    b.quaternion.copy(pq.clone().invert().multiply(fq.multiply(b.getWorldQuaternion(Qn())))); b.updateMatrixWorld(true); }
   var POSE = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l', 'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r'];
   var QS = window.QS = {
     LIST: LIST, BASES: BASES, V2: 1,
@@ -291,6 +295,7 @@
         /* poids voulus : soit le clip entier, soit jambes (L:) + buste (U:) */
         var want = {}, cl = ALIAS[st.clip] || st.clip; if (!A[cl]) cl = 'Idle_Loop';
         if (st.up) { var lg = ALIAS[st.legs] || st.legs || cl; if (!A['L:' + lg]) lg = 'Idle_Loop'; want['L:' + lg] = 1; var ap = Math.max(-1, Math.min(1, (pitch || 0) / .8));
+          c.qLowS = (c.qLowS || 0) + ((st.low || 0) - (c.qLowS || 0)) * Math.min(1, dt / .14); ap = ap * (1 - c.qLowS) - .5 * c.qLowS;   /* en sprint : arme baissée (comme les BR) */
           want['U:Pistol_Aim_Neutral'] = 1 - Math.abs(ap); if (ap > 0) want['U:Pistol_Aim_Up'] = ap; else if (ap < 0) want['U:Pistol_Aim_Down'] = -ap; }
         else want[cl] = 1;
         var fade = dt / .16;
@@ -302,7 +307,8 @@
           if (!a.w && !tw) a.stop(); });
         /* phases alignées : jambes seules et clip entier restent synchronisés */
         c.qMix.update(dt);
-        c.qOut = c.qOut || []; for (var j = 0; j < c.qBones.length; j++) { var bb2 = c.qBones[j], q2 = c.qOut[j] || (c.qOut[j] = [Qn(), V()]); q2[0].copy(bb2.quaternion); q2[1].copy(bb2.position); } }
+        c.qOut = c.qOut || []; for (var j = 0; j < c.qBones.length; j++) { var bb2 = c.qBones[j], q2 = c.qOut[j] || (c.qOut[j] = [Qn(), V()]); q2[0].copy(bb2.quaternion); q2[1].copy(bb2.position); }
+        if (st.up && B.spine_01 && B.spine_03 && B.pelvis) uprt(c, st.lean != null ? st.lean : .3); }
       else QS.copyPose(c);
       if (c.qSnap) { c.qSnT += dt / .2; var k2 = Math.min(1, c.qSnT), e = k2 * k2 * (3 - 2 * k2); POSE.forEach(function (n) { var b = B[n], s = c.qSnap[n]; if (!b || !s) return; b.quaternion.copy(s[0].clone().slerp(b.quaternion, e)); b.position.lerpVectors(s[1], b.position.clone(), e); }); if (k2 >= 1) c.qSnap = null; } },
     /* copie la pose du squelette simple (anim.js) sur le modèle détaillé */
@@ -329,7 +335,7 @@
       else if (sp > 2.6) loco = { clip: 'Jog_Fwd_Loop', ts: Math.max(.75, Math.min(1.45, sp / 4.6)) };
       else if (sp > .45) loco = { clip: 'Walk_Loop', ts: Math.max(.7, Math.min(1.6, sp / 1.5)) };
       else loco = { clip: 'Idle_Loop' };
-      if (o.armed && !o.veh && !o.swim) return { up: true, legs: loco.clip, clip: loco.clip, ts: loco.ts };
+      if (o.armed && !o.veh && !o.swim) return { up: true, legs: loco.clip, clip: loco.clip, ts: loco.ts, low: (o.sprint || sp > 6.2) && !o.slide && !o.shoot && !o.ads && !o.air ? 1 : 0, lean: o.slide ? .42 : o.air ? .22 : sp > 6.2 ? .2 : .3 };
       return loco; }
   };
   /* modèle seul (sans perso du jeu) : créatures humaines du Mode Histoire. R = recette, sex = 'm'/'f'. Renvoie null tant que ce n'est pas chargé. */

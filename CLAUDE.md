@@ -657,3 +657,8 @@ cd /home/claude/wo && (python3 -m http.server 8765 >/dev/null 2>&1 &); sleep 1
 - `planRay()` (survie.js) pour le MUR et le SOL : rayon du viseur (vraie caméra) contre toutes les places autour du joueur (sa case + 8 voisines ; murs : étage du dessous / le sien / au-dessus ; sols : le sien / au-dessus), seulement devant le perso (`t0` = projection du joueur sur le rayon), la PREMIÈRE touchée gagne. Si elle est déjà prise → rien (`p.blocked`, comme Fortnite) au lieu d'aller poser plus loin. Rien sous le viseur → ancienne visée à la direction (`planAim`, toujours utilisée pour escalier / toit).
 - « Turbo build » : on maintient le clic → une pièce toutes les 0,07 s (avant 0,2 s), on tourne → les 4 murs autour.
 - Test « comme un humain » `/home/claude/tbuild.py` : vraies touches F1/F2 + vrais clics souris (pointer lock simulé), caméra posée avec `WR.setCam` puis `updCam(1/60)` (sinon la caméra a un cran de retard en headless), et on vérifie que le viseur est bien SUR la pièce posée. Convention : `camA = 0` → on regarde +x (avant = (cos camA, sin camA)).
+
+## v165 — mouvements avec arme (comme les BR)
+- qskins.js `pick` : `low` (sprint sans tirer/viser → arme baissée en diagonale, lissé par `c.qLowS`) et `lean` (inclinaison max du buste).
+- `uprt(c, mx)` : après le mixer, redresse `spine_01` pour que le buste qui vise ne dépasse pas `mx` rad d'inclinaison (glissade .42, saut .22, sprint .2) → plus d'arme pointée vers le ciel en glissade.
+- index.html animChar passe `sprint` et `ads` à QS.pick. Test : /home/claude/tmove.py (caméra de côté, W+Shift+Ctrl+Espace).
