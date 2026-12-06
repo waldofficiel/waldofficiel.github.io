@@ -25,6 +25,10 @@
     stop: { f: 'deco/q_Sign_Stop.glb', h: 2.6 },
     feucamp: { f: 'deco/q_Woodfire.glb', h: .9 },
     moto: { f: 'deco/k_moto.glb', l: 2.1, r: 1 },
+    f_barn: { f: 'ferme/q_BigBarn.glb', l: 17 }, f_fence: { f: 'ferme/q_Fence.glb', l: 2.15 }, f_silo: { f: 'ferme/q_Silo.glb', h: 9 }, f_well: { f: 'ferme/q_Well.glb', h: 2.3 },
+    f_mill: { f: 'ferme/q_Windmill.glb', h: 10 }, f_tower: { f: 'ferme/q_WaterTower.glb', h: 8 }, f_coop: { f: 'ferme/q_ChickenCoop.glb', l: 4 },
+    f_cow: { f: 'ferme/q_Cow.glb', l: 2.3 }, f_horse: { f: 'ferme/q_Horse.glb', l: 2.4 }, f_sheep: { f: 'ferme/q_Sheep.glb', l: 1.4 }, f_pig: { f: 'ferme/q_Pig.glb', l: 1.5 },
+    f_cloud1: { f: 'ferme/q_Cloud1.glb', l: 20, pal: { White: '#ffc8dc' } }, f_cloud3: { f: 'ferme/q_Cloud3.glb', l: 22, pal: { White: '#ffd6c0' } },
     bus: { f: 'deco/q_SchoolBus.glb', l: 10, r: 2, pal: { Yellow: '#ffc21a', Windows: '#1c2a3a', Details: '#2a2a2e', Bumper: '#3a3a3e', Lights: '#fff2b0', Wheel: '#1e1e22', Material: '#1e1e22' } }
   };
   var TXC = {};
@@ -45,7 +49,7 @@
   window.D3 = {
     has: function (k) { return !!DEFS[k]; },
     ready: function (k) { return !!TPL[k]; },
-    load: function (THREE, keys) { T = THREE; (keys || Object.keys(DEFS)).forEach(load); },
+    load: function (THREE, keys) { T = THREE; (keys || Object.keys(DEFS).filter(function (k) { return !/^f_/.test(k); })).forEach(load); },
     make: function (k, op) { var g = new (T || window.THREE).Group(); if (!T) T = window.THREE; if (!DEFS[k]) return g;
       if (TPL[k]) fill(g, k, op); else { (WAIT[k] = WAIT[k] || []).push([g, op]); load(k); } return g; }
   };

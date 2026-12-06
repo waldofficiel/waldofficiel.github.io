@@ -1,0 +1,5 @@
+Ferme du salon (CC0 1.0, domaine public), par Quaternius (https://quaternius.com) :
+- q_BigBarn, q_Fence, q_Silo, q_Well, q_Windmill, q_WaterTower, q_ChickenCoop : « Farm Buildings » (sept. 2018).
+- q_Cow, q_Horse, q_Sheep, q_Pig : « Farm Animals Animated » (juin 2018), posés sans animation.
+- q_Cloud1, q_Cloud3 : « Platformer Pack » (nov. 2018).
+FBX récupérés depuis github.com/beep2bleep/FreeAssetsByKenneyNLandQuaternius, convertis en .glb.
