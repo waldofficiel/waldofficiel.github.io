@@ -348,9 +348,9 @@ function openingLayer() {
       for (var ln = 0; ln < 26; ln++) { c.strokeStyle = 'rgba(255,' + (120 + ln * 4) + ',200,.35)'; c.lineWidth = 2; var yy = (ln * 37) % 480; c.beginPath(); c.moveTo(-107 + ((k2 * 1800 + ln * 97) % 960), yy); c.lineTo(-107 + ((k2 * 1800 + ln * 97) % 960) - 120, yy); c.stroke(); }
       var e = function (t0) { var u = Math.max(0, Math.min(1, (k2 - t0) / .35)); return 1 - Math.pow(1 - u, 3); };
       var b1 = Math.abs(Math.sin(k2 * 9)) * 8;
-      UI.img(ART.mon(3), -260 + e(0) * 330, 170 - b1, 210, 210, true);
-      UI.img(ART.mon(6), 760 - e(.3) * 330, 165 - b1, 210, 210, true);
-      UI.img(ART.mon(9), 215, 520 - e(.6) * 300, 210, 210, true); }
+      UI.img(ART.mon(1), -260 + e(0) * 330, 170 - b1, 210, 210, true);
+      UI.img(ART.mon(4), 760 - e(.3) * 330, 165 - b1, 210, 210, true);
+      UI.img(ART.mon(7), 215, 520 - e(.6) * 300, 210, 210, true); }
     // le logo qui claque
     if (T > 15) { once('slam', function () { SND.slam(); }); var k3 = T - 15, sc = 1 + Math.max(0, 1 - k3 * 4) * 2.2;
       if (k3 < .25) { c.fillStyle = 'rgba(255,255,255,' + (1 - k3 * 4) + ')'; c.fillRect(-107, 0, 854, 480); }
@@ -374,7 +374,7 @@ function titleLayer() {
     // monstres du titre
     var b = Math.sin(TT * 2) * 6;
     c.save(); c.globalAlpha = .9; c.drawImage(silh(58, '#ff2050'), 0, 110 + b, 230, 230); c.drawImage(silh(59, '#ff8ae0'), 410, 110 - b, 230, 230); c.restore();
-    UI.img(ART.mon(3), 160, 250 - b * .5, 130, 130, true); UI.img(ART.mon(9), 260, 262 + b * .5, 120, 120, true); UI.img(ART.mon(6), 350, 250 - b * .5, 130, 130, true);
+    UI.img(ART.mon(1), 160, 250 - b * .5, 130, 130, true); UI.img(ART.mon(7), 260, 262 + b * .5, 120, 120, true); UI.img(ART.mon(4), 350, 250 - b * .5, 130, 130, true);
     // logo
     c.save(); c.textAlign = 'center'; c.font = '74px "LG", "PS", sans-serif';
     var lg = c.createLinearGradient(0, 30, 0, 110); lg.addColorStop(0, '#fff6ff'); lg.addColorStop(.5, '#ff9ad8'); lg.addColorStop(1, '#b040ff');
