@@ -120,7 +120,7 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
     </section>
     <section class="page" data-p="lib">
       <div class="top"><h1>Bibliothèque</h1></div>
-      <div class="grid"><button class="card" id="libCard"><img src="../jeu/logo.jpg" alt="Wald Royal" style="object-fit:cover"><div><b>Wald Royal</b><small id="libVer">Installé · toujours à jour</small></div></button><button class="card" id="libLive"><img src="../wald-royal/img/sauveles.jpg" alt="SAUVE-LES !"><div><b>📡 SAUVE-LES !</b><small id="libLiveS">Jeu pour streamers TikTok · 50 €</small></div></button></div>
+      <div class="grid"><button class="card" id="libCard"><img src="../jeu/logo.jpg" alt="Wald Royal" style="object-fit:cover"><div><b>Wald Royal</b><small id="libVer">Installé · toujours à jour</small></div></button><button class="card" id="libLive"><img src="../wald-royal/img/sauveles.jpg" alt="SAUVE-LES !"><div><b>📡 SAUVE-LES !</b><small id="libLiveS">Jeu pour streamers TikTok · 50 €</small></div></button><button class="card" id="libMonstro"><img src="../wald-royal/img/monstro.jpg" alt="Monstro-Mistro"><div><b>🐾 MONSTRO-MISTRO</b><small>Nouveau jeu · aventure de monstres</small></div></button></div>
       <button class="btn2" id="libUn" type="button" hidden style="margin-top:10px">🗑 Désinstaller Wald Royal</button>
       <h3>Vidéos</h3><div class="grid">
         <button class="card" data-tv="0"><img src="../wald-royal/img/capitale.jpg" alt=""><div><b>⭐ Bande-annonce</b><small>Wald Royal · accès anticipé</small></div></button>
@@ -409,6 +409,7 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
   function liveOwned() { return CREA || LSg('wr_live_ok') === '1'; }
   function liveShop() { shopGo(); setTimeout(function () { var h = $('slvH'); if (h) h.scrollIntoView({ behavior: 'smooth' }); }, 120); }
   function liveDraw() { var o = liveOwned(); $('libLiveS').textContent = o ? '✔ Débloqué · ▶ JOUER' : 'Jeu pour streamers TikTok · 50 €'; $('slvBuy').textContent = o ? '▶ JOUER À SAUVE-LES !' : '📡 ACHETER · 50 €'; if (o) document.querySelector('#slv .svc').hidden = true; }
+  $('libMonstro').onclick = function () { try { if (window.prof) prof('out'); } catch (e) {} location.href = '../jeu/monstro.html?from=launcher'; };   /* jeu à part : jeu/monstro.html */
   $('libLive').onclick = function () { if (liveOwned()) { try { if (window.prof) prof('out'); } catch (e) {} location.href = '../jeu/sauveles.html?from=launcher'; } else liveShop(); };   /* jeu à part : jeu/sauveles.html */
   document.querySelectorAll('[data-live]').forEach(function (b) { b.onclick = liveShop; });
   $('slvAd').onclick = function () { play(5); };

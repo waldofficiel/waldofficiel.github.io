@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14061e">
+<title>Monstro-Mistro</title>
+<style>
+@font-face { font-family: 'PS'; src: url('fonts/PressStart2P-Regular.ttf'); font-display: block; }
+@font-face { font-family: 'LG'; src: url('fonts/LuckiestGuy-Regular.ttf'); font-display: block; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 20%, #3a1250, #0a0410 70%); overflow: hidden; touch-action: none; font-family: 'PS', monospace; }
+#boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #ffd0f0; font-size: 12px; gap: 18px; z-index: 9; background: #0a0410; }
+#boot b { font: 44px 'LG', sans-serif; color: #ff6fb0; text-shadow: 0 0 18px #ff4fa8; letter-spacing: 2px; }
+#boot i { width: 200px; height: 8px; border-radius: 4px; background: #2a1a3a; overflow: hidden; } #boot i::after { content: ''; display: block; height: 100%; width: 40%; background: linear-gradient(90deg, #ff4fa8, #a050ff); animation: ld 1s infinite ease-in-out; } @keyframes ld { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+/* --- console façon console hybride moderne : grand écran 16:9 + manettes sur les côtés --- */
+#con { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: stretch; height: min(100vh, calc((100vw) / 2.3)); width: min(100vw, calc(100vh * 2.3)); }
+.jc { position: relative; flex: 0 0 13.5%; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 3% 0; }
+.jl { border-radius: 9999px 0 0 9999px / 60px 0 0 60px; background: linear-gradient(170deg, #b05cff, #6a1ed0 60%, #3e0a88); box-shadow: inset 2px 3px 0 rgba(255,255,255,.35), inset -4px 0 12px rgba(0,0,0,.35), -10px 16px 40px rgba(0,0,0,.6), 0 0 30px rgba(170,80,255,.35); }
+.jr { border-radius: 0 9999px 9999px 0 / 0 60px 60px 0; background: linear-gradient(190deg, #ff6fb8, #e0206e 60%, #8a0a40); box-shadow: inset -2px 3px 0 rgba(255,255,255,.35), inset 4px 0 12px rgba(0,0,0,.35), 10px 16px 40px rgba(0,0,0,.6), 0 0 30px rgba(255,79,168,.35); }
+.jc::after { content: ''; position: absolute; top: 4%; bottom: 4%; width: 3px; border-radius: 2px; background: rgba(0,0,0,.25); } .jl::after { right: 6px; } .jr::after { left: 6px; }
+#body { flex: 1; background: linear-gradient(#2a2430, #141018); border-radius: 6px; padding: 1.6% 2%; box-shadow: inset 0 2px 0 rgba(255,255,255,.12), 0 16px 40px rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
+#scr { position: relative; width: 100%; aspect-ratio: 16/9; max-height: 100%; border-radius: 4px; overflow: hidden; background: #000; box-shadow: 0 0 0 2px #050308, 0 0 24px rgba(160,80,255,.25); }
+#scr canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sm { width: 26%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.8); font: bold 18px sans-serif; border-radius: 50%; background: rgba(0,0,0,.22); box-shadow: inset 0 2px 3px rgba(0,0,0,.4); }
+.stick { width: 62%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #3a3442, #18141e 70%); box-shadow: 0 4px 0 rgba(0,0,0,.4), inset 0 2px 2px rgba(255,255,255,.15); position: relative; touch-action: none; }
+.stick b { position: absolute; left: 18%; top: 18%; width: 64%; height: 64%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #5a5266, #241e2c 75%); box-shadow: 0 3px 6px rgba(0,0,0,.6), inset 0 0 0 3px rgba(0,0,0,.3); transition: transform .05s; }
+.cross { width: 74%; aspect-ratio: 1; position: relative; }
+.cross .k { position: absolute; width: 34%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #4a4252, #1a1420 75%); box-shadow: 0 3px 0 rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.75); font: bold 14px sans-serif; }
+.cross .t { left: 33%; top: 0; } .cross .bo { left: 33%; bottom: 0; } .cross .le { left: 0; top: 33%; } .cross .ri { right: 0; top: 33%; }
+.cross .k.on, .sm.on { transform: translateY(2px); filter: brightness(1.5); box-shadow: 0 1px 0 rgba(0,0,0,.5); }
+.cross.abxy .k { font: 18px 'LG', sans-serif; }
+.cross.abxy .ri { background: radial-gradient(circle at 40% 30%, #ff9ad0, #c01860 75%); }
+.home { width: 18%; aspect-ratio: 1; border-radius: 50%; background: #241e2c; box-shadow: inset 0 0 0 3px rgba(255,255,255,.12); }
+/* portrait : on demande de tourner le téléphone */
+#rot { display: none; position: fixed; inset: 0; z-index: 20; background: #0a0410; color: #ffd0f0; font: 12px 'PS', monospace; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; line-height: 2; padding: 20px; }
+#rot i { width: 90px; height: 54px; border: 4px solid #ff6fb0; border-radius: 10px; animation: rt 1.6s infinite ease-in-out; box-shadow: 0 0 16px #ff4fa8; }
+@keyframes rt { 0%, 30% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } }
+@media (orientation: portrait) and (max-width: 900px) { #rot { display: flex; } }
+</style>
+</head>
+<body>
+<div id="boot"><b>MONSTRO-MISTRO</b><i></i><span>Chargement de la région oubliée…</span></div>
+<div id="con">
+  <div class="jc jl">
+    <div class="sm" data-b="select">−</div>
+    <div class="stick" id="dpad"><b></b></div>
+    <div class="cross"><div class="k t" data-b="up">▲</div><div class="k le" data-b="left">◀</div><div class="k ri" data-b="right">▶</div><div class="k bo" data-b="down">▼</div></div>
+    <div class="home" style="border-radius:4px;width:14%"></div>
+  </div>
+  <div id="body"><div id="scr"><canvas id="gl"></canvas><canvas id="ui" width="854" height="480"></canvas></div></div>
+  <div class="jc jr">
+    <div class="sm" data-b="start">+</div>
+    <div class="cross abxy"><div class="k t" data-b="start">X</div><div class="k le" data-b="b">Y</div><div class="k ri" data-b="a">A</div><div class="k bo" data-b="b">B</div></div>
+    <div class="stick" id="dpad2"><b></b></div>
+    <div class="home"></div>
+  </div>
+</div>
+<div id="rot"><i></i><span>Tourne ton téléphone<br>pour jouer à MONSTRO-MISTRO</span></div>
+<script src="three.min.js"></script>
+<script src="monstro/data.js"></script>
+<script src="monstro/art.js"></script>
+<script src="monstro/core.js"></script>
+<script src="monstro/maps.js"></script>
+<script src="monstro/gfx.js"></script>
+<script src="monstro/audio.js"></script>
+<script src="monstro/ui.js"></script>
+<script src="monstro/battle.js"></script>
+<script src="monstro/screens.js"></script>
+<script src="monstro/main.js"></script>
+<script src="monstro/story.js"></script>
+<script>boot();</script>
+</body>
+</html>

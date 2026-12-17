@@ -1,0 +1,332 @@
+// ===================== MONSTRO-MISTRO : MENUS (équipe, sac, Monstrodex, boutique, PC, titre) =====================
+function layerP(draw, key) { return new Promise(function (res) { var L = UI.push({ draw: draw, key: function (b) { var r = key(b); if (r !== undefined) { UI.remove(L); res(r); } } }); }); }
+function bg(c, a, b) { var g = c.createLinearGradient(0, 0, 640, 480); g.addColorStop(0, a || '#2a0f3e'); g.addColorStop(1, b || '#120618'); c.fillStyle = g; c.fillRect(-107, 0, 854, 480); c.fillStyle = 'rgba(255,79,168,.07)'; for (var i = 0; i < 12; i++) c.fillRect(-107, i * 40 + ((LASTT / 30) % 40), 854, 14); }
+// ------------------------------------------------ équipe
+async function partyScreen(o) {
+  o = o || {};
+  var i = 0, swap = -1;
+  while (true) {
+    var r = await layerP(function (c) {
+      bg(c); UI.txt(swap >= 0 ? 'ÉCHANGER AVEC… ?' : o.title || (o.battle ? 'CHOISIS UN MONSTRE' : 'ÉQUIPE'), 24, 16, '#ffd0f0', 16);
+      S.party.forEach(function (m, k) {
+        var x = 16 + (k % 2) * 310, y = 50 + (k >> 1) * 128, sel = k === i;
+        UI.box(x, y, 300, 118, sel ? 'light' : 'dark');
+        if (k === swap) { c.strokeStyle = '#40f0ff'; c.lineWidth = 4; UI.rr(x + 3, y + 3, 294, 112, 10); c.stroke(); }
+        UI.img(ART.mon(m.id, false, m.shiny), x + 8, y + 10, 96, 96, true);
+        var tc = sel ? '#2a1a3a' : '#fff';
+        UI.txt(monName(m).toUpperCase().substr(0, 11), x + 110, y + 18, tc, 13);
+        UI.txt('Nv' + m.lvl + (m.sex ? (m.sex === 'm' ? ' ♂' : ' ♀') : ''), x + 110, y + 40, tc, 12);
+        UI.hpBar(x + 110, y + 66, 170, m.hp / m.s[0]);
+        UI.txt(m.hp + '/' + m.s[0], x + 282, y + 84, tc, 11, 'right');
+        if (m.hp <= 0) UI.txt('K.O.', x + 110, y + 84, '#f04040', 11); else if (m.st) UI.txt(STN[m.st][0], x + 110, y + 84, STN[m.st][1], 11);
+        if (o.item) { var ok = itemUsable(o.item, m); UI.txt(ok ? 'OK !' : '—', x + 282, y + 18, ok ? '#40c060' : '#a08090', 11, 'right'); }
+      });
+      UI.txt('A : choisir   B : retour', 320, 450, '#c0a0e0', 11, 'center');
+    }, function (b) {
+      var n = S.party.length;
+      if (b === 'left' || b === 'right') { i = i ^ 1; if (i >= n) i = n - 1; SND.tick(); }
+      else if (b === 'up') { i = (i - 2 + 6) % 6; if (i >= n) i = i % 2; SND.tick(); } else if (b === 'down') { i = i + 2; if (i >= n) i = i % 2; SND.tick(); }
+      else if (b === 'a') { SND.blip(); return i; } else if (b === 'b' && !o.forced) { SND.back(); return -1; }
+    });
+    if (r < 0) { if (swap >= 0) { swap = -1; continue; } return -1; }
+    if (swap >= 0) { var t = S.party[swap]; S.party[swap] = S.party[r]; S.party[r] = t; swap = -1; continue; }
+    if (o.item !== undefined || o.pickOnly) return r;
+    var opts = o.battle ? ['ENVOYER', 'RÉSUMÉ', 'RETOUR'] : ['RÉSUMÉ', 'ÉCHANGER', 'RETOUR'];
+    var c2 = await UI.choose(opts, { x: 420, y: 300, w: 210 });
+    var a = opts[c2];
+    if (a === 'ENVOYER') { if (S.party[r].hp <= 0) { await UI.say(monName(S.party[r]) + ' n\'a plus de forces !'); continue; } return r; }
+    if (a === 'RÉSUMÉ') await summary(r);
+    if (a === 'ÉCHANGER') swap = r;
+  }
+}
+async function summary(i) {
+  var page = 0;
+  await layerP(function (c) {
+    var m = S.party[i], sp = SP[m.id], N = NATURES[m.nat];
+    bg(c, '#3a1050', '#14061e');
+    UI.box(14, 14, 250, 300, 'light');
+    UI.img(ART.mon(m.id, false, m.shiny), 34, 60, 210, 210, true);
+    UI.txt('N°' + ('00' + m.id).slice(-3), 30, 30, '#7a3aa0', 12);
+    UI.txt(monName(m).toUpperCase(), 30, 276, '#2a1a3a', 14); UI.txt('Nv' + m.lvl, 248, 276, '#2a1a3a', 13, 'right');
+    if (m.shiny) UI.txt('✨', 236, 28, '#f0c000', 16);
+    sp[1].forEach(function (t, k) { UI.typeTag(t, 24 + k * 116, 326, 108); });
+    UI.txt((m.sex === 'm' ? '♂ Mâle' : m.sex === 'f' ? '♀ Femelle' : 'Asexué'), 24, 360, m.sex === 'f' ? '#ff80b0' : '#80b0ff', 12);
+    UI.box(276, 14, 350, 452, 'dark');
+    UI.txt(page ? 'ATTAQUES' : 'STATS', 296, 32, '#ffd0f0', 15); UI.txt('◀ ▶', 606, 32, '#c0a0e0', 12, 'right');
+    if (!page) {
+      UI.txt('Nature : ' + N[0], 296, 62, '#fff', 12);
+      STATN.forEach(function (n, k) {
+        var y = 96 + k * 40, col = k && N[1] === k ? '#ff7070' : k && N[2] === k ? '#70a0ff' : '#fff';
+        UI.txt(n, 296, y, col, 12); UI.txt(k === 0 ? m.hp + '/' + m.s[0] : String(m.s[k]), 606, y, '#fff', 12, 'right');
+        c.fillStyle = '#3a2a4a'; c.fillRect(296, y + 20, 310, 6); c.fillStyle = col === '#fff' ? '#c070ff' : col; c.fillRect(296, y + 20, Math.min(310, m.s[k] / (k ? 300 : 400) * 310), 6);
+      });
+      var e1 = expFor(m.id, m.lvl + 1);
+      UI.txt('EXP : ' + m.exp, 296, 346, '#c0e0ff', 11); UI.txt('Prochain Nv : ' + Math.max(0, e1 - m.exp), 296, 368, '#c0e0ff', 11);
+      UI.txt('Base : ' + sp[2].join('/'), 296, 396, '#a090b8', 10);
+      UI.txt('Gènes : ' + m.iv.join(' '), 296, 418, '#a090b8', 10);
+      if (m.st) UI.txt('Statut : ' + STN[m.st][0], 296, 440, STN[m.st][1], 11);
+    } else {
+      m.moves.forEach(function (o2, k) {
+        var M = MOVES[o2.m], y = 66 + k * 92;
+        UI.box(290, y, 322, 82, 'light'); UI.txt(M[0], 306, y + 14, '#2a1a3a', 13);
+        UI.typeTag(M[1], 306, y + 42, 96); UI.txt(M[2] === 'P' ? 'Physique' : M[2] === 'S' ? 'Spéciale' : 'Statut', 412, y + 46, '#7a3aa0', 10);
+        UI.txt('PP ' + o2.pp + '/' + M[5], 598, y + 14, '#2a1a3a', 11, 'right'); UI.txt(M[3] ? 'Puiss ' + M[3] : '', 598, y + 46, '#2a1a3a', 10, 'right');
+      });
+    }
+  }, function (b) {
+    if (b === 'left' || b === 'right') { page ^= 1; SND.tick(); }
+    else if (b === 'up') { i = (i + S.party.length - 1) % S.party.length; SND.tick(); } else if (b === 'down') { i = (i + 1) % S.party.length; SND.tick(); }
+    else if (b === 'b' || b === 'a') { SND.back(); return 1; }
+  });
+}
+// ------------------------------------------------ sac
+var POCKETS = [['OBJETS', function (k) { var e = ITEMS[k][3]; return !e.ball && !e.tm && !e.key; }], ['BALLS', function (k) { return !!ITEMS[k][3].ball; }], ['CT / CS', function (k) { return !!ITEMS[k][3].tm; }], ['RARES', function (k) { return !!ITEMS[k][3].key; }]];
+function bagList(p) { return Object.keys(S.bag).filter(function (k) { return S.bag[k] > 0 && ITEMS[k] && POCKETS[p][1](k); }).sort(); }
+async function bagScreen(o) {
+  o = o || {};
+  var p = o.battle ? 0 : 0, i = 0, sc = 0;
+  while (true) {
+    var r = await layerP(function (c) {
+      bg(c, '#401a10', '#180808');
+      var list = bagList(p);
+      POCKETS.forEach(function (q, k) { UI.box(14 + k * 154, 12, 146, 44, k === p ? 'light' : 'dark'); UI.txt(q[0], 87 + k * 154, 28, k === p ? '#2a1a3a' : '#fff', 11, 'center'); });
+      UI.box(14, 64, 612, 300, 'light');
+      if (!list.length) UI.txt('Rien ici…', 320, 200, '#a08090', 14, 'center');
+      if (i >= list.length) i = Math.max(0, list.length - 1);
+      if (i < sc) sc = i; if (i > sc + 6) sc = i - 6;
+      list.slice(sc, sc + 7).forEach(function (k, j) { var y = 84 + j * 39; UI.txt(ITEMS[k][0], 60, y, '#2a1a3a', 13); UI.txt('×' + S.bag[k], 600, y, '#2a1a3a', 13, 'right'); });
+      if (list.length) UI.arrow(36, 84 + (i - sc) * 39, '#e0307a');
+      UI.box(14, 372, 612, 96, 'dark'); if (list[i]) UI.wrap(ITEMS[list[i]][2], 38).forEach(function (l, k) { UI.txt(l, 34, 392 + k * 26, '#fff', 12); });
+      UI.txt(S.money + ' P', 612, 448, '#ffd060', 11, 'right');
+    }, function (b) {
+      var list = bagList(p);
+      if (b === 'left') { p = (p + 3) % 4; i = 0; SND.tick(); } else if (b === 'right') { p = (p + 1) % 4; i = 0; SND.tick(); }
+      else if (b === 'up') { if (list.length) i = (i + list.length - 1) % list.length; SND.tick(); } else if (b === 'down') { if (list.length) i = (i + 1) % list.length; SND.tick(); }
+      else if (b === 'a') { if (list[i]) { SND.blip(); return list[i]; } } else if (b === 'b') { SND.back(); return null; }
+    });
+    if (!r) return null;
+    var e = ITEMS[r][3];
+    if (o.battle) {
+      if (e.ball) return { it: r };
+      if (e.tm || e.key || e.repel || e.stone || e.rare) { await UI.say('Pas maintenant !'); continue; }
+      var t = await partyScreen({ item: r, title: 'UTILISER SUR… ?' }); if (t < 0) continue;
+      if (!itemUsable(r, S.party[t])) { await UI.say('Ça n\'aura aucun effet.'); continue; }
+      return { it: r, target: t };
+    }
+    if (o.sell) return r;
+    // hors combat
+    if (e.key) { await UI.say(r === 'orbe' ? 'L\'Orbe Monstro pulse doucement… On entend un cœur battre dedans.' : 'C\'est important.'); continue; }
+    if (e.ball) { await UI.say('À utiliser en combat contre un monstre sauvage.'); continue; }
+    if (e.repel) { S.bag[r]--; S.repel = e.repel; await UI.say('Les monstres faibles vont t\'éviter pendant ' + e.repel + ' pas.'); continue; }
+    var tg = await partyScreen({ item: r, title: 'UTILISER SUR… ?' }); if (tg < 0) continue;
+    var m = S.party[tg];
+    if (!itemUsable(r, m)) { await UI.say(e.tm ? (m.moves.some(function (q) { return q.m === e.tm; }) ? monName(m) + ' connaît déjà cette attaque.' : monName(m) + ' ne peut pas apprendre ça.') : 'Ça n\'aura aucun effet.'); continue; }
+    if (e.tm) { await learnMove(m, e.tm); continue; }
+    S.bag[r]--;
+    if (e.rare) { BB = { evo: [] }; await levelUp(m, tg); BB = null; var to = evoOf(m); if (to) await evolve(m, to); continue; }
+    if (e.stone) { await evolve(m, SP[m.id][4].stone[e.stone]); continue; }
+    await applyItem(r, m, false);
+  }
+}
+// ------------------------------------------------ boutique
+async function shop(id) {
+  var list = SHOPS[id], i = 0;
+  var c0 = await UI.pick('Bienvenue ! Qu\'est-ce que tu veux ?', ['ACHETER', 'VENDRE', 'RIEN']);
+  if (c0 === 1) {
+    while (true) {
+      var it = await bagScreen({ sell: 1 }); if (!it) break;
+      var price = Math.floor(ITEMS[it][1] / 2);
+      if (!price) { await UI.say('Je ne peux pas acheter ça !'); continue; }
+      if (await UI.yesno('Je te le reprends pour ' + price + ' P. D\'accord ?')) { S.bag[it]--; S.money += price; SND.caught(); }
+    }
+    return;
+  }
+  if (c0 !== 0) return;
+  while (true) {
+    var sc = 0;
+    var r = await layerP(function (c) {
+      bg(c, '#0f2a3e', '#061218');
+      UI.box(14, 14, 612, 44, 'dark'); UI.txt('BOUTIQUE', 34, 28, '#ffd0f0', 14); UI.txt(S.money + ' P', 606, 28, '#ffd060', 14, 'right');
+      UI.box(14, 64, 612, 300, 'light');
+      if (i < sc) sc = i; if (i > sc + 6) sc = i - 6;
+      list.slice(sc, sc + 7).forEach(function (k, j) { var y = 84 + j * 39; UI.txt(ITEMS[k][0], 60, y, '#2a1a3a', 13); UI.txt(ITEMS[k][1] + ' P', 600, y, ITEMS[k][1] > S.money ? '#c04050' : '#2a1a3a', 13, 'right'); });
+      UI.arrow(36, 84 + (i - sc) * 39, '#e0307a');
+      UI.box(14, 372, 612, 96, 'dark'); UI.wrap(ITEMS[list[i]][2], 38).forEach(function (l, k) { UI.txt(l, 34, 392 + k * 26, '#fff', 12); });
+      UI.txt('Tu en as : ' + (S.bag[list[i]] || 0), 612, 448, '#c0a0e0', 11, 'right');
+    }, function (b) {
+      if (b === 'up') { i = (i + list.length - 1) % list.length; SND.tick(); } else if (b === 'down') { i = (i + 1) % list.length; SND.tick(); }
+      else if (b === 'a') { SND.blip(); return i; } else if (b === 'b') { SND.back(); return -1; }
+    });
+    if (r < 0) return;
+    var k = list[r], pr = ITEMS[k][1], q = 1, max = Math.min(99, Math.floor(S.money / pr));
+    if (max < 1) { await UI.say('Tu n\'as pas assez d\'argent !'); continue; }
+    if (!ITEMS[k][3].tm) {
+      q = await layerP(function (c) { UI.box(330, 250, 296, 100, 'light'); UI.txt('Combien ?', 350, 268, '#2a1a3a', 13); UI.txt('◀  ×' + q + '  ▶', 350, 304, '#e0307a', 16); UI.txt((pr * q) + ' P', 610, 304, '#2a1a3a', 13, 'right'); },
+        function (b) { if (b === 'up' || b === 'right') { q = q >= max ? 1 : q + 1; SND.tick(); } else if (b === 'down' || b === 'left') { q = q <= 1 ? max : q - 1; SND.tick(); } else if (b === 'a') return q; else if (b === 'b') return 0; });
+      if (!q) continue;
+    } else if (S.bag[k]) { await UI.say('Tu as déjà cette CT !'); continue; }
+    if (await UI.yesno(ITEMS[k][0] + ' ×' + q + ' pour ' + (pr * q) + ' P ?')) {
+      S.money -= pr * q; give(k, q); SND.caught();
+      if (k === 'ball' && q >= 10) { give('superball'); await UI.say('Tiens, une Super Ball en cadeau, caballero !'); }
+      else await UI.say('Merci beaucoup ! ¡Gracias!');
+    }
+  }
+}
+// ------------------------------------------------ PC
+async function pcMenu() {
+  SND.blip(); await UI.say('Tu allumes le PC… Boîte de stockage des monstres.');
+  while (true) {
+    var c = await UI.choose(['RETIRER', 'DÉPOSER', 'ÉTEINDRE'], { x: 400, y: 160, w: 230 });
+    if (c === 0) {
+      if (!S.box.length) { await UI.say('La boîte est vide.'); continue; }
+      if (S.party.length >= 6) { await UI.say('Ton équipe est pleine (6 monstres).'); continue; }
+      var i = await boxPick('RETIRER QUEL MONSTRE ?'); if (i < 0) continue;
+      S.party.push(S.box.splice(i, 1)[0]); SND.ball();
+    } else if (c === 1) {
+      if (S.party.length <= 1) { await UI.say('Il te faut au moins un monstre avec toi !'); continue; }
+      var j = await partyScreen({ pickOnly: 1, title: 'DÉPOSER QUEL MONSTRE ?' }); if (j < 0) continue;
+      if (S.party.filter(function (m, k) { return k !== j && m.hp > 0; }).length < 1) { await UI.say('Il te faut au moins un monstre en forme !'); continue; }
+      var m = S.party.splice(j, 1)[0]; healMon(m); S.box.push(m); SND.ball();
+    } else return;
+  }
+}
+function boxPick(title) {
+  var i = 0;
+  return layerP(function (c) {
+    bg(c, '#0a2a2a', '#041010'); UI.txt(title, 24, 16, '#ffd0f0', 14);
+    S.box.forEach(function (m, k) { var x = 16 + (k % 6) * 102, y = 44 + Math.floor(k / 6) * 96 - Math.max(0, Math.floor(i / 6) - 3) * 96; if (y < 40 || y > 400) return; UI.box(x, y, 96, 90, k === i ? 'light' : 'dark'); UI.img(ART.mon(m.id), x + 14, y + 4, 68, 68, true); UI.txt('Nv' + m.lvl, x + 48, y + 72, k === i ? '#2a1a3a' : '#fff', 10, 'center'); });
+    var m = S.box[i]; if (m) { UI.box(14, 424, 612, 46, 'dark'); UI.txt(SP[m.id][0] + '  Nv' + m.lvl + '  ' + NATURES[m.nat][0], 30, 440, '#fff', 12); }
+  }, function (b) {
+    var n = S.box.length;
+    if (b === 'left') i = (i + n - 1) % n; else if (b === 'right') i = (i + 1) % n; else if (b === 'up') i = Math.max(0, i - 6); else if (b === 'down') i = Math.min(n - 1, i + 6);
+    else if (b === 'a') return i; else if (b === 'b') return -1; SND.tick();
+  });
+}
+// ------------------------------------------------ Monstrodex
+async function dex() {
+  var i = 1;
+  while (true) {
+    var r = await layerP(function (c) {
+      bg(c, '#3a0a1a', '#12040a');
+      var seen = Object.keys(S.seen).length, got = Object.keys(S.caught).length;
+      UI.box(14, 12, 612, 44, 'dark'); UI.txt('MONSTRODEX', 32, 26, '#ff6fb0', 14); UI.txt('Vus ' + seen + '   Pris ' + got + ' / ' + NDEX, 606, 26, '#fff', 12, 'right');
+      UI.box(14, 64, 300, 404, 'light');
+      for (var k = -4; k <= 4; k++) { var id = i + k; if (id < 1 || id > NDEX) continue; var y = 250 + k * 44; var vis = S.seen[id]; UI.txt(('00' + id).slice(-3) + ' ' + (vis ? SP[id][0] : '?????'), 50, y, k === 0 ? '#e0307a' : '#2a1a3a', 12); if (S.caught[id]) { c.fillStyle = '#e03050'; c.beginPath(); c.arc(292, y + 6, 6, 0, 7); c.fill(); } }
+      UI.arrow(28, 250, '#e0307a');
+      UI.box(322, 64, 304, 404, 'dark');
+      var s = SP[i];
+      if (S.seen[i]) {
+        c.save(); if (!S.caught[i]) c.filter = 'brightness(0)'; UI.img(ART.mon(i), 374, 76, 200, 200, true); c.restore();
+        UI.txt(s[0], 474, 282, '#fff', 14, 'center');
+        s[1].forEach(function (t, k) { UI.typeTag(t, 360 + k * 116, 306, 108); });
+        if (S.caught[i]) UI.wrap(s[6], 22).slice(0, 5).forEach(function (l, k) { UI.txt(l, 340, 340 + k * 24, '#e8d8f8', 10); });
+        else UI.txt('Attrape-le pour en savoir plus !', 474, 360, '#c0a0e0', 10, 'center');
+      } else UI.txt('???', 474, 200, '#806090', 30, 'center');
+    }, function (b) {
+      if (b === 'up') i = i > 1 ? i - 1 : NDEX; else if (b === 'down') i = i < NDEX ? i + 1 : 1; else if (b === 'left') i = Math.max(1, i - 8); else if (b === 'right') i = Math.min(NDEX, i + 8);
+      else if (b === 'b' || b === 'a') { SND.back(); return 1; } SND.tick();
+    });
+    return;
+  }
+}
+// ------------------------------------------------ carte de la région (en forme de Mexique)
+var REGION = { bourg: [148, 382, 'Bourg-Mistro'], route1: [168, 340], ville1: [190, 300, 'Ville Frisette'], route2: [250, 298], ville2: [310, 300, 'Ville Lagune'], route3: [330, 250], grotte: [352, 214, 'Grotte Mistro'], terres: [410, 232, 'Terres Contaminées'], ville3: [470, 250, 'Cendreville'], tour1: [404, 186, 'Tour Mistro'], tour2: [404, 186] };
+async function regionMap() {
+  await layerP(function (c) {
+    bg(c, '#06243a', '#020a14');
+    c.save(); c.translate(0, 0);
+    // silhouette inspirée du Mexique : grand corps + péninsule à l'ouest + péninsule à l'est
+    c.fillStyle = '#d8b878'; c.strokeStyle = '#6a4a20'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(70, 60); c.lineTo(250, 70); c.lineTo(300, 110); c.lineTo(380, 120); c.lineTo(440, 170); c.lineTo(470, 230); c.lineTo(500, 290); c.lineTo(560, 300); c.lineTo(600, 262); c.lineTo(620, 300); c.lineTo(580, 360); c.lineTo(520, 380); c.lineTo(470, 410); c.lineTo(400, 420); c.lineTo(330, 380); c.lineTo(270, 340); c.lineTo(220, 280); c.lineTo(170, 200); c.lineTo(130, 130); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(60, 80); c.lineTo(84, 90); c.lineTo(110, 170); c.lineTo(150, 260); c.lineTo(160, 300); c.lineTo(140, 300); c.lineTo(110, 230); c.lineTo(76, 150); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#7ac050'; [[380, 360, 50], [520, 330, 40], [290, 300, 30]].forEach(function (q) { c.beginPath(); c.arc(q[0], q[1], q[2], 0, 7); c.fill(); });
+    c.fillStyle = '#a06040'; [[300, 200], [330, 230], [360, 260]].forEach(function (q) { c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] + 20, q[1] - 34); c.lineTo(q[0] + 40, q[1]); c.fill(); });
+    c.restore();
+    var pts = [['Bourg-Mistro', 150, 286], ['Ville Frisette', 210, 250], ['Ville Lagune', 300, 300], ['Grotte Mistro', 340, 214], ['Terres Contaminées', 410, 300], ['Cendreville', 480, 330], ['Tour Mistro', 420, 250]];
+    c.strokeStyle = 'rgba(120,60,20,.6)'; c.lineWidth = 3; c.setLineDash([6, 6]); c.beginPath(); pts.forEach(function (p, k) { if (k) c.lineTo(p[1], p[2]); else c.moveTo(p[1], p[2]); }); c.stroke(); c.setLineDash([]);
+    var cur = { bourg: 0, maison: 0, maisonB: 0, maisonC: 0, labo: 0, route1: 0, ville1: 1, maisonV1: 1, maisonV1b: 1, arene1: 1, route2: 1, ville2: 2, maisonV2: 2, arene2: 2, route3: 2, grotte: 3, terres: 4, base: 4, ville3: 5, maisonV3: 5, arene3: 5, tour1: 6, tour2: 6 }[S.map];
+    if (S.map === 'centre' && S.retour) cur = { ville1: 1, ville2: 2, ville3: 5 }[S.retour[0]];
+    pts.forEach(function (p, k) { c.fillStyle = k === cur ? '#ff4fa8' : '#fff'; c.beginPath(); c.arc(p[1], p[2], k === cur ? 9 + Math.sin(LASTT / 150) * 2 : 6, 0, 7); c.fill(); c.strokeStyle = '#2a1a3a'; c.lineWidth = 2; c.stroke(); UI.txt(p[0], p[1] + 12, p[2] - 18, k === cur ? '#ffd0f0' : '#fff', 10); });
+    UI.box(14, 426, 612, 44, 'dark'); UI.txt('RÉGION DE MISTRO · la région oubliée', 320, 440, '#ffd0f0', 12, 'center');
+  }, function (b) { if (b === 'a' || b === 'b') { SND.back(); return 1; } });
+}
+// ------------------------------------------------ menu START
+async function startMenu() {
+  var i = 0;
+  while (true) {
+    var opts = ['MONSTRODEX', 'MONSTRES', 'SAC', 'CARTE', S.name, 'SAUVER', 'OPTIONS', 'RETOUR'];
+    var c = await UI.choose(opts, { x: 525, y: 14, w: 210, style: 'dark', start: i, lh: 40 });
+    if (c < 0 || c === 7) return; i = c;
+    if (c === 0) { if (!F('dex')) { await UI.say('Tu n\'as pas encore de Monstrodex.'); continue; } await dex(); }
+    if (c === 1) { if (!S.party.length) { await UI.say('Tu n\'as pas encore de monstre.'); continue; } await partyScreen(); }
+    if (c === 2) await bagScreen();
+    if (c === 3) await regionMap();
+    if (c === 4) await card();
+    if (c === 5) { if (await UI.yesno('Sauvegarder la partie ?')) { await UI.say(saveGame() ? S.name + ' sauvegarde la partie… C\'est fait !' : 'La sauvegarde a échoué.'); } }
+    if (c === 6) { var v = await UI.pick('Volume de la musique ?', ['FORT', 'NORMAL', 'DOUX', 'COUPÉ']); if (v >= 0) { S.opt.vol = [.8, .5, .25, 0][v]; SND.setVol(S.opt.vol); } }
+  }
+}
+async function card() {
+  await layerP(function (c) {
+    bg(c, '#3a1a08', '#140604');
+    UI.box(40, 60, 560, 340, 'light');
+    UI.txt('CARTE DE DRESSEUR', 320, 84, '#7a3aa0', 14, 'center');
+    UI.img(ART.portrait('hero'), 70, 130, 96, 144, false);
+    UI.txt('NOM : ' + S.name, 200, 140, '#2a1a3a', 14);
+    UI.txt('ARGENT : ' + S.money + ' P', 200, 180, '#2a1a3a', 13);
+    UI.txt('MONSTRODEX : ' + Object.keys(S.caught).length, 200, 216, '#2a1a3a', 13);
+    var t = PLAYT | 0; UI.txt('TEMPS : ' + Math.floor(t / 3600) + 'h' + ('0' + Math.floor(t / 60) % 60).slice(-2), 200, 252, '#2a1a3a', 13);
+    UI.txt('BADGES :', 200, 300, '#2a1a3a', 13);
+    ['#b0a070', '#40a0e0', '#f05020'].forEach(function (col, k) { c.fillStyle = S.badges > k ? col : '#d0c8d8'; c.beginPath(); for (var j = 0; j < 10; j++) { var a = j / 10 * 6.283 - 1.57, r = j % 2 ? 11 : 24; c.lineTo(350 + k * 70 + Math.cos(a) * r, 340 + Math.sin(a) * r); } c.fill(); c.strokeStyle = '#2a1a3a'; c.lineWidth = 2; c.stroke(); });
+  }, function (b) { if (b === 'a' || b === 'b') return 1; });
+}
+// ------------------------------------------------ saisie du nom
+function nameEntry() {
+  var L1 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÉÈ-!'.split(''), name = '', i = 0;
+  var keys = L1.concat(['<-', 'OK']);
+  return layerP(function (c) {
+    bg(c); UI.txt('QUEL EST TON NOM ?', 320, 40, '#ffd0f0', 16, 'center');
+    UI.box(170, 80, 300, 60, 'light'); UI.txt(name + (Math.sin(LASTT / 200) > 0 ? '_' : ''), 320, 100, '#2a1a3a', 20, 'center');
+    keys.forEach(function (k, j) { var x = 60 + (j % 8) * 66, y = 170 + Math.floor(j / 8) * 62; UI.box(x, y, 58, 52, j === i ? 'light' : 'dark'); UI.txt(k, x + 29, y + 17, j === i ? '#e0307a' : '#fff', k.length > 1 ? 13 : 17, 'center'); });
+  }, function (b) {
+    var n = keys.length;
+    if (b === 'left') i = (i + n - 1) % n; else if (b === 'right') i = (i + 1) % n; else if (b === 'up') i = (i - 8 + n) % n; else if (b === 'down') i = (i + 8) % n;
+    else if (b === 'a') { var k = keys[i]; if (k === 'OK') { SND.blip(); return name || 'WALD'; } if (k === '<-') name = name.slice(0, -1); else if (name.length < 8) name += k; SND.blip(); }
+    else if (b === 'b') name = name.slice(0, -1); else if (b === 'start') return name || 'WALD';
+    SND.tick();
+  });
+}
+// ------------------------------------------------ écran titre
+var TT = 0;
+function drawTitle(dt) {
+  TT += dt;
+}
+function titleLayer() {
+  var sel = 0, has = !!loadGame();
+  return layerP(function (c, dt) {
+    TT += dt || 0;
+    var g = c.createLinearGradient(0, 0, 0, 480); g.addColorStop(0, '#1a0630'); g.addColorStop(.6, '#6a1a5a'); g.addColorStop(1, '#ff6a6a'); c.fillStyle = g; c.fillRect(-107, 0, 854, 480);
+    // soleil couchant et cactus (région inspirée du Mexique)
+    c.fillStyle = 'rgba(255,200,120,.9)'; c.beginPath(); c.arc(320, 360, 120, 3.14, 6.29); c.fill();
+    for (var i = 0; i < 6; i++) { c.fillStyle = 'rgba(255,120,160,' + (.25 - i * .03) + ')'; c.fillRect(-107, 300 + i * 14, 854, 6); }
+    c.fillStyle = '#1a0a20'; c.beginPath(); c.moveTo(-107, 400); for (var k = 0; k <= 22; k++) c.lineTo(-107 + k * 40, 380 + Math.sin(k * 1.7) * 16); c.lineTo(747, 480); c.lineTo(-107, 480); c.fill();
+    [[70, 400, 1.2], [560, 396, 1], [470, 410, .7]].forEach(function (q) { c.save(); c.translate(q[0], q[1]); c.scale(q[2], q[2]); c.fillStyle = '#1a0a20'; c.fillRect(-9, -90, 18, 90); c.fillRect(-36, -60, 10, 30); c.fillRect(-36, -38, 30, 10); c.fillRect(26, -72, 10, 34); c.fillRect(6, -46, 30, 10); c.restore(); });
+    // monstres du titre
+    var b = Math.sin(TT * 2) * 6;
+    UI.img(ART.mon(58), 20, 120 + b, 200, 200, true); UI.img(ART.mon(59), 420, 120 - b, 200, 200, true);
+    UI.img(ART.mon(3), 160, 250 - b * .5, 130, 130, true); UI.img(ART.mon(9), 260, 262 + b * .5, 120, 120, true); UI.img(ART.mon(6), 350, 250 - b * .5, 130, 130, true);
+    // logo
+    c.save(); c.textAlign = 'center'; c.font = '74px "LG", "PS", sans-serif';
+    var lg = c.createLinearGradient(0, 30, 0, 110); lg.addColorStop(0, '#fff6ff'); lg.addColorStop(.5, '#ff9ad8'); lg.addColorStop(1, '#b040ff');
+    c.lineWidth = 12; c.strokeStyle = '#1a0630'; c.strokeText('MONSTRO', 320, 100); c.shadowColor = '#ff4fa8'; c.shadowBlur = 24; c.fillStyle = lg; c.fillText('MONSTRO', 320, 100);
+    c.shadowBlur = 0; c.font = '52px "LG", "PS", sans-serif'; c.lineWidth = 10; c.strokeText('MISTRO', 320, 156); c.shadowColor = '#40f0ff'; c.shadowBlur = 20; var lg2 = c.createLinearGradient(0, 110, 0, 160); lg2.addColorStop(0, '#e0ffff'); lg2.addColorStop(1, '#40a0ff'); c.fillStyle = lg2; c.fillText('MISTRO', 320, 156); c.restore();
+    var opts = has ? ['CONTINUER', 'NOUVELLE PARTIE'] : ['NOUVELLE PARTIE'];
+    opts.forEach(function (o, k) { UI.box(200, 382 + k * 46 - (has ? 20 : 0), 240, 40, k === sel ? 'light' : 'dark'); UI.txt(o, 320, 394 + k * 46 - (has ? 20 : 0), k === sel ? '#e0307a' : '#fff', 13, 'center'); });
+    UI.txt('© Wald Off Games · accès anticipé', 320, 462, 'rgba(255,255,255,.6)', 9, 'center');
+  }, function (bt) {
+    var n = has ? 2 : 1;
+    SND.ctx(); if (SND.cur() !== 'title') SND.music('title');
+    if (bt === 'up' || bt === 'down') { sel = (sel + 1) % n; SND.tick(); }
+    else if (bt === 'a' || bt === 'start') { SND.blip(); return has ? sel : 1; }
+  });
+}
