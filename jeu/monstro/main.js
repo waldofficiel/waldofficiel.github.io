@@ -15,7 +15,7 @@ function setF(k) { S.flags[k] = 1; }
 function give(it, n) { S.bag[it] = (S.bag[it] || 0) + (n || 1); }
 
 // ------------------------------------------------------------ carte
-var BLOCK = '#~FrKkXcHTBbPMwVS';
+var BLOCK = '#~FrKkXcHTBbPMwVSYLWRZ';
 function tileAt(x, y) { if (x < 0 || y < 0 || x >= MAP.w || y >= MAP.h) return null; return MAP.rows[y][x]; }
 function npcAt(x, y) { for (var k in NPC) { var n = NPC[k]; if (n.vis && !n.deco && n.x === x && n.y === y) return n; } return null; }
 function blocked(x, y, forPlayer) {
@@ -39,7 +39,7 @@ function enterMap(id, x, y, dir) {
     NPC[d.id] = n;
     if (d.mon) GFX.makeChar(d.id, ART.mon(d.mon), true);
     else if (d.obj === 'ball') GFX.makeChar(d.id, itemBallSheet(), false);
-    else if (d.obj === 'pc') { n.vis = false; }
+    else if (d.obj === 'pc' || d.obj === 'note') { n.vis = false; }
     else GFX.makeChar(d.id, null, false, ART.LOOK[d.look] || ART.LOOK.kid);
   });
   if (MAP.balls && !F('starter')) MAP.balls.forEach(function (b, i) { var id = 'ball' + i; NPC[id] = { def: { id: id, obj: 'deco' }, x: b[0], y: b[1], dir: 0, fr: 0, vis: true, t: 0, mv: 0, deco: 1 }; GFX.makeChar(id, itemBallSheet(), false); });
@@ -57,7 +57,7 @@ function updateChars(dt) {
   GFX.setChar('hero', hx, hy, P.dir, P.moving ? (P.fr | 0) : 0, P.surf ? .05 : 0);
   for (var k in NPC) {
     var n = NPC[k];
-    if (!n.vis || n.def.obj === 'pc') { GFX.hideChar(k); continue; }
+    if (!n.vis || n.def.obj === 'pc' || n.def.obj === 'note') { GFX.hideChar(k); continue; }
     var nx = n.mv ? n.px + (n.x - n.px) * n.mk : n.x, ny = n.mv ? n.py + (n.y - n.py) * n.mk : n.y;
     GFX.setChar(k, nx, ny, n.dir, n.mv ? (n.fr | 0) : 0, n.deco ? .72 : n.def.mon ? Math.sin(LASTT / 400) * .08 : 0);
   }
@@ -112,7 +112,7 @@ function afterStep() {
   // portes et sorties
   if (t === 'D') { var b = (MAP.bld || []).find(function (q) { return P.x >= q.x && P.x < q.x + q.w && P.y >= q.y && P.y < q.y + q.h; }); if (b) { SND.door(); if (b.to === 'centre') S.retour = [MAP.id, P.x, P.y + 1]; fade(function () { enterMap(b.to, b.tx, b.ty, 1); onEnter(); }); return; } }
   if (t === 'O' && MAP.inside) { SND.door(); if (MAP.id === 'tour2' && MAP.downTo) { var dt2 = MAP.downTo; fade(function () { enterMap(dt2[0], dt2[1], dt2[2], 0); }); return; } var ex = MAP.exitTo || S.retour; fade(function () { enterMap(ex[0], ex[1], ex[2], 0); onEnter(); }); return; }
-  if (t === 'U' && MAP.upTo) { SND.door(); var u = MAP.upTo; fade(function () { enterMap(u[0], u[1], u[2], 1); onEnter(); }); return; }
+  if (t === 'U' && MAP.upTo && !(MAP.id === 'maisonV1b' && !F('starter'))) { SND.door(); var u = MAP.upTo; fade(function () { enterMap(u[0], u[1], u[2], 1); onEnter(); }); return; }
   var w = (MAP.warps || []).find(function (q) { return q.x === P.x && q.y === P.y; });
   if (w) { SND.door(); fade(function () { enterMap(w.to, w.tx, w.ty, P.dir); onEnter(); }); return; }
   // dresseurs qui te voient
@@ -141,7 +141,8 @@ function sees(n) {
 }
 function fade(fn) { BUSY++; var t = 0, done = false; var L = UI.push({ draw: function (c, dt) { t += dt * 3.2; var a = t < 1 ? t : 2 - t; c.fillStyle = 'rgba(8,2,16,' + Math.max(0, Math.min(1, a)) + ')'; c.fillRect(-107, 0, 854, 480); if (t >= 1 && !done) { done = true; fn(); } if (t >= 2) { UI.remove(L); BUSY--; } } }); }
 // lance une suite d'actions (histoire) en bloquant le joueur
-function script(fn) { BUSY++; return Promise.resolve().then(fn).catch(function (e) { console.error(e); }).then(function () { BUSY--; UI.clearQ(); }); }
+var SCQ = Promise.resolve();
+function script(fn) { BUSY++; SCQ = SCQ.then(fn).catch(function (e) { console.error(e); }).then(function () { BUSY--; UI.clearQ(); }); return SCQ; }
 async function wildBattle(id, lvl, o) {
   if (!S.party.some(function (m) { return m.hp > 0; })) return;
   var m = newMon(id, lvl); o = o || {};
@@ -177,7 +178,7 @@ function interact() {
   var fx = P.x + DX[P.dir], fy = P.y + DY[P.dir], t = tileAt(fx, fy), n = npcAt(fx, fy);
   if (!n && t === 'T' && MAP.balls) { var bl = MAP.balls.find(function (q) { return q[0] === fx && q[1] === fy; }); if (bl) { script(function () { return TALK.ballTable(bl[2]); }); return; } }
   if (!n && t === 'T') { n = npcAt(fx + DX[P.dir], fy + DY[P.dir]); }
-  if (!n) { for (var k in NPC) { var q = NPC[k]; if (q.def.obj === 'pc' && q.x === fx && q.y === fy) n = q; } }
+  if (!n) { for (var k in NPC) { var q = NPC[k]; if ((q.def.obj === 'pc' || q.def.obj === 'note') && q.x === fx && q.y === fy) n = q; } }
   if (n) { script(function () { return talk(n); }); return; }
   var sg = MAP.signs && MAP.signs[fx + ',' + fy];
   if (sg) { script(async function () { await UI.say(sg); }); return; }
@@ -200,6 +201,7 @@ async function fieldMove(mv, x, y) {
 async function talk(n) {
   var d = n.def;
   if (!d.obj && !d.mon && !d.fixed) n.dir = [1, 0, 3, 2][P.dir];
+  if (d.obj === 'note') { await UI.say(d.text); return; }
   if (d.obj === 'ball') { var it = d.item; give(it); setF('item_' + MAP.id + d.id); n.vis = false; SND.caught(); await UI.say('Tu trouves : ' + ITEMS[it][0] + ' !'); return; }
   if (d.mon) return legendEvent(n);
   if (d.talk && TALK[d.talk]) return TALK[d.talk](n);

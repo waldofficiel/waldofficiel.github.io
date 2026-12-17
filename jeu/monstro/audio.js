@@ -5,6 +5,35 @@ var SND = (function () {
   function note(f, t, d, type, v, dest) { var o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + d + .05); }
   function noise(t, d, v) { var n = ac.sampleRate * d | 0, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (var i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n); var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = v; s.connect(g); g.connect(master); s.start(t); }
   function hz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+  // ---- cri de chaque monstre : fabriqué à partir de son numéro, de sa taille et de son type ----
+  function rnd(s) { return function () { s = (s * 16807) % 2147483647; return (s & 0xffff) / 65535; }; }
+  var VOW = [[800, 1200], [400, 2000], [300, 2300], [500, 900], [350, 800]];
+  function cry(id, t0) {
+    var sp = (typeof SP !== 'undefined' && SP[id]) || null, r = rnd(id * 7919 + 13), tot = sp ? sp[2].reduce(function (a, b) { return a + b; }, 0) : 400;
+    var ty = sp ? sp[1][0] : 'normal', legend = id >= 56 && id <= 60 || id === 75;
+    var base = legend ? 110 + r() * 60 : Math.max(140, 900 - tot * 1.2 + r() * 220), n = legend ? 3 : 1 + Math.floor(r() * 3), t = t0;
+    if (id === 65) base = 900; if (id === 9 || id === 7 || id === 8) base = 520 + (9 - id) * 90; // Chacha : miaou
+    var out = ac.createGain(); out.gain.value = .9; out.connect(master);
+    if (legend) { var dl = ac.createDelay(1), fb = ac.createGain(); dl.delayTime.value = .19; fb.gain.value = .42; out.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(master); }
+    for (var k = 0; k < n; k++) {
+      var d = (legend ? .5 : .14 + r() * .22) * (k === n - 1 ? 1.5 : 1), f0 = base * (1 + (r() - .5) * .3), shape = Math.floor(r() * 4);
+      var o1 = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), bp = ac.createBiquadFilter(), bp2 = ac.createBiquadFilter(), mix = ac.createGain();
+      o1.type = r() < .5 ? 'sawtooth' : 'square'; o2.type = 'sawtooth'; o2.detune.value = 8 + r() * 14;
+      var vw = VOW[(id + k) % VOW.length]; if (id >= 7 && id <= 9) vw = k ? VOW[3] : VOW[2];
+      bp.type = 'bandpass'; bp.frequency.value = vw[0] * (base / 400 > 1.3 ? 1.4 : 1); bp.Q.value = 5; bp2.type = 'bandpass'; bp2.frequency.value = vw[1]; bp2.Q.value = 7;
+      [o1, o2].forEach(function (o) { var fr = o.frequency; fr.setValueAtTime(f0, t);
+        if (shape === 0) { fr.exponentialRampToValueAtTime(f0 * 1.6, t + d * .35); fr.exponentialRampToValueAtTime(f0 * .7, t + d); }
+        else if (shape === 1) { fr.exponentialRampToValueAtTime(f0 * .55, t + d); }
+        else if (shape === 2) { fr.exponentialRampToValueAtTime(f0 * 1.9, t + d); }
+        else { fr.setValueAtTime(f0, t); fr.exponentialRampToValueAtTime(f0 * 1.25, t + d * .2); fr.exponentialRampToValueAtTime(f0 * 1.05, t + d * .5); fr.exponentialRampToValueAtTime(f0 * .8, t + d); } });
+      var lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = ty === 'spectre' || ty === 'psy' ? 9 : 5 + r() * 18; lg.gain.value = f0 * (ty === 'spectre' || ty === 'psy' || legend ? .06 : .02); lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
+      o1.connect(mix); o2.connect(mix); mix.connect(bp); mix.connect(bp2); var dry = ac.createGain(); dry.gain.value = .25; mix.connect(dry); dry.connect(g); bp.connect(g); bp2.connect(g);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(legend ? .16 : .12, t + .02); g.gain.setValueAtTime(legend ? .14 : .1, t + d * .7); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+      g.connect(out); [o1, o2, lfo].forEach(function (o) { o.start(t); o.stop(t + d + .05); });
+      if ('roche sol dragon tenebres combat acier'.indexOf(ty) >= 0 || legend) { var nn = ac.sampleRate * d | 0, bf = ac.createBuffer(1, nn, ac.sampleRate), ar = bf.getChannelData(0); for (var i = 0; i < nn; i++) ar[i] = (Math.random() * 2 - 1) * (1 - i / nn); var sn = ac.createBufferSource(), ng = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = legend ? 700 : 1400; sn.buffer = bf; ng.gain.value = legend ? .22 : .08; sn.connect(lp); lp.connect(ng); ng.connect(out); sn.start(t); }
+      t += d + .03 + r() * .05;
+    }
+  }
   // morceaux : [tempo, mélodie, basse, batterie] — notes MIDI, 0 = silence, une case = une croche
   var S = {
     title: [132, '72 0 76 79 84 0 83 79 81 0 79 76 77 76 74 0 72 0 76 79 84 0 86 84 83 0 81 79 77 79 81 0', '48 48 55 55 53 53 55 55 48 48 55 55 50 50 55 55', 'k h s h k h s h'],
@@ -22,14 +51,20 @@ var SND = (function () {
     victory: [140, '72 76 79 84 0 0 79 84 0 0 0 0 0 0 0 0', '48 55 48 55 53 55 48 0', 'k h s h k h s h'],
     credits: [104, '72 0 76 79 84 0 83 0 81 0 79 0 77 0 76 0 77 0 81 84 86 0 84 0 83 0 81 0 79 0 0 0', '48 55 52 55 53 57 60 57 50 57 53 57 55 59 62 59', 'k 0 h 0 s 0 h 0']
   };
-  S.lab = S.town; S.center = S.town2;
+  S.jungle = [126, '74 0 77 79 0 81 79 77 74 0 72 74 0 0 0 0 74 0 77 79 0 84 83 81 79 0 77 0 79 0 0 0', '38 38 45 45 43 43 38 38 41 41 48 48 43 43 50 50', 'k h s h k k s h', 1];
+  S.desert = [96, '64 0 65 68 0 69 0 68 65 0 64 0 0 0 61 0 64 0 65 68 0 71 0 69 68 0 65 0 64 0 0 0', '40 40 40 47 45 45 45 52 44 44 44 51 40 40 47 47', 'k 0 h 0 s 0 h h', 1];
+  S.rival = [164, '71 0 74 76 0 74 71 0 69 71 74 0 76 79 76 74 71 0 74 76 0 79 81 0 83 0 81 79 76 0 74 0', '35 35 47 35 38 38 50 38 40 40 52 40 42 42 54 42', 'k h s h k k s h', 1];
+  S.center = [104, '79 0 76 0 72 0 76 79 84 0 79 0 76 0 0 0 81 0 77 0 74 0 77 81 86 0 84 0 83 0 0 0', '48 55 52 55 53 57 60 57 50 57 53 57 55 59 62 59', 'k 0 h 0 s 0 h 0', 1];
+  S.lab = [100, '72 0 74 76 0 79 0 76 74 0 72 0 69 0 0 0 72 0 74 76 0 79 81 79 76 0 74 0 72 0 0 0', '48 52 55 52 45 48 52 48 41 45 48 45 43 47 50 47', 'k 0 h 0 s 0 h 0', 1];
   function tick() {
     if (!ac || !mus) return;
     var sp = 60 / mus[0] / 2;
     while (nextT < ac.currentTime + .15) {
       var mel = mus[1].split(' '), bas = mus[2].split(' '), dr = mus[3].split(' ');
       var m = +mel[step % mel.length], b = +bas[Math.floor(step / 2) % bas.length], d = dr[step % dr.length];
-      if (m) { note(hz(m), nextT, sp * 1.6, 'square', .05); note(hz(m + 12), nextT, sp * .8, 'triangle', .015); }
+      if (m) { note(hz(m), nextT, sp * 1.6, 'square', .045); note(hz(m + 12), nextT, sp * .8, 'triangle', .015); note(hz(m) * 1.004, nextT, sp * 1.4, 'sawtooth', .012); }
+      if (mus[4] !== 0 && b && step % 2 === 1) { var ar = [0, 4, 7, 12][(step >> 1) % 4]; note(hz(b + 24 + ar), nextT, sp * .7, 'triangle', .022); }
+      if (b && step % 8 === 0) { [0, 4, 7].forEach(function (iv) { note(hz(b + 12 + iv), nextT, sp * 7, 'sine', .018); }); }
       if (step % 2 === 0 && b) note(hz(b), nextT, sp * 1.8, 'triangle', .11);
       if (d === 'k') note(70, nextT, .12, 'sine', .25); else if (d === 's') noise(nextT, .08, .06); else if (d === 'h') noise(nextT, .03, .025);
       nextT += sp; step++;
@@ -55,7 +90,7 @@ var SND = (function () {
     ball: function () { sfx(function (t) { note(500, t, .3, 'triangle', .1); note(900, t + .05, .2, 'square', .03); }); },
     click: function () { sfx(function (t) { note(300, t, .06, 'square', .06); }); },
     caught: function () { sfx(function (t) { [79, 84, 88, 91].forEach(function (n, i) { note(hz(n), t + i * .1, .3, 'square', .06); }); }); },
-    cry: function (id) { sfx(function (t) { var b = 300 + (id * 37) % 500; var o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(b, t); o.frequency.exponentialRampToValueAtTime(b * (1.5 + (id % 5) * .2), t + .12); o.frequency.exponentialRampToValueAtTime(b * .6, t + .45); g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g); g.connect(master); o.start(t); o.stop(t + .55); }); },
+    cry: function (id) { sfx(function (t) { cry(id, t); }); },
     excl: function () { sfx(function (t) { note(880, t, .08, 'square', .06); note(1320, t + .08, .12, 'square', .06); }); },
     door: function () { sfx(function (t) { noise(t, .12, .08); note(220, t, .1, 'triangle', .08); }); },
     cut: function () { sfx(function (t) { noise(t, .25, .2); }); },

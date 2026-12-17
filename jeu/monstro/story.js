@@ -104,7 +104,7 @@ var TALK = {
   vipere: async function (n) {
     await UI.say('Tiens, tiens… le gamin du Bourg. Le Masque m\'a parlé de toi. Il dit que tu as un starter TRÈS réussi.', { who: 'ADMIN VIPÈRE' });
     await UI.say('Ici, on cherche la Mère-Orbe. Avec elle, Monstro se réveillera et le monde deviendra NOTRE décharge.', { who: 'ADMIN VIPÈRE' });
-    if (await boss(n, 'Admin Vipère', 'boss', [[24, 23], [69, 23], [26, 24]], 2500, 'Tch… Tu ne sais même pas pour qui tu te bats.', { bg: 'cave', boss: 1 })) {
+    if (await boss(n, 'Admin Vipère', 'boss', [[69, 23], [70, 23], [26, 24]], 2500, 'Tch… Tu ne sais même pas pour qui tu te bats.', { bg: 'cave', boss: 1 })) {
       setF('vipere'); n.vis = false;
       await UI.say('Vipère s\'enfuit… Elle laisse tomber un carnet.');
       await UI.say('« Les trois starters ont réagi au sérum. Mi-hommes, mi-monstres. Parfait. Le gamin ne se doute de rien. — P. »');
@@ -239,7 +239,8 @@ window.VITE = /[?&]vite/.test(location.search);
 async function boot() {
   cvGL = document.getElementById('gl'); cvUI = document.getElementById('ui');
   UI.init(cvUI); GFX.init(cvGL);
-  window.WR_MM = { S: function () { return S; }, P: P, MAP: function () { return MAP; }, enterMap: enterMap, NPC: function () { return NPC; }, UI: UI, wild: wildBattle, give: giveMon, script: script };
+  window.AUTO = function (on) { clearInterval(window._ap); if (on) window._ap = setInterval(function () { UI.press('a'); setTimeout(function () { UI.release('a'); }, 40); }, 110); };
+  window.WR_MM = { S: function () { return S; }, P: P, MAP: function () { return MAP; }, enterMap: enterMap, NPC: function () { return NPC; }, UI: UI, wild: wildBattle, give: giveMon, script: script, TALK: TALK, NPC2: function (id) { return NPC[id]; }, F: F, setF: setF, run: function (name, id) { script(function () { return TALK[name](NPC[id]); }); return 1; } };
   function fit() { var r = cvGL.parentNode.getBoundingClientRect(); GFX.resize(Math.max(320, r.width | 0), Math.max(240, r.height | 0)); }
   fit(); window.addEventListener('resize', fit);
   bindInput();
@@ -247,7 +248,7 @@ async function boot() {
   requestAnimationFrame(frame);
   var done = document.getElementById('boot'); if (done) done.remove();
   var tg = /[?&]go=([^&]+)/.exec(location.search);
-  if (tg) { var a = tg[1].split(','); S = newSave('TEST'); S.party = [newMon(+(a[3] || 3), +(a[4] || 20))]; ['mom', 'starter', 'profTalk', 'rival1', 'dex'].forEach(setF); S.starter = 1; give('ball', 10); give('potion', 5); STATE = 'world'; enterMap(a[0], +a[1], +a[2], 0); return; }
+  if (tg) { var a = tg[1].split(','); S = newSave('TEST'); if (a[3] !== '0') { S.party = [newMon(+(a[3] || 3), +(a[4] || 20))]; ['mom', 'starter', 'profTalk', 'rival1', 'dex'].forEach(setF); S.starter = 1; } (a[5] || '').split('+').forEach(function (f) { if (f) setF(f); }); give('ball', 10); give('potion', 5); STATE = 'world'; enterMap(a[0], +a[1], +a[2], 0); return; }
   var c = await titleLayer();
   if (c === 0) { S = loadGame(); PLAYT = S.time || 0; SND.setVol(S.opt.vol); }
   else { S = newSave(); await intro(); }

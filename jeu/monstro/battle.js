@@ -39,13 +39,13 @@ async function runBattle(o) {
   foeTeam.forEach(function (m) { S.seen[m.id] = 1; });
   BB = { F: fighter(foeTeam[0], 'foe'), P: null, wild: wild, tr: tr, part: {}, runs: 0, trainerParty: wild ? null : foeTeam, evo: [], over: null };
   var hud = UI.push(hudLayer());
-  SND.music(o.music || (wild ? (isLegend(foeTeam[0].id) || foeTeam[0].id === 75 ? 'legend' : 'battle') : (tr.boss ? 'boss' : 'battle')));
+  SND.music(o.music || (wild ? (isLegend(foeTeam[0].id) || foeTeam[0].id === 75 ? 'legend' : 'battle') : (tr.boss ? (/Dylan/.test(tr.name) ? 'rival' : 'boss') : 'battle')));
   await transition();
   GFX.battleSetup(o.bg || 'route');
   GFX.setMon('foe', foeTeam[0].id, foeTeam[0].shiny);
   if (!wild) { GFX.hideMon('foe'); GFX.setTrainer(tr.look); }
   await GFX.battleIntro();
-  if (wild) { SND.cry(foeTeam[0].id); BB.F.shown = true; await bmsg((isLegend(foeTeam[0].id) ? 'Le légendaire ' : 'Un ') + SP[foeTeam[0].id][0].toUpperCase() + (isLegend(foeTeam[0].id) ? ' attaque !' : ' sauvage apparaît !')); if (foeTeam[0].shiny) await bmsg('Il brille de mille feux ! ✨'); }
+  if (wild) { await GFX.arrive('foe'); SND.cry(foeTeam[0].id); BB.F.shown = true; await bmsg((isLegend(foeTeam[0].id) ? 'Le légendaire ' : 'Un ') + SP[foeTeam[0].id][0].toUpperCase() + (isLegend(foeTeam[0].id) ? ' attaque !' : ' sauvage apparaît !')); if (foeTeam[0].shiny) await bmsg('Il brille de mille feux ! ✨'); }
   else { await bmsg(tr.name + ' veut se battre !'); await GFX.trainerOut(); await bmsg(tr.name + ' envoie ' + SP[foeTeam[0].id][0].toUpperCase() + ' !'); BB.F.shown = true; GFX.setMon('foe', foeTeam[0].id, foeTeam[0].shiny); await GFX.enter('foe'); SND.cry(foeTeam[0].id); }
   var pi = firstAlive(S.party);
   await sendOut(pi);
@@ -155,7 +155,7 @@ async function doTurn(act) {
   if (a[1].m.hp > 0 && a[0].m.hp > 0) { await useMove(a[1], a[0], a[3], false); if (BB.over || await checkFaint()) return; }
   await endTurn();
 }
-function nm(b) { return (b.side === 'foe' ? (BB.wild ? SP[b.m.id][0].toUpperCase() + ' sauvage' : SP[b.m.id][0].toUpperCase() + ' ennemi') : monName(b.m).toUpperCase()); }
+function nm(b) { return (b.side === 'foe' ? (BB.wild ? SP[b.m.id][0].toUpperCase() + (isLegend(b.m.id) ? '' : ' sauvage') : SP[b.m.id][0].toUpperCase() + ' ennemi') : monName(b.m).toUpperCase()); }
 async function useMove(A, D, mv, first) {
   if (A.m.hp <= 0) return;
   var M = MOVES[mv], e = M[6] || {};

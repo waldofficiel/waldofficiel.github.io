@@ -81,7 +81,7 @@ M('labo', { name: 'Labo du Prof Pistache', inside: 1, floor: 't', wall: 'lab', m
   balls: [[5, 3, 1], [6, 3, 4], [7, 3, 7]]
 });
 
-M('route1', { name: 'Route 1', music: 'route', enc: { grass: [[10, 2, 4, 30], [13, 2, 4, 30], [15, 3, 4, 20], [9, 3, 5, 15], [61, 3, 5, 5], [65, 4, 5, 2]] }, rows: [
+M('route1', { name: 'Route 1', music: 'route', enc: { grass: [[10, 2, 4, 30], [13, 2, 4, 30], [15, 3, 4, 20], [9, 3, 5, 15], [61, 3, 5, 5], [65, 4, 5, 2], [23, 3, 5, 12]] }, rows: [
   '########==##########',
   '#,,,,...==.....,,,,#',
   '#,,,,...==.....,,,,#',
@@ -202,7 +202,7 @@ M('arene1', { name: 'Arène de Frisette', inside: 1, floor: 'g', floorV: 0, wall
     { id: 'a1b', x: 7, y: 10, dir: 2, look: 'hiker', trainer: { name: 'Montagnard Momo', team: [[20, 10], [35, 10]], money: 200, sight: 3 }, text: 'Rocco est le plus dur de tous !', win: 'Bon… vas-y, il t\'attend.' }]
 });
 
-M('route2', { name: 'Route 2 · Bois Murmure', music: 'route', battleBg: 'forest', enc: { grass: [[10, 7, 10, 20], [15, 6, 9, 15], [16, 8, 10, 10], [18, 8, 11, 15], [40, 8, 11, 15], [35, 8, 11, 15], [25, 8, 11, 10], [65, 9, 11, 3]], forest: [[17, 10, 13, 15], [29, 10, 13, 15], [46, 11, 13, 10], [40, 10, 13, 20], [16, 10, 12, 20], [31, 10, 12, 10], [47, 12, 14, 10]] }, rows: [
+M('route2', { name: 'Route 2 · Bois Murmure', music: 'jungle', battleBg: 'forest', enc: { grass: [[10, 7, 10, 20], [15, 6, 9, 15], [16, 8, 10, 10], [18, 8, 11, 15], [40, 8, 11, 15], [35, 8, 11, 15], [25, 8, 11, 10], [65, 9, 11, 3]], forest: [[17, 10, 13, 15], [29, 10, 13, 15], [46, 11, 13, 10], [40, 10, 13, 20], [16, 10, 12, 20], [31, 10, 12, 10], [47, 12, 14, 10]] }, rows: [
   '########################################',
   '#....,,,,,......########################',
   '#....,,,,,......#,,,,##,,,,,##,,,,.....#',
@@ -290,7 +290,7 @@ M('arene2', { name: 'Arène de Lagune', inside: 1, floor: 'g', floorV: 1, wall: 
     { id: 'a2b', x: 8, y: 10, dir: 2, look: 'swim', trainer: { name: 'Nageuse Inès', team: [[65, 16], [25, 16]], money: 320, sight: 3 }, text: 'Marine est la reine des vagues !', win: 'Elle va te noyer, tu vas voir.' }]
 });
 
-M('route3', { name: 'Route 3 · Mont Zébulon', music: 'route', enc: { grass: [[11, 15, 18, 15], [18, 15, 18, 10], [20, 16, 19, 15], [27, 16, 19, 15], [33, 16, 19, 15], [42, 16, 19, 10], [23, 16, 18, 10], [63, 16, 19, 10]], snow: [[27, 18, 21, 40], [28, 20, 22, 10], [20, 18, 21, 25], [46, 18, 21, 25]] }, rows: [
+M('route3', { name: 'Route 3 · Mont Zébulon', music: 'desert', enc: { grass: [[11, 15, 18, 15], [18, 15, 18, 10], [20, 16, 19, 15], [27, 16, 19, 15], [33, 16, 19, 15], [42, 16, 19, 10], [23, 16, 18, 15], [24, 18, 20, 4], [63, 16, 19, 12], [64, 17, 19, 6]], snow: [[27, 18, 21, 40], [28, 20, 22, 10], [20, 18, 21, 25], [46, 18, 21, 25]] }, rows: [
   'XXXXXXXXXXXXXXXXXXXXXX',
   'XnnnnnnnnnXXXXXXXXXXXX',
   'XnnnnnnnnnXXXXXXXXXXXX',
@@ -360,7 +360,7 @@ M('grotte', { name: 'Grotte Mistro', music: 'cave', battleBg: 'cave', dark: 1, e
     { id: 'ctball', x: 27, y: 2, dir: 0, obj: 'ball', item: 'ct22' }]
 });
 
-M('terres', { name: 'Terres Contaminées', music: 'nox', battleBg: 'nox', tox: 1, enc: { tox: [[66, 24, 27, 22], [68, 25, 27, 12], [69, 25, 27, 12], [70, 25, 27, 12], [71, 26, 28, 6], [72, 26, 28, 8], [73, 26, 28, 8], [74, 26, 28, 8], [67, 28, 29, 3], [23, 24, 27, 9]] }, rows: [
+M('terres', { name: 'Terres Contaminées', music: 'nox', battleBg: 'nox', tox: 1, enc: { tox: [[66, 24, 27, 22], [68, 25, 27, 12], [69, 25, 27, 12], [70, 25, 27, 12], [71, 26, 28, 6], [72, 26, 28, 8], [73, 26, 28, 8], [74, 26, 28, 8], [67, 28, 29, 3], [66, 25, 27, 9]] }, rows: [
   'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
   'XxxxxxxXXXXXXX==XXXXXXXxxxxxxX',
   'XxxxxxxXX.....==.....XXxxxxxxX',
@@ -387,8 +387,8 @@ M('terres', { name: 'Terres Contaminées', music: 'nox', battleBg: 'nox', tox: 1
   signs: { '24,13': 'TERRES CONTAMINÉES\nAvant, c\'était la Prairie Dorée.\n→ Cendreville   ↑ Tour Mistro' },
   npcs: [
     { id: 'gardeTour', x: 14, y: 2, dir: 0, look: 'grunt', talk: 'gardeTour', hideIf: 'badge3' },
-    { id: 'g5', x: 6, y: 12, dir: 3, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[67, 26], [72, 26]], money: 600, sight: 4, grunt: 1 }, text: 'Respire la brume, petit. Elle rend les monstres PLUS FORTS.', win: 'Plus forts… mais plus méchants aussi…' },
-    { id: 'g6', x: 22, y: 9, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[73, 27], [74, 27]], money: 600, sight: 4, grunt: 1 }, text: 'Le Masque va réveiller Monstro. Et après, plus rien ne l\'arrêtera !', win: 'Tu… tu ne comprends rien…' },
+    { id: 'g5', x: 6, y: 12, dir: 3, look: 'grunt', hideIf: 'fin', trainer: { name: 'Sbire Brouilleur', team: [[67, 26], [72, 26]], money: 600, sight: 4, grunt: 1 }, text: 'Respire la brume, petit. Elle rend les monstres PLUS FORTS.', win: 'Plus forts… mais plus méchants aussi…' },
+    { id: 'g6', x: 22, y: 9, dir: 2, look: 'grunt', hideIf: 'fin', trainer: { name: 'Sbire Brouilleur', team: [[73, 27], [74, 27]], money: 600, sight: 4, grunt: 1 }, text: 'Le Masque va réveiller Monstro. Et après, plus rien ne l\'arrêtera !', win: 'Tu… tu ne comprends rien…' },
     { id: 'rescape', x: 26, y: 16, dir: 2, look: 'kid', text: 'Mon Pioupiou est devenu tout noir dans la brume…\nIl paraît que le Masque a créé un dragon avec une écaille de Monstro.' }]
 });
 M('base', { name: 'QG des Brouilleurs', inside: 1, floor: 'v', wall: 'tower', music: 'nox', battleBg: 'nox', rows: [
@@ -499,3 +499,90 @@ M('tour2', { name: 'Tour Mistro · Sommet', inside: 1, floor: 'v', wall: 'tower'
     { id: 'monstro', x: 7, y: 1, dir: 0, mon: 58, lvl: 42, legend: 1, showIf: 'masque', hideIf: 'got58' },
     { id: 'mistro', x: 11, y: 1, dir: 0, mon: 59, lvl: 50, legend: 1, showIf: 'fin', hideIf: 'got59', after58: 1 }]
 });
+
+// ---------- habitants : anecdotes, complotistes, easter eggs ----------
+function addN(id, list) { MAPS[id].npcs = (MAPS[id].npcs || []).concat(list); }
+addN('bourg', [
+  { id: 'b_plat', x: 20, y: 13, dir: 2, look: 'hiker', text: 'Le Prof dit que la Terre est ronde. Moi je dis : si elle était ronde, on verrait Mistro sur les cartes. RÉFLÉCHIS.' },
+  { id: 'b_touriste', x: 6, y: 9, dir: 0, look: 'girl', walk: 1, text: 'Je viens de France. Mon avion n\'a jamais atterri ici… et pourtant, je suis là. Ma mère croit que je suis à Cancún.' },
+  { id: 'b_wald', x: 12, y: 17, dir: 1, look: 'kid', text: 'Un certain Wald est passé ici dans une voiture bleue toute cabossée. Il cherchait un « TOP 1 ». Il est reparti en drift.' }]);
+addN('route1', [
+  { id: 'r1_carte', x: 17, y: 26, dir: 2, look: 'kid', text: 'J\'ai échangé ma carte la plus rare contre un caillou. Le caillou a évolué. Pas la carte.' },
+  { id: 'r1_danger', x: 5, y: 16, dir: 3, look: 'old', text: 'Les cactus d\'ici, ils bougent la nuit. Si si. J\'en ai vu un faire du moonwalk.' }]);
+addN('ville1', [
+  { id: 'v1_mariachi', x: 8, y: 16, dir: 0, look: 'hiker', text: '♪ Ay, ay, ay, ay… mi Chacha no tiene más que un diente ♪ … C\'est ma chanson. Elle a fait un carton en 1987.' },
+  { id: 'v1_tacos', x: 24, y: 13, dir: 2, look: 'old', text: 'Tacos al pastor ! Les monstres adorent. Sauf les Glouglou. Ça leur rappelle la famille.' },
+  { id: 'v1_complot', x: 15, y: 1, dir: 0, look: 'kid', text: 'Au Japon, ils ont fait des jeux de monstres de poche qui ont conquis le monde. Et NOS monstres alors ? On a été effacés. EFFACÉS.' },
+  { id: 'v1_lucha', x: 4, y: 7, dir: 3, look: 'gym1', text: 'Mon Cactorro porte un masque de luchador. Personne n\'a jamais vu son vrai visage. Même pas lui.' }]);
+addN('ville2', [
+  { id: 'v2_baleine', x: 24, y: 9, dir: 2, look: 'swim', text: 'Le soir, au bord du lagon, une baleine noire chante en morse : M… O… N… S… T… R… O. J\'ai pas dormi depuis.' },
+  { id: 'v2_peche', x: 10, y: 16, dir: 1, look: 'old', text: 'Avant la brume, mon mari pêchait des Glouglou tout bleus. Maintenant certains sont violets… et ils mordent.' },
+  { id: 'v2_licence', x: 16, y: 1, dir: 0, look: 'girl', text: 'Si notre île existe pour de vrai… alors les monstres de poche de la télé aussi, non ? Pourquoi on n\'est pas dans la licence, nous ?!' }]);
+addN('ville3', [
+  { id: 'v3_pinata', x: 11, y: 8, dir: 0, look: 'kid', text: 'Avant, Cendreville c\'était la ville des piñatas. Maintenant, même les piñatas ont peur de sortir.' },
+  { id: 'v3_casquette', x: 20, y: 10, dir: 2, look: 'hiker', text: 'Un gamin en casquette rouge m\'a demandé où était le Centre. Il avait un rat jaune électrique sur l\'épaule. Je te JURE.' },
+  { id: 'v3_renait', x: 6, y: 12, dir: 3, look: 'girl', showIf: 'fin', text: 'Regarde : on a repeint la place, planté des fleurs entre les carcasses. C\'est pauvre, c\'est cabossé… mais c\'est chez nous. Et c\'est beau.' }]);
+addN('route2', [
+  { id: 'r2_danger', x: 14, y: 13, dir: 3, look: 'hiker', text: 'Deux chemins : le bord du lac, tranquille… ou le Bois Murmure. Là-bas, les monstres sont bien plus forts. Toi tu choisis.' }]);
+addN('terres', [
+  { id: 't_survivant', x: 2, y: 17, dir: 1, look: 'old', text: 'J\'ai vu les Brouilleurs vider des bidons violets dans la rivière. Le lendemain, les Ratouille étaient noirs… et leurs yeux brillaient vert.' },
+  { id: 't_vie', x: 22, y: 16, dir: 2, look: 'kid', showIf: 'fin', text: 'La brume est partie ! On reconstruit tout. Ma mère dit que dans un an, il y aura un marché ici.' },
+  { id: 't_musique', x: 9, y: 12, dir: 0, look: 'girl', showIf: 'fin', text: '♪ La la la… ♪ Avant, personne n\'osait chanter ici. Maintenant on fait une fête chaque samedi !' }]);
+// la salle secrète du complotiste (sous la maison du gamin, à Ville Frisette)
+(function () { var r = MAPS.maisonV1b.rows; r[1] = 'wBB___TTUw'; r[2] = 'w______T_w'; MAPS.maisonV1b.upTo = ['secret', 4, 6]; })();
+M('secret', { name: 'Salle secrète', inside: 1, floor: '_', wall: 'house', music: 'cave', rows: [
+  'wwwwwwwwww',
+  'wBM_BB_MBw',
+  'w________w',
+  'wT______Tw',
+  'w________w',
+  'wP__TT__Pw',
+  'w________w',
+  'wwwwOwwwww'],
+  exitTo: ['maisonV1b', 8, 2],
+  npcs: [
+    { id: 'tio', x: 4, y: 3, dir: 0, look: 'old', text: 'Chut ! Bienvenue dans ma salle secrète. Ici, je rassemble les PREUVES que nos monstres sont ceux des jeux de poche célèbres. Regarde partout.' },
+    { id: 'n1', x: 2, y: 1, obj: 'note', text: 'Un croquis au crayon : une souris jaune aux joues rouges… mais avec des oreilles de lapin et une queue en tire-bouchon. En dessous : « Raté n°47 ».' },
+    { id: 'n2', x: 1, y: 3, obj: 'note', text: 'Un bocal avec une écaille rouge grande comme une assiette. Étiquette : « Serpent de mer géant. Né d\'un poisson qui ne servait à rien. PREUVE N°1. »' },
+    { id: 'n3', x: 8, y: 3, obj: 'note', text: 'Sous une cloche de verre : une plume aux couleurs de l\'arc-en-ciel. « Tombée d\'un grand oiseau de feu, au-dessus d\'une tour. PREUVE N°2. »' },
+    { id: 'n4', x: 7, y: 1, obj: 'note', text: 'Une carte du monde. Une île est entourée au marqueur rouge : « ILS NOUS ONT EFFACÉS ». À côté, une photo floue d\'un dragon bleu avec des fleurs sur le dos.' },
+    { id: 'n5', x: 4, y: 5, obj: 'note', text: 'Une lettre : « Chère grande entreprise japonaise de jeux vidéo, nos monstres existent. Merci de nous ajouter à la licence. Cordialement. » Réponse : aucune. Depuis 1998.' },
+    { id: 'n6', x: 5, y: 5, obj: 'note', text: 'Un dessin d\'enfant : un monstre rose tout rond qui chante, et tout le monde s\'endort autour. Signé « Pupuce, ma préférée ».' }]
+});
+
+// ---------- décor automatique (cactus, palmiers, épaves…) sans jamais bloquer un passage ----------
+(function () {
+  var BLK = '#~FrKkXcHTBbPMwVSYLWRZ';
+  function h(x, y, s) { var n = (x * 374761393 + y * 668265263 + s * 2654435761) >>> 0; n = (n ^ (n >>> 13)) * 1274126177 >>> 0; return (n % 1000) / 1000; }
+  function deco(id, fn, seed) {
+    var m = MAPS[id], rows = m.rows.map(function (r) { return r.split(''); }), W = m.w, H = m.h;
+    var busy = {}; (m.npcs || []).forEach(function (n) { for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) busy[(n.x + dx) + ',' + (n.y + dy)] = 1; });
+    Object.keys(m.signs || {}).forEach(function (k) { busy[k] = 1; }); (m.warps || []).forEach(function (w) { busy[w.x + ',' + w.y] = 1; });
+    function walk(x, y) { return x >= 0 && y >= 0 && x < W && y < H && BLK.indexOf(rows[y][x]) < 0; }
+    function count() { var st = null; for (var y = 0; y < H && !st; y++) for (var x = 0; x < W; x++) if (rows[y][x] === '=' || rows[y][x] === 'D') { st = [x, y]; break; } if (!st) return 0; var seen = {}, q = [st], n = 0; seen[st] = 1; while (q.length) { var c = q.pop(); n++; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var nx = c[0] + d[0], ny = c[1] + d[1]; if (walk(nx, ny) && !seen[nx + ',' + ny]) { seen[nx + ',' + ny] = 1; q.push([nx, ny]); } }); } return n; }
+    var base = count();
+    for (var y = 1; y < H - 1; y++) for (var x = 1; x < W - 1; x++) {
+      if (busy[x + ',' + y]) continue;
+      var t = rows[y][x], near = false;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var q = rows[y + dy][x + dx]; if (q === '=' || q === 'D' || q === 'O' || q === 'S') near = true; }
+      var r = fn(x, y, t, h(x, y, seed || 1), near); if (!r || r === t) continue;
+      rows[y][x] = r;
+      if (BLK.indexOf(r) >= 0) { var c2 = count(); if (c2 < base - 1) rows[y][x] = t; else base = c2; }
+    }
+    m.rows = rows.map(function (r) { return r.join(''); });
+  }
+  // Bourg : palmiers sur la plage, quelques cactus
+  deco('bourg', function (x, y, t, r, near) { if (t === 's' && y === 16 && x % 4 === 1) return 'L'; if (t === '.' && !near && r < .06) return 'Y'; });
+  // Route 1 : terre sèche, cactus, petites oasis de fleurs
+  deco('route1', function (x, y, t, r, near) { if (t === '.' && !near && r < .09) return 'Y'; if (t === '.' && r > .93) return 's'; }, 2);
+  deco('ville1', function (x, y, t, r, near) { if (t === '.' && !near && r < .07) return r < .035 ? 'L' : 'Y'; }, 3);
+  // Route 2 : jungle tropicale
+  deco('route2', function (x, y, t, r, near) { if (t === '.' && !near && r < .08) return 'L'; }, 4);
+  deco('ville2', function (x, y, t, r, near) { if (t === '.' && !near && r < .12) return 'L'; }, 5);
+  // Route 3 : désert des murmures en bas, montagne en haut
+  deco('route3', function (x, y, t, r, near) { if (y > 9 && t === '.') return !near && r < .14 ? 'Y' : 's'; }, 6);
+  // Terres Contaminées : épaves, barils en feu, ferraille (Mad Max)
+  deco('terres', function (x, y, t, r, near) { if ((t === '.' || t === 'x') && !near && r < .2) return r < .08 ? 'W' : r < .14 ? 'R' : 'Z'; }, 7);
+  // Cendreville : ville contaminée elle aussi (un peu moins)
+  deco('ville3', function (x, y, t, r, near) { if ((t === '.' || t === 'a') && !near && r < .1) return r < .04 ? 'W' : r < .07 ? 'R' : 'Z'; }, 8);
+})();
