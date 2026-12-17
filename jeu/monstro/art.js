@@ -1054,23 +1054,23 @@ var ART = (function () {
   }
   // ---------------- PERSONNAGES DU MONDE (16 × 24, pixel par pixel) ----------------
   var LOOK = {
-    hero: { skin: '#f0c098', hair: '#3a2418', shirt: '#2a2a3a', pants: '#3a4a7a', hat: '#e0306a', cap: 1, acc: '#ffffff' },
-    rival: { skin: '#f0c098', hair: '#d8a030', shirt: '#3a7ae0', pants: '#2a2a30', spiky: 1 },
-    prof: { skin: '#eec0a0', hair: '#c8c8c8', shirt: '#f4f4f4', pants: '#6a5a48', coat: 1 },
-    mom: { skin: '#f0c4a0', hair: '#8a3a20', shirt: '#e86a5a', pants: '#5a3a6a', long: 1 },
-    nurse: { skin: '#f8d0b0', hair: '#f070a8', shirt: '#ffffff', pants: '#f8b0c8', long: 1 },
-    clerk: { skin: '#e8b890', hair: '#3a2a20', shirt: '#4070d8', pants: '#303040' },
-    grunt: { skin: '#e8b890', hair: '#404048', shirt: '#4a4a5a', pants: '#2a2a34', hat: '#7a2ac0', cap: 1, acc: '#a060f0' },
-    boss: { skin: '#e0b090', hair: '#b0b0c0', shirt: '#2a1a40', pants: '#1a1028', coat: 1, acc: '#c040f0' },
-    kid: { skin: '#f0c098', hair: '#5a3a20', shirt: '#50b850', pants: '#3060a0' },
-    girl: { skin: '#f4c8a8', hair: '#e8c060', shirt: '#f0a0c0', pants: '#5060c0', long: 1 },
-    old: { skin: '#e8b898', hair: '#e8e8e8', shirt: '#8a6a4a', pants: '#4a4a40' },
-    hiker: { skin: '#d8a070', hair: '#4a3020', shirt: '#c86a30', pants: '#5a4a30', hat: '#6a8a40', cap: 1 },
-    gym1: { skin: '#c89068', hair: '#3a3a3a', shirt: '#a08048', pants: '#4a3a2a', spiky: 1 },
-    gym2: { skin: '#f4c8a8', hair: '#40a0e8', shirt: '#30c0e0', pants: '#203a80', long: 1 },
-    gym3: { skin: '#e0a880', hair: '#e04020', shirt: '#2a2020', pants: '#5a1a10', spiky: 1 },
-    swim: { skin: '#f0c098', hair: '#202040', shirt: '#30a0f0', pants: '#30a0f0' },
-    jimi: { skin: '#ebb796', hair: '#3b2a1f', shirt: '#f26a1b', pants: '#323a52', glasses: 1 }
+    hero: { skin: '#f0c098', hair: '#3a2418', shirt: '#2a2a3a', pants: '#3a4a7a', hat: '#e0306a', cap: 1, acc: '#ffffff', logo: '#e0306a', zip: 1, pack: '#f0b030', shoe: '#e0306a', eye: '#3a6ad0' },
+    rival: { skin: '#f0c098', hair: '#d8a030', shirt: '#3a7ae0', pants: '#2a2a30', spiky: 1, zip: 1, acc: '#f2f2f2', shoe: '#2a2a30', eye: '#3a9a5a', grumpy: 1 },
+    prof: { skin: '#eec0a0', hair: '#c8c8c8', shirt: '#f4f4f4', pants: '#6a5a48', coat: 1, acc: '#7ab0e0', glasses: 1, must: '#c8c8c8', eye: '#5a4a3a' },
+    mom: { skin: '#f0c4a0', hair: '#8a3a20', shirt: '#e86a5a', pants: '#5a3a6a', long: 1, fem: 1, skirt: '#5a3a6a', eye: '#6a3a2a', shoe: '#5a3a6a' },
+    nurse: { skin: '#f8d0b0', hair: '#f070a8', shirt: '#ffffff', pants: '#f8b0c8', long: 1, bun: 1, fem: 1, skirt: '#f8b0c8', acc: '#f070a8', eye: '#c04080', shoe: '#ffffff' },
+    clerk: { skin: '#e8b890', hair: '#3a2a20', shirt: '#4070d8', pants: '#303040', acc: '#f2f2f2', zip: 1, eye: '#3a2a1e' },
+    grunt: { skin: '#e8b890', hair: '#404048', shirt: '#4a4a5a', pants: '#2a2a34', hat: '#7a2ac0', cap: 1, acc: '#a060f0', logo: '#1a1028', zip: 1, grumpy: 1, eye: '#5a2a8a' },
+    boss: { skin: '#e0b090', hair: '#b0b0c0', shirt: '#2a1a40', pants: '#1a1028', coat: 1, acc: '#c040f0', boss: 1, eye: '#c040f0' },
+    kid: { skin: '#f0c098', hair: '#5a3a20', shirt: '#50b850', pants: '#3060a0', shorts: 1, hat: '#3060a0', cap: 1, logo: '#50b850', eye: '#3a2a1e' },
+    girl: { skin: '#f4c8a8', hair: '#e8c060', shirt: '#f0a0c0', pants: '#5060c0', long: 1, fem: 1, skirt: '#5060c0', eye: '#4a7ad0', shoe: '#f070a8' },
+    old: { skin: '#e8b898', hair: '#e8e8e8', shirt: '#8a6a4a', pants: '#4a4a40', old: 1, must: '#f0f0f0', eye: '#3a2a1e' },
+    hiker: { skin: '#d8a070', hair: '#4a3020', shirt: '#c86a30', pants: '#5a4a30', hat: '#6a8a40', cap: 1, acc: '#f0e0b0', logo: '#6a8a40', pack: '#6a5a30', belt: '#3a2a18', must: '#4a3020', shorts: 1, sock: '#e8e0c8', eye: '#3a2a1e' },
+    gym1: { skin: '#c89068', hair: '#3a3a3a', shirt: '#a08048', pants: '#4a3a2a', spiky: 1, belt: '#2a2018', eye: '#3a2a1e', grumpy: 1 },
+    gym2: { skin: '#f4c8a8', hair: '#40a0e8', shirt: '#30c0e0', pants: '#203a80', long: 1, fem: 1, skirt: '#203a80', eye: '#2060c0', shoe: '#30c0e0' },
+    gym3: { skin: '#e0a880', hair: '#e04020', shirt: '#2a2020', pants: '#5a1a10', spiky: 1, zip: 1, acc: '#e04020', eye: '#c03010', grumpy: 1 },
+    swim: { skin: '#f0c098', hair: '#202040', shirt: '#30a0f0', pants: '#30a0f0', shorts: 1, sock: '#f0c098', eye: '#2050a0' },
+    jimi: { skin: '#ebb796', hair: '#3b2a1f', shirt: '#f26a1b', pants: '#323a52', glasses: 1, must: '#3b2a1f', eye: '#3a2a1e' }
   };
   function drawChar(L, dir, fr) { // dir 0 bas 1 haut 2 gauche 3 droite ; fr 0..3
     var c = cv(16, 24), x = c.getContext('2d');

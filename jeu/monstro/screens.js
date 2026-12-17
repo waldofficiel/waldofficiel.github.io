@@ -271,7 +271,7 @@ async function card() {
     bg(c, '#3a1a08', '#140604');
     UI.box(40, 60, 560, 340, 'light');
     UI.txt('CARTE DE DRESSEUR', 320, 84, '#7a3aa0', 14, 'center');
-    UI.img(ART.portrait('hero'), 70, 130, 96, 144, false);
+    UI.img(GFX.portrait3d('hero'), 70, 122, 100, 150, true);
     UI.txt('NOM : ' + S.name, 200, 140, '#2a1a3a', 14);
     UI.txt('ARGENT : ' + S.money + ' P', 200, 180, '#2a1a3a', 13);
     UI.txt('MONSTRODEX : ' + Object.keys(S.caught).length, 200, 216, '#2a1a3a', 13);
