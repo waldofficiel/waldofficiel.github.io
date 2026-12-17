@@ -330,9 +330,16 @@ var GFX = (function () {
   }
   function monMat() {
     var m = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide,
-      uniforms: { map: { value: null }, nmap: { value: null }, uCol: { value: new T.Color(1, 1, 1) }, uOp: { value: 1 }, uT: { value: 0 }, uWave: { value: 0 }, uDepth: { value: .22 }, uGlow: { value: 0 }, uGlowC: { value: new T.Color(1, 1, 1) }, uRim: { value: new T.Color(.85, .8, 1) }, uL: { value: new T.Vector3(-.5, .6, .62).normalize() } },
-      vertexShader: 'uniform sampler2D nmap;uniform float uT,uWave,uDepth;varying vec2 vU;void main(){vU=uv;vec3 p=position;vec4 nm=texture2D(nmap,uv);p.z+=nm.a*uDepth;float ax=abs(uv.x-.5)*2.;p.z+=uWave*sin(uT*5.)*pow(ax,2.)*.35;p.y+=uWave*sin(uT*5.+1.)*pow(ax,3.)*.08;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-      fragmentShader: 'uniform sampler2D map,nmap;uniform vec3 uCol,uGlowC,uRim,uL;uniform float uOp,uGlow,uT;varying vec2 vU;void main(){vec4 c=texture2D(map,vU);if(c.a<.4)discard;vec4 nm=texture2D(nmap,vU);vec3 n=normalize(nm.rgb*2.-1.);float d=max(dot(n,uL),0.);float rim=pow(1.-n.z,2.2);vec3 h=normalize(uL+vec3(0.,0.,1.));float sp=pow(max(dot(n,h),0.),24.)*.25;vec3 col=c.rgb*(.62+.55*d)+uRim*rim*.55+sp;col*=uCol;col=mix(col,uGlowC,uGlow);gl_FragColor=vec4(col,uOp);}'
+      uniforms: { map: { value: null }, nmap: { value: null }, uCol: { value: new T.Color(1, 1, 1) }, uOp: { value: 1 }, uT: { value: 0 }, uWave: { value: 0 }, uDepth: { value: .22 }, uGlow: { value: 0 }, uGlowC: { value: new T.Color(1, 1, 1) }, uRim: { value: new T.Color(.85, .8, 1) }, uL: { value: new T.Vector3(-.5, .6, .62).normalize() }, amask: { value: null }, emask: { value: null }, uAnim: { value: new T.Vector4(0, 0, 0, 1) }, uCen: { value: new T.Vector2(.5, .33) }, uBlink: { value: 0 } },
+      vertexShader: 'uniform sampler2D nmap,amask;uniform float uT,uWave,uDepth;uniform vec4 uAnim;uniform vec2 uCen;varying vec2 vU;void main(){vU=uv;vec3 p=position;vec4 nm=texture2D(nmap,uv);p.z+=nm.a*uDepth;float ax=abs(uv.x-.5)*2.;p.z+=uWave*sin(uT*5.)*pow(ax,2.)*.35;p.y+=uWave*sin(uT*5.+1.)*pow(ax,3.)*.08;'
+        + 'vec4 mk=texture2D(amask,uv);float ey=min(mk.r,mk.g);float wg=max(mk.r-ey,0.),tl=max(mk.g-ey,0.),hd=mk.b;float t=uT*uAnim.w;vec2 d=uv-uCen;float dd=length(d);'
+        + 'float fl=sin(t*7.);p.z+=wg*uAnim.x*fl*abs(d.x)*1.1;p.y+=wg*uAnim.x*fl*abs(d.x)*.42;p.x-=wg*uAnim.x*(1.-cos(t*7.))*d.x*.18;'
+        + 'float k=smoothstep(.04,.42,dd);p.x+=tl*uAnim.y*sin(t*3.1+uv.y*5.+uv.x*3.)*k*.07;p.y+=tl*uAnim.y*cos(t*3.1+uv.x*4.)*k*.022;p.z+=tl*uAnim.y*sin(t*2.3)*k*.06;'
+        + 'p.y+=hd*uAnim.z*(sin(t*2.2+.7)*.014);p.x+=hd*uAnim.z*(sin(t*1.1)*.016);p.z+=hd*uAnim.z*sin(t*1.1+1.)*.03;'
+        + 'gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+      fragmentShader: 'uniform sampler2D map,nmap,emask;uniform vec3 uCol,uGlowC,uRim,uL;uniform float uOp,uGlow,uT,uBlink;varying vec2 vU;void main(){vec4 c=texture2D(map,vU);if(c.a<.4)discard;'
+        + 'vec4 em=texture2D(emask,vU);if(uBlink>.01&&em.r>.5&&em.g>.5&&em.b>.5){vec2 o=vec2(0.,.06);vec4 up=texture2D(map,vU+o);vec4 um=texture2D(emask,vU+o);if(um.r>.5&&um.g>.5){o=vec2(0.,.11);up=texture2D(map,vU+o);}c.rgb=mix(c.rgb,up.rgb*.86,uBlink);}'
+        + 'vec4 nm=texture2D(nmap,vU);vec3 n=normalize(nm.rgb*2.-1.);float d=max(dot(n,uL),0.);float rim=pow(1.-n.z,2.2);vec3 h=normalize(uL+vec3(0.,0.,1.));float sp=pow(max(dot(n,h),0.),24.)*.25;vec3 col=c.rgb*(.62+.55*d)+uRim*rim*.55+sp;col*=uCol;col=mix(col,uGlowC,uGlow);gl_FragColor=vec4(col,uOp);}'
     });
     m.color = m.uniforms.uCol.value; return m;
   }
@@ -343,7 +350,7 @@ var GFX = (function () {
     B.ground = new T.Mesh(new T.PlaneGeometry(60, 40), std(0x6cc058)); B.ground.rotation.x = -Math.PI / 2; B.ground.receiveShadow = true; battle.add(B.ground);
     function plat(x, z, r) { var g = new T.Group(); var d = new T.Mesh(new T.CylinderGeometry(r, r * 1.04, .18, 40), std(0x8ad070)); d.receiveShadow = true; g.add(d); var rim = new T.Mesh(new T.TorusGeometry(r * 1.02, .06, 6, 40), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35 })); rim.rotation.x = Math.PI / 2; rim.position.y = .1; g.add(rim); g.position.set(x, .09, z); battle.add(g); return g; }
     B.pFoe = plat(2.6, -3.6, 1.7); B.pMe = plat(-2.3, .9, 1.9);
-    function spr(w) { var m = new T.Mesh(new T.PlaneGeometry(1, 1, 24, 24), monMat()); m.scale.set(w, w, w); m.castShadow = true; battle.add(m); var s = blob(); s.scale.set(w * .9, w * .9, 1); battle.add(s); m.userData.sh = s; return m; }
+    function spr(w) { var m = new T.Mesh(new T.PlaneGeometry(1, 1, 56, 56), monMat()); m.scale.set(w, w, w); m.castShadow = true; battle.add(m); var s = blob(); s.scale.set(w * .9, w * .9, 1); battle.add(s); m.userData.sh = s; return m; }
     B.foe = spr(3.0); B.me = spr(3.7);
     B.trainer = new T.Mesh(new T.PlaneGeometry(1.6, 2.4), new T.MeshBasicMaterial({ transparent: true, alphaTest: .5 })); battle.add(B.trainer); B.trainer.visible = false;
     // balle
@@ -376,6 +383,10 @@ var GFX = (function () {
     var U = s.material.uniforms; if (U.map.value) U.map.value.dispose(); if (U.nmap.value) U.nmap.value.dispose();
     U.map.value = tex(c); var nt = new T.CanvasTexture(heightMap(c)); U.nmap.value = nt; U.uCol.value.setRGB(1, 1, 1); U.uOp.value = 1; s.material.opacity = 1; U.uGlow.value = 0;
     var leg = (isLegend(id) && id !== 60) || id === 75; U.uWave.value = leg && [56, 58, 59, 75].indexOf(id) >= 0 ? 1 : 0; U.uDepth.value = leg ? .3 : .22;
+    var pm = ART.parts(id, side === 'me'); if (U.amask.value) U.amask.value.dispose(); if (U.emask.value) U.emask.value.dispose();
+    U.amask.value = new T.CanvasTexture(pm.soft); U.amask.value.minFilter = U.amask.value.magFilter = T.LinearFilter; U.amask.value.generateMipmaps = false;
+    U.emask.value = new T.CanvasTexture(pm.sharp); U.emask.value.minFilter = U.emask.value.magFilter = T.NearestFilter; U.emask.value.generateMipmaps = false;
+    var an = ART.animOf(id); s.userData.an = an; U.uAnim.value.set(leg ? 0 : an.w, an.t, an.h, an.s); s.userData.blinkT = 1 + Math.random() * 3; s.userData.blink = 0;
     s.userData.leg = leg || id === 60; s.userData.id = id; s.userData.side = side;
     var w = side === 'foe' ? 3.1 : 3.0;
     if ((isLegend(id) && id !== 60) || id === 75) w *= 1.3;
@@ -482,10 +493,17 @@ var GFX = (function () {
       // respiration des monstres + balancement de caméra
       [B.foe, B.me].forEach(function (s, j) {
         if (!s.userData.base) return; var u = UA(s), w = s.userData.w, b = s.userData.base, U = s.material.uniforms;
-        var br = Math.sin(clock * 2.3 + j * 1.7), leg = s.userData.leg;
-        var sy = u.sy * (1 + br * .025) * u.k, sx = u.sx * (1 - br * .012) * u.k;
+        var an = s.userData.an || { s: 1, fly: 0, hop: 0, sq: .5 }, ts = clock * (an.s || 1);
+        var br = Math.sin(ts * 2.3 + j * 1.7), leg = s.userData.leg;
+        var hop = an.hop ? Math.max(0, Math.sin(ts * 3.4 + j)) : 0; hop = hop * hop * an.hop;
+        var sqz = 1 + br * .025 * (an.sq * 2) - (an.hop ? Math.max(0, -Math.sin(ts * 3.4 + j)) * .06 * an.hop : 0);
+        var sy = u.sy * sqz * u.k, sx = u.sx * (1 - (sqz - 1) * .6) * u.k;
         s.scale.set(w * sx, w * sy, w * u.k);
-        s.position.set(b.x + u.ox, b.y + u.oy - w * (1 - sy) * .5 + (leg ? Math.sin(clock * 1.6 + j) * .18 : Math.max(0, br) * .03), b.z + u.oz);
+        var fly = an.fly ? (Math.sin(ts * 1.9 + j) * .16 + .22) * an.fly : 0;
+        s.position.set(b.x + u.ox, b.y + u.oy - w * (1 - sy) * .5 + (leg ? Math.sin(clock * 1.6 + j) * .18 : Math.max(0, br) * .03) + fly + hop * .32, b.z + u.oz);
+        s.userData.blinkT -= dt; if (s.userData.blinkT < 0) { s.userData.blink = .16; s.userData.blinkT = 2 + Math.random() * 3.5; if (Math.random() < .2) s.userData.blinkT = .25; }
+        if (s.userData.blink > 0) s.userData.blink -= dt; U.uBlink.value = s.userData.blink > 0 ? Math.sin((s.userData.blink / .16) * Math.PI) : 0;
+        if (s.userData.sh && an.fly) { var fk = 1 - fly * .35; s.userData.sh.material.opacity = fk; }
         s.quaternion.copy(bcam.quaternion); s.rotateZ(u.rz + Math.sin(clock * 1.1 + j) * .02); s.rotateY(u.ry + Math.sin(clock * .8 + j * 2) * .14);
         U.uT.value = clock; U.uGlow.value = u.glow; U.uGlowC.value.set(u.glowC); U.uOp.value = u.op * (s.material.opacity === undefined ? 1 : s.material.opacity);
         s.userData.sh.scale.set(w * .9 * u.k * (1 - Math.min(.4, Math.max(0, u.oy) * .3)), w * .9 * u.k, 1); s.userData.sh.position.x = b.x + u.ox; s.userData.sh.position.z = b.z + .1 + u.oz;
