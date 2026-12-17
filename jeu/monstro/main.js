@@ -37,7 +37,7 @@ function enterMap(id, x, y, dir) {
   (MAP.npcs || []).forEach(function (d) {
     var n = { def: d, x: d.x, y: d.y, dir: d.dir || 0, fr: 0, vis: npcVisible(d), t: R() * 3, mv: 0 };
     NPC[d.id] = n;
-    if (d.mon) GFX.makeChar(d.id, ART.mon(d.mon), true);
+    if (d.mon) GFX.makeChar(d.id, ART.mon(d.mon), d.mon);
     else if (d.obj === 'ball') GFX.makeChar(d.id, itemBallSheet(), false);
     else if (d.obj === 'pc' || d.obj === 'note') { n.vis = false; }
     else GFX.makeChar(d.id, null, false, ART.LOOK[d.look] || ART.LOOK.kid);

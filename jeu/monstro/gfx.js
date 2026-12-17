@@ -175,10 +175,11 @@ var GFX = (function () {
     body.scale.setScalar(1.55);
     return g;
   }
+  var mats = [];
   function makeChar(id, sheet, isMon, look) {
     var g = new T.Group(), mat, sp;
     if (look && !isMon) { var ch = chibi(look); g.add(ch); g.add(blob()); g.userData = { chibi: ch, rig: ch.userData.rig }; world.add(g); chars[id] = g; return g; }
-    if (isMon) { var t = tex(sheet); mat = new T.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .4, side: T.DoubleSide }); sp = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), mat); sp.position.y = 1.25; var aura = new T.Mesh(G('aura', function () { return new T.RingGeometry(.9, 1.25, 48); }), new T.MeshBasicMaterial({ color: 0xff70d0, transparent: true, opacity: .6, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); aura.rotation.x = -Math.PI / 2; aura.position.y = .05; g.add(aura); g.userData.aura = aura; }
+    if (isMon) { var t = tex(sheet); mat = monMat(); var MU = mat.uniforms; MU.map.value = t; MU.nmap.value = new T.CanvasTexture(heightMap(sheet)); var mid = typeof isMon === 'number' ? isMon : 0; if (mid) { var pm = ART.parts(mid, false); MU.amask.value = new T.CanvasTexture(pm.soft); MU.emask.value = new T.CanvasTexture(pm.soft); MU.emask.value.magFilter = T.NearestFilter; var an0 = ART.animOf(mid); MU.uAnim.value.set(an0.w || .8, an0.t, an0.h, an0.s); MU.uWave.value = [56, 58, 59, 75].indexOf(mid) >= 0 ? 1 : 0; MU.uDepth.value = .3; MU.emask.value = new T.CanvasTexture(pm.sharp); MU.emask.value.magFilter = MU.emask.value.minFilter = T.NearestFilter; MU.emask.value.generateMipmaps = false; } sp = new T.Mesh(new T.PlaneGeometry(2.6, 2.6, 40, 40), mat); sp.position.y = 1.25; mats.push(mat); var aura = new T.Mesh(G('aura', function () { return new T.RingGeometry(.9, 1.25, 48); }), new T.MeshBasicMaterial({ color: 0xff70d0, transparent: true, opacity: .6, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); aura.rotation.x = -Math.PI / 2; aura.position.y = .05; g.add(aura); g.userData.aura = aura; }
     else { mat = charMat(sheet); sp = new T.Mesh(G('charp', function () { return new T.PlaneGeometry(1.05, 1.58); }), mat); sp.position.y = .74; }
     sp.castShadow = true; g.add(sp); g.add(blob()); g.userData = { sp: sp, mat: mat, mon: isMon };
     world.add(g); chars[id] = g; return g;
@@ -206,6 +207,7 @@ var GFX = (function () {
     waterMats.push(m); return m;
   }
   function loadMap(m, flags) {
+    mats.length = 0;
     if (mapG) { world.remove(mapG); mapG.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
     clearChars(); removable = {}; waterMats = []; fires = [];
     mapG = new T.Group(); world.add(mapG);
@@ -505,7 +507,7 @@ var GFX = (function () {
         if (s.userData.blink > 0) s.userData.blink -= dt; U.uBlink.value = s.userData.blink > 0 ? Math.sin((s.userData.blink / .16) * Math.PI) : 0;
         if (s.userData.sh && an.fly) { var fk = 1 - fly * .35; s.userData.sh.material.opacity = fk; }
         s.quaternion.copy(bcam.quaternion); s.rotateZ(u.rz + Math.sin(clock * 1.1 + j) * .02); s.rotateY(u.ry + Math.sin(clock * .8 + j * 2) * .14);
-        U.uT.value = clock; U.uGlow.value = u.glow; U.uGlowC.value.set(u.glowC); U.uOp.value = u.op * (s.material.opacity === undefined ? 1 : s.material.opacity);
+        var ex0 = Math.min(1.5, Math.abs(u.ox) + Math.abs(u.oy) + u.glow * 2 + Math.abs(u.ry)); s.userData.ph = (s.userData.ph || 0) + dt * (1 + ex0 * 2.2); U.uT.value = s.userData.ph; U.uGlow.value = u.glow; U.uGlowC.value.set(u.glowC); U.uOp.value = u.op * (s.material.opacity === undefined ? 1 : s.material.opacity);
         s.userData.sh.scale.set(w * .9 * u.k * (1 - Math.min(.4, Math.max(0, u.oy) * .3)), w * .9 * u.k, 1); s.userData.sh.position.x = b.x + u.ox; s.userData.sh.position.z = b.z + .1 + u.oz;
         if (leg && s.visible && Math.random() < .5) { var an = Math.random() * 6.28; emit(b.x + Math.cos(an) * w * .45, b.y + (Math.random() - .5) * w * .8, b.z - .2, s.userData.id === 58 || s.userData.id === 75 ? 0xc02060 : s.userData.id === 57 ? 0xa0e8ff : s.userData.id === 56 ? 0xffe060 : 0xffb0f0, 1, .4, 1.2, -.6, .1); }
       });
@@ -520,6 +522,7 @@ var GFX = (function () {
       postMat.uniforms.uTilt.value = .35;
     } else {
       scene = world; camera = cam;
+      mats.forEach(function (m) { m.uniforms.uT.value = clock; m.uniforms.uBlink.value = (clock % 3.7) < .16 ? Math.sin((clock % 3.7) / .16 * 3.14) : 0; });
       for (var k2 in chars) { var c = chars[k2]; if (c.visible && c.userData.sp) c.userData.sp.quaternion.copy(cam.quaternion); if (c.userData.aura) { var pk = 1 + Math.sin(clock * 3) * .12; c.userData.aura.scale.set(pk, pk, pk); c.userData.aura.rotation.z += dt; c.userData.sp.scale.set(1 + Math.sin(clock * 2) * .03, 1 - Math.sin(clock * 2) * .03, 1); } }
       postMat.uniforms.uTilt.value = 1;
     }
