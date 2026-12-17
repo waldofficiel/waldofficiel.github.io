@@ -15,7 +15,7 @@ html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50%
 #boot i { width: 200px; height: 8px; border-radius: 4px; background: #2a1a3a; overflow: hidden; } #boot i::after { content: ''; display: block; height: 100%; width: 40%; background: linear-gradient(90deg, #ff4fa8, #a050ff); animation: ld 1s infinite ease-in-out; } @keyframes ld { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
 /* --- console façon console hybride moderne : grand écran 16:9 + manettes sur les côtés --- */
 #con { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: stretch; height: min(100vh, calc((100vw) / 2.3)); width: min(100vw, calc(100vh * 2.3)); }
-.jc { position: relative; flex: 0 0 13.5%; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 3% 0; }
+.jc { position: relative; flex: 0 0 15%; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 3% 0; }
 .jl { border-radius: 9999px 0 0 9999px / 60px 0 0 60px; background: linear-gradient(170deg, #b05cff, #6a1ed0 60%, #3e0a88); box-shadow: inset 2px 3px 0 rgba(255,255,255,.35), inset -4px 0 12px rgba(0,0,0,.35), -10px 16px 40px rgba(0,0,0,.6), 0 0 30px rgba(170,80,255,.35); }
 .jr { border-radius: 0 9999px 9999px 0 / 0 60px 60px 0; background: linear-gradient(190deg, #ff6fb8, #e0206e 60%, #8a0a40); box-shadow: inset -2px 3px 0 rgba(255,255,255,.35), inset 4px 0 12px rgba(0,0,0,.35), 10px 16px 40px rgba(0,0,0,.6), 0 0 30px rgba(255,79,168,.35); }
 .jc::after { content: ''; position: absolute; top: 4%; bottom: 4%; width: 3px; border-radius: 2px; background: rgba(0,0,0,.25); } .jl::after { right: 6px; } .jr::after { left: 6px; }
@@ -32,6 +32,19 @@ html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50%
 .cross.abxy .k { font: 18px 'LG', sans-serif; }
 .cross.abxy .ri { background: radial-gradient(circle at 40% 30%, #ff9ad0, #c01860 75%); }
 .home { width: 18%; aspect-ratio: 1; border-radius: 50%; background: #241e2c; box-shadow: inset 0 0 0 3px rgba(255,255,255,.12); }
+/* croix directionnelle : grosse, en forme de +, avec un contour néon qui pulse pour bien montrer où appuyer */
+.dp { width: 94%; aspect-ratio: 1; position: relative; touch-action: none; filter: drop-shadow(0 4px 0 rgba(0,0,0,.45)); }
+.dp .arm { position: absolute; background: linear-gradient(160deg, #3c3446, #17121d); border: 2px solid rgba(255,120,210,.85); box-shadow: 0 0 10px rgba(255,79,168,.75), inset 0 2px 0 rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; color: #fff; font: bold 20px sans-serif; text-shadow: 0 0 8px #ff6fd0; animation: dpg 1.8s infinite ease-in-out; transition: background .06s, transform .06s; }
+.dp .u { left: 33%; top: 0; width: 34%; height: 38%; border-radius: 22% 22% 6% 6%; border-bottom: 0; }
+.dp .d { left: 33%; bottom: 0; width: 34%; height: 38%; border-radius: 6% 6% 22% 22%; border-top: 0; }
+.dp .l { top: 33%; left: 0; height: 34%; width: 38%; border-radius: 22% 6% 6% 22%; border-right: 0; }
+.dp .r { top: 33%; right: 0; height: 34%; width: 38%; border-radius: 6% 22% 22% 6%; border-left: 0; }
+.dp .c { position: absolute; left: 32%; top: 32%; width: 36%; height: 36%; background: #1d1724; border-radius: 4px; box-shadow: inset 0 0 8px rgba(0,0,0,.7); }
+.dp .c::after { content: ''; position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #4a4054, #1a1420); }
+.dp .arm.on { background: linear-gradient(160deg, #ff8ad8, #d0207e); transform: scale(.96); box-shadow: 0 0 22px #ff4fa8, 0 0 40px rgba(255,79,168,.6); animation: none; }
+@keyframes dpg { 0%, 100% { box-shadow: 0 0 6px rgba(255,79,168,.55), inset 0 2px 0 rgba(255,255,255,.18); } 50% { box-shadow: 0 0 16px rgba(255,79,168,.95), inset 0 2px 0 rgba(255,255,255,.18); } }
+.jl .stick { width: 46%; }
+.jl .sm { width: 22%; }
 /* portrait : on demande de tourner le téléphone */
 #rot { display: none; position: fixed; inset: 0; z-index: 20; background: #0a0410; color: #ffd0f0; font: 12px 'PS', monospace; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; line-height: 2; padding: 20px; }
 #rot i { width: 90px; height: 54px; border: 4px solid #ff6fb0; border-radius: 10px; animation: rt 1.6s infinite ease-in-out; box-shadow: 0 0 16px #ff4fa8; }
@@ -44,8 +57,8 @@ html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50%
 <div id="con">
   <div class="jc jl">
     <div class="sm" data-b="select">−</div>
+    <div class="dp" id="dcross"><div class="arm u" data-d="up">▲</div><div class="arm l" data-d="left">◀</div><div class="arm r" data-d="right">▶</div><div class="arm d" data-d="down">▼</div><div class="c"></div></div>
     <div class="stick" id="dpad"><b></b></div>
-    <div class="cross"><div class="k t" data-b="up">▲</div><div class="k le" data-b="left">◀</div><div class="k ri" data-b="right">▶</div><div class="k bo" data-b="down">▼</div></div>
     <div class="home" style="border-radius:4px;width:14%"></div>
   </div>
   <div id="body"><div id="scr"><canvas id="gl"></canvas><canvas id="ui" width="854" height="480"></canvas></div></div>

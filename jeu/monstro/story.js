@@ -222,7 +222,7 @@ function credits() {
 }
 // ------------------------------------------------ intro
 async function intro() {
-  var L = UI.push({ draw: function (c) { c.fillStyle = '#08020f'; c.fillRect(-107, 0, 854, 480); var b = Math.sin(LASTT / 500) * 6; UI.img(ART.mon(58), 40, 60 + b, 260, 260, true); UI.img(ART.mon(59), 340, 60 - b, 260, 260, true); } });
+  var L = UI.push({ draw: function (c) { c.fillStyle = '#08020f'; c.fillRect(-107, 0, 854, 480); var b = Math.sin(LASTT / 500) * 6; c.drawImage(silh(58, '#ff2050'), 40, 60 + b, 260, 260); c.drawImage(silh(59, '#ff8ae0'), 340, 60 - b, 260, 260); } });
   SND.music('legend');
   await UI.say('Il y a mille ans, deux titans veillaient sur une terre de déserts, de jungles et de volcans.');
   await UI.say('MONSTRO, le titan du chaos. Et MISTRO, la gardienne de l\'harmonie.');
@@ -249,6 +249,7 @@ async function boot() {
   var done = document.getElementById('boot'); if (done) done.remove();
   var tg = /[?&]go=([^&]+)/.exec(location.search);
   if (tg) { var a = tg[1].split(','); S = newSave('TEST'); if (a[3] !== '0') { S.party = [newMon(+(a[3] || 3), +(a[4] || 20))]; ['mom', 'starter', 'profTalk', 'rival1', 'dex'].forEach(setF); S.starter = 1; } (a[5] || '').split('+').forEach(function (f) { if (f) setF(f); }); give('ball', 10); give('potion', 5); STATE = 'world'; enterMap(a[0], +a[1], +a[2], 0); return; }
+  if (!VITE) await openingLayer();
   var c = await titleLayer();
   if (c === 0) { S = loadGame(); PLAYT = S.time || 0; SND.setVol(S.opt.vol); }
   else { S = newSave(); await intro(); }
@@ -269,11 +270,11 @@ function bindInput() {
     el.addEventListener('mousedown', dn); el.addEventListener('mouseup', up); el.addEventListener('mouseleave', up);
   });
   // croix directionnelle : on peut glisser le doigt d'une direction à l'autre
-  ['dpad', 'dpad2'].forEach(function (pid) { var pad = document.getElementById(pid);
+  ['dcross', 'dpad', 'dpad2'].forEach(function (pid) { var pad = document.getElementById(pid);
   if (pad) {
     var curD = null;
     function at(t) { var r = pad.getBoundingClientRect(), x = t.clientX - r.left - r.width / 2, y = t.clientY - r.top - r.height / 2; if (Math.abs(x) < 8 && Math.abs(y) < 8) return null; return Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); }
-    function set(d) { if (d === curD) return; if (curD) UI.release(curD); curD = d; if (d) { UI.press(d); if (navigator.vibrate) navigator.vibrate(6); } var kb = pad.querySelector('b'); if (kb) kb.style.transform = d ? 'translate(' + (d === 'left' ? -22 : d === 'right' ? 22 : 0) + '%,' + (d === 'up' ? -22 : d === 'down' ? 22 : 0) + '%)' : ''; }
+    function set(d) { if (d === curD) return; if (curD) UI.release(curD); curD = d; pad.querySelectorAll('[data-d]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-d') === d); }); if (d) { UI.press(d); if (navigator.vibrate) navigator.vibrate(6); } var kb = pad.querySelector('b'); if (kb) kb.style.transform = d ? 'translate(' + (d === 'left' ? -22 : d === 'right' ? 22 : 0) + '%,' + (d === 'up' ? -22 : d === 'down' ? 22 : 0) + '%)' : ''; }
     pad.addEventListener('touchstart', function (e) { e.preventDefault(); SND.ctx(); set(at(e.touches[0])); }, { passive: false });
     pad.addEventListener('touchmove', function (e) { e.preventDefault(); set(at(e.touches[0])); }, { passive: false });
     pad.addEventListener('touchend', function (e) { e.preventDefault(); set(null); });

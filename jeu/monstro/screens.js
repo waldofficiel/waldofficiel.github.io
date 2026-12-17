@@ -301,6 +301,66 @@ var TT = 0;
 function drawTitle(dt) {
   TT += dt;
 }
+
+// ---- SILHOUETTES : on garde le suspense sur les légendaires (forme noire + yeux qui brillent)
+var SILH = {};
+function silh(id, col) {
+  var k = id + col; if (SILH[k]) return SILH[k];
+  var src = ART.mon(id), n = src.width, cv = document.createElement('canvas'); cv.width = cv.height = n; var x = cv.getContext('2d');
+  x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#05010a'; x.fillRect(0, 0, n, n); x.globalCompositeOperation = 'source-over';
+  var m = ART.parts(id, false).sharp, mx = document.createElement('canvas'); mx.width = mx.height = n; var mc = mx.getContext('2d'); mc.drawImage(m, 0, 0, n, n);
+  var d = mc.getImageData(0, 0, n, n), p = d.data, cr = parseInt(col.slice(1, 3), 16), cg = parseInt(col.slice(3, 5), 16), cb = parseInt(col.slice(5, 7), 16);
+  for (var i = 0; i < n * n; i++) { var e = p[i * 4] > 200 && p[i * 4 + 1] > 200 && p[i * 4 + 2] > 200; p[i * 4] = cr; p[i * 4 + 1] = cg; p[i * 4 + 2] = cb; p[i * 4 + 3] = e ? 255 : 0; }
+  mc.putImageData(d, 0, 0); x.save(); x.shadowColor = col; x.shadowBlur = 10; x.drawImage(mx, 0, 0); x.drawImage(mx, 0, 0); x.restore();
+  return (SILH[k] = cv);
+}
+// ---- OUVERTURE DU JEU (comme les grands jeux de monstres) : on la passe avec A / START
+function openingLayer() {
+  var T = 0, done = false, hits = {}, stars = []; for (var i = 0; i < 120; i++) stars.push([Math.random() * 854 - 107, Math.random() * 300, Math.random() * 1.6 + .4, Math.random() * 6]);
+  function once(k, f) { if (!hits[k]) { hits[k] = 1; f(); } }
+  function fade(a, b, t) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }
+  function text(s, y, a, size, col) { var c = UI.ctx(); c.save(); c.globalAlpha = a; c.textAlign = 'center'; c.font = (size || 16) + 'px "PS", monospace'; c.shadowColor = col || '#ff4fa8'; c.shadowBlur = 14; c.fillStyle = '#fff'; c.fillText(s, 320, y); c.restore(); }
+  var FL = [[6.3, 56, '#ffe860', 40, 30, 230], [7.6, 57, '#a0f0ff', 400, 40, 220], [8.9, 58, '#ff2050', -60, 130, 330], [10.2, 59, '#ff8ae0', 360, 130, 330]];
+  return layerP(function (c, dt) {
+    T += Math.min(dt || 0, .05); SND.ctx(); if (SND.cur() !== 'legend' && T < 12.4) SND.music('legend');
+    c.fillStyle = '#04010a'; c.fillRect(-107, 0, 854, 480);
+    // ciel étoilé
+    stars.forEach(function (s) { c.globalAlpha = (.4 + .6 * Math.abs(Math.sin(T * 1.5 + s[3]))) * (1 - fade(5, 6.5, T) * .5); c.fillStyle = '#fff'; c.fillRect(s[0], s[1], s[2], s[2]); }); c.globalAlpha = 1;
+    if (T < 3.2) { var a1 = fade(.3, 1.2, T) * (1 - fade(2.5, 3.1, T)); text('Il existe une région', 210, a1, 16); text('que le monde a oubliée…', 245, a1, 16); }
+    // aube sur le désert
+    if (T > 2.8 && T < 6.6) { var a2 = fade(2.8, 3.8, T) * (1 - fade(5.9, 6.6, T)); c.globalAlpha = a2; var g = c.createLinearGradient(0, 150, 0, 480); g.addColorStop(0, 'rgba(60,10,80,0)'); g.addColorStop(.6, '#a02a6a'); g.addColorStop(1, '#ff9a5a'); c.fillStyle = g; c.fillRect(-107, 150, 854, 330);
+      c.fillStyle = '#ffd27a'; c.beginPath(); c.arc(320, 420 - fade(2.8, 6, T) * 60, 70, 0, 7); c.fill();
+      c.fillStyle = '#12050f'; c.beginPath(); c.moveTo(-107, 400); for (var k = 0; k <= 22; k++) c.lineTo(-107 + k * 40, 384 + Math.sin(k * 1.7) * 14); c.lineTo(747, 480); c.lineTo(-107, 480); c.fill();
+      [[40, 400, 1.3], [580, 396, 1], [470, 412, .7], [160, 408, .6]].forEach(function (q) { c.save(); c.translate(q[0], q[1]); c.scale(q[2], q[2]); c.fillRect(-9, -90, 18, 90); c.fillRect(-36, -60, 10, 30); c.fillRect(-36, -38, 30, 10); c.fillRect(26, -72, 10, 34); c.fillRect(6, -46, 30, 10); c.restore(); });
+      c.globalAlpha = 1; text('MISTRO', 170, a2, 34, '#ff9a5a'); }
+    if (T > 5.9 && T < 11.4) { var as = fade(5.9, 6.4, T) * (1 - fade(10.9, 11.4, T)); var sg = c.createLinearGradient(0, 0, 0, 480); sg.addColorStop(0, 'rgba(40,8,60,' + as + ')'); sg.addColorStop(.7, 'rgba(110,30,120,' + as + ')'); sg.addColorStop(1, 'rgba(30,6,40,' + as + ')'); c.fillStyle = sg; c.fillRect(-107, 0, 854, 480); for (var cl = 0; cl < 5; cl++) { c.fillStyle = 'rgba(20,4,30,' + as * .7 + ')'; c.beginPath(); c.ellipse(-60 + cl * 190 + Math.sin(T * .3 + cl) * 30, 40 + (cl % 2) * 20, 150, 40, 0, 0, 7); c.fill(); } }
+    // l'orage : chaque éclair révèle une silhouette de légendaire (on ne les voit jamais en entier)
+    var sh = 0;
+    FL.forEach(function (f, i) { if (T > f[0]) { once('f' + i, function () { SND.thunder(); }); var dtf = T - f[0], fl = Math.max(0, 1 - dtf * 3.2); if (dtf < .35) sh = 10 * (1 - dtf / .35);
+      if (T < 11.2) { var al = Math.max(.35, fl) * (1 - fade(10.9, 11.3, T)); c.save(); c.globalAlpha = al; var bob = Math.sin(T * 1.6 + i) * 6; c.drawImage(silh(f[1], f[2]), f[3] + (Math.random() - .5) * sh, f[4] + bob, f[5], f[5]); c.restore(); }
+      if (fl > 0) { c.fillStyle = 'rgba(220,210,255,' + fl * .55 + ')'; c.fillRect(-107, 0, 854, 480); if (dtf < .2) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.shadowColor = '#a0c0ff'; c.shadowBlur = 20; c.beginPath(); var lx = 60 + i * 150, ly = 0; c.moveTo(lx, ly); for (var z = 0; z < 7; z++) { lx += (Math.random() - .5) * 60; ly += 40; c.lineTo(lx, ly); } c.stroke(); c.shadowBlur = 0; } } } });
+    if (T > 6.1 && T < 11) text(T < 8.9 ? 'Des géants dorment là-bas…' : 'et ils se réveillent.', 455, fade(6.4, 7, T) * (1 - fade(10.4, 11, T)), 13, '#ff4fa8');
+    // l'ultra-légendaire : un tout petit point qui pulse… et un « ? »
+    if (T > 11 && T < 12.8) { var a3 = fade(11, 11.4, T) * (1 - fade(12.4, 12.8, T)), pul = 1 + Math.sin(T * 10) * .15; once('beat', function () { SND.beat(); setTimeout(function () { SND.beat(); }, 600); });
+      c.save(); c.globalAlpha = a3; var gr = c.createRadialGradient(320, 230, 0, 320, 230, 90 * pul); gr.addColorStop(0, 'rgba(255,80,220,.9)'); gr.addColorStop(.3, 'rgba(120,60,255,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(160, 70, 320, 320); c.drawImage(silh(60, '#40f0ff'), 270, 180, 100, 100); c.restore(); text('?', 330, a3, 28, '#40f0ff'); }
+    // les 3 starters arrivent en courant
+    if (T > 12.6 && T < 15.2) { once('st', function () { SND.whoosh(); }); var k2 = T - 12.6;
+      for (var ln = 0; ln < 26; ln++) { c.strokeStyle = 'rgba(255,' + (120 + ln * 4) + ',200,.35)'; c.lineWidth = 2; var yy = (ln * 37) % 480; c.beginPath(); c.moveTo(-107 + ((k2 * 1800 + ln * 97) % 960), yy); c.lineTo(-107 + ((k2 * 1800 + ln * 97) % 960) - 120, yy); c.stroke(); }
+      var e = function (t0) { var u = Math.max(0, Math.min(1, (k2 - t0) / .35)); return 1 - Math.pow(1 - u, 3); };
+      var b1 = Math.abs(Math.sin(k2 * 9)) * 8;
+      UI.img(ART.mon(3), -260 + e(0) * 330, 170 - b1, 210, 210, true);
+      UI.img(ART.mon(6), 760 - e(.3) * 330, 165 - b1, 210, 210, true);
+      UI.img(ART.mon(9), 215, 520 - e(.6) * 300, 210, 210, true); }
+    // le logo qui claque
+    if (T > 15) { once('slam', function () { SND.slam(); }); var k3 = T - 15, sc = 1 + Math.max(0, 1 - k3 * 4) * 2.2;
+      if (k3 < .25) { c.fillStyle = 'rgba(255,255,255,' + (1 - k3 * 4) + ')'; c.fillRect(-107, 0, 854, 480); }
+      c.save(); c.translate(320, 220); c.scale(sc, sc); c.textAlign = 'center'; c.font = '86px "LG", "PS", sans-serif'; var lg = c.createLinearGradient(0, -70, 0, 10); lg.addColorStop(0, '#fff6ff'); lg.addColorStop(.5, '#ff9ad8'); lg.addColorStop(1, '#b040ff'); c.lineWidth = 14; c.strokeStyle = '#1a0630'; c.strokeText('MONSTRO', 0, 0); c.shadowColor = '#ff4fa8'; c.shadowBlur = 30; c.fillStyle = lg; c.fillText('MONSTRO', 0, 0);
+      c.shadowBlur = 0; c.font = '58px "LG", "PS", sans-serif'; c.lineWidth = 11; c.strokeText('MISTRO', 0, 64); c.shadowColor = '#40f0ff'; c.shadowBlur = 24; c.fillStyle = '#9ae8ff'; c.fillText('MISTRO', 0, 64); c.restore();
+      for (var sp = 0; sp < 14; sp++) { var an = sp * .45 + k3 * 2, rd = 60 + k3 * 260; c.fillStyle = sp % 2 ? '#ffe0f4' : '#9ae8ff'; c.globalAlpha = Math.max(0, 1 - k3 * .8); c.fillRect(320 + Math.cos(an) * rd * 1.6, 230 + Math.sin(an) * rd * .7, 4, 4); } c.globalAlpha = 1;
+      if (k3 > 1.6 && !done) { done = true; setTimeout(function () { UI.press('start'); UI.release('start'); }, 0); } }
+    if (sh) { /* tremblement */ }
+  }, function (bt) { if (bt === 'a' || bt === 'start') return 1; if (done) return 1; });
+}
 function titleLayer() {
   var sel = 0, has = !!loadGame();
   return layerP(function (c, dt) {
@@ -313,7 +373,7 @@ function titleLayer() {
     [[70, 400, 1.2], [560, 396, 1], [470, 410, .7]].forEach(function (q) { c.save(); c.translate(q[0], q[1]); c.scale(q[2], q[2]); c.fillStyle = '#1a0a20'; c.fillRect(-9, -90, 18, 90); c.fillRect(-36, -60, 10, 30); c.fillRect(-36, -38, 30, 10); c.fillRect(26, -72, 10, 34); c.fillRect(6, -46, 30, 10); c.restore(); });
     // monstres du titre
     var b = Math.sin(TT * 2) * 6;
-    UI.img(ART.mon(58), 20, 120 + b, 200, 200, true); UI.img(ART.mon(59), 420, 120 - b, 200, 200, true);
+    c.save(); c.globalAlpha = .9; c.drawImage(silh(58, '#ff2050'), 0, 110 + b, 230, 230); c.drawImage(silh(59, '#ff8ae0'), 410, 110 - b, 230, 230); c.restore();
     UI.img(ART.mon(3), 160, 250 - b * .5, 130, 130, true); UI.img(ART.mon(9), 260, 262 + b * .5, 120, 120, true); UI.img(ART.mon(6), 350, 250 - b * .5, 130, 130, true);
     // logo
     c.save(); c.textAlign = 'center'; c.font = '74px "LG", "PS", sans-serif';

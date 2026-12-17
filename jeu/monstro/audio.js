@@ -94,6 +94,10 @@ var SND = (function () {
     excl: function () { sfx(function (t) { note(880, t, .08, 'square', .06); note(1320, t + .08, .12, 'square', .06); }); },
     door: function () { sfx(function (t) { noise(t, .12, .08); note(220, t, .1, 'triangle', .08); }); },
     cut: function () { sfx(function (t) { noise(t, .25, .2); }); },
+    thunder: function () { sfx(function (t) { noise(t, 1.2, .5); note(55, t, .9, 'sawtooth', .12); note(41, t + .1, 1.1, 'triangle', .14); }); },
+    whoosh: function () { sfx(function (t) { noise(t, .35, .18); note(220, t, .3, 'triangle', .05); note(660, t + .05, .2, 'triangle', .04); }); },
+    beat: function () { sfx(function (t) { note(60, t, .12, 'sine', .3); note(52, t + .18, .14, 'sine', .25); }); },
+    slam: function () { sfx(function (t) { noise(t, .5, .35); note(70, t, .6, 'square', .12); [72, 79, 84].forEach(function (n, i) { note(hz(n), t + .15 + i * .07, .4, 'square', .05); }); }); },
     evo: function () { sfx(function (t) { for (var i = 0; i < 12; i++) note(hz(60 + i * 2), t + i * .12, .15, 'square', .04); }); }
   };
 })();

@@ -25,6 +25,7 @@ var GFX = (function () {
         ' vec3 c=texture2D(tD,v).rgb; if(b>.01){ vec3 s=c; float w=1.;',
         '  for(int i=0;i<8;i++){float a=float(i)*.785+uT*0.; vec2 o=vec2(cos(a),sin(a))*b/uR; s+=texture2D(tD,v+o).rgb+texture2D(tD,v+o*2.).rgb; w+=2.;}',
         '  c=s/w; }',
+        ' vec3 gl=vec3(0.); for(int j=0;j<10;j++){float a2=float(j)*.628; vec2 o2=vec2(cos(a2),sin(a2))*7./uR; vec3 q=texture2D(tD,v+o2).rgb+texture2D(tD,v+o2*2.2).rgb*.6; gl+=max(q-vec3(.72),vec3(0.));} c+=gl*.11;',
         ' float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.18); c=(c-.5)*1.06+.52; c*=uTint;',
         ' float vg=smoothstep(.95,.35,length(v-.5)); c*=mix(.72,1.,vg);',
         ' c=mix(c,vec3(1.),uFlash); gl_FragColor=vec4(c,1.);}'].join('\n'),
@@ -33,7 +34,7 @@ var GFX = (function () {
     postScene.add(new T.Mesh(new T.PlaneGeometry(2, 2), postMat));
     hemi = new T.HemisphereLight(0xdfeeff, 0x6a8a50, .75); world.add(hemi);
     sun = new T.DirectionalLight(0xfff1d8, .95); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-    var sc = sun.shadow.camera; sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 60; sun.shadow.bias = -.0004; sun.shadow.normalBias = .12;
+    var sc = sun.shadow.camera; sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 60; sun.shadow.bias = -.0004; sun.shadow.normalBias = .12; sun.shadow.radius = 3;
     world.add(sun); world.add(sun.target);
     torch = new T.PointLight(0xffc890, 0, 9, 1.6); world.add(torch);
     buildBattle();
@@ -332,12 +333,18 @@ var GFX = (function () {
   }
   function monMat() {
     var m = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide,
-      uniforms: { map: { value: null }, nmap: { value: null }, uCol: { value: new T.Color(1, 1, 1) }, uOp: { value: 1 }, uT: { value: 0 }, uWave: { value: 0 }, uDepth: { value: .22 }, uGlow: { value: 0 }, uGlowC: { value: new T.Color(1, 1, 1) }, uRim: { value: new T.Color(.85, .8, 1) }, uL: { value: new T.Vector3(-.5, .6, .62).normalize() }, amask: { value: null }, emask: { value: null }, uAnim: { value: new T.Vector4(0, 0, 0, 1) }, uCen: { value: new T.Vector2(.5, .33) }, uBlink: { value: 0 } },
-      vertexShader: 'uniform sampler2D nmap,amask;uniform float uT,uWave,uDepth;uniform vec4 uAnim;uniform vec2 uCen;varying vec2 vU;void main(){vU=uv;vec3 p=position;vec4 nm=texture2D(nmap,uv);p.z+=nm.a*uDepth;float ax=abs(uv.x-.5)*2.;p.z+=uWave*sin(uT*5.)*pow(ax,2.)*.35;p.y+=uWave*sin(uT*5.+1.)*pow(ax,3.)*.08;'
-        + 'vec4 mk=texture2D(amask,uv);float ey=min(mk.r,mk.g);float wg=max(mk.r-ey,0.),tl=max(mk.g-ey,0.),hd=mk.b;float t=uT*uAnim.w;vec2 d=uv-uCen;float dd=length(d);'
+      uniforms: { map: { value: null }, nmap: { value: null }, uCol: { value: new T.Color(1, 1, 1) }, uOp: { value: 1 }, uT: { value: 0 }, uWave: { value: 0 }, uDepth: { value: .22 }, uGlow: { value: 0 }, uGlowC: { value: new T.Color(1, 1, 1) }, uRim: { value: new T.Color(.85, .8, 1) }, uL: { value: new T.Vector3(-.5, .6, .62).normalize() }, amask: { value: null }, emask: { value: null }, uAnim: { value: new T.Vector4(0, 0, 0, 1) }, uCen: { value: new T.Vector2(.5, .33) }, uBlink: { value: 0 }, uSway: { value: 1 } },
+      vertexShader: 'uniform sampler2D nmap,amask;uniform float uT,uWave,uDepth,uSway;uniform vec4 uAnim;uniform vec2 uCen;varying vec2 vU;void main(){vU=uv;vec3 p=position;vec4 nm=texture2D(nmap,uv);p.z+=nm.a*uDepth;float ax=abs(uv.x-.5)*2.;p.z+=uWave*sin(uT*5.)*pow(ax,2.)*.35;p.y+=uWave*sin(uT*5.+1.)*pow(ax,3.)*.08;'
+        + 'vec4 mk=texture2D(amask,uv);float ey=min(mk.r,mk.g);float wg=max(mk.r-ey,0.),tl=max(mk.g-ey,0.),hd=mk.b;float t=uT*uAnim.w;vec2 d=uv-uCen;float dd=length(d);float w=t*1.7;'
+        // tout le corps bouge ensemble (comme un vrai être vivant) : balancement dont l'amplitude grandit vers le haut, respiration du ventre
+        + 'float hy=clamp(uv.y-.06,0.,1.);float sw=sin(w);p.x+=uSway*sw*hy*hy*.045;p.z+=uSway*cos(w)*hy*.03;p.y+=uSway*sin(w*2.)*hy*.008;'
+        + 'float belly=exp(-pow(dd/.22,2.));p.x+=uSway*d.x*belly*sin(w*1.3)*.05;p.z+=uSway*belly*(.5+.5*sin(w*1.3))*.03;'
+        // ailes : battement + repli
         + 'float fl=sin(t*7.);p.z+=wg*uAnim.x*fl*abs(d.x)*1.1;p.y+=wg*uAnim.x*fl*abs(d.x)*.42;p.x-=wg*uAnim.x*(1.-cos(t*7.))*d.x*.18;'
-        + 'float k=smoothstep(.04,.42,dd);p.x+=tl*uAnim.y*sin(t*3.1+uv.y*5.+uv.x*3.)*k*.07;p.y+=tl*uAnim.y*cos(t*3.1+uv.x*4.)*k*.022;p.z+=tl*uAnim.y*sin(t*2.3)*k*.06;'
-        + 'p.y+=hd*uAnim.z*(sin(t*2.2+.7)*.014);p.x+=hd*uAnim.z*(sin(t*1.1)*.016);p.z+=hd*uAnim.z*sin(t*1.1+1.)*.03;'
+        // queue, bras, tentacules, antennes : suivent le corps avec un retard (onde qui se propage vers le bout)
+        + 'float k=smoothstep(.04,.42,dd);float lag=dd*4.;p.x+=tl*uAnim.y*sin(w*1.8-lag+uv.y*3.)*k*.075;p.y+=tl*uAnim.y*cos(w*1.8-lag)*k*.025;p.z+=tl*uAnim.y*sin(w*1.2-lag)*k*.07;'
+        // tête : suit le balancement avec un petit retard, regarde un peu à gauche / à droite, hoche
+        + 'p.x+=hd*uAnim.z*(sin(w-.7)*.02+sin(t*.43)*.012);p.y+=hd*uAnim.z*sin(w*2.-1.2)*.012;p.z+=hd*uAnim.z*sin(w-.7)*.035;'
         + 'gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
       fragmentShader: 'uniform sampler2D map,nmap,emask;uniform vec3 uCol,uGlowC,uRim,uL;uniform float uOp,uGlow,uT,uBlink;varying vec2 vU;void main(){vec4 c=texture2D(map,vU);if(c.a<.4)discard;'
         + 'vec4 em=texture2D(emask,vU);if(uBlink>.01&&em.r>.5&&em.g>.5&&em.b>.5){vec2 o=vec2(0.,.06);vec4 up=texture2D(map,vU+o);vec4 um=texture2D(emask,vU+o);if(um.r>.5&&um.g>.5){o=vec2(0.,.11);up=texture2D(map,vU+o);}c.rgb=mix(c.rgb,up.rgb*.86,uBlink);}'
@@ -388,7 +395,7 @@ var GFX = (function () {
     var pm = ART.parts(id, side === 'me'); if (U.amask.value) U.amask.value.dispose(); if (U.emask.value) U.emask.value.dispose();
     U.amask.value = new T.CanvasTexture(pm.soft); U.amask.value.minFilter = U.amask.value.magFilter = T.LinearFilter; U.amask.value.generateMipmaps = false;
     U.emask.value = new T.CanvasTexture(pm.sharp); U.emask.value.minFilter = U.emask.value.magFilter = T.NearestFilter; U.emask.value.generateMipmaps = false;
-    var an = ART.animOf(id); s.userData.an = an; U.uAnim.value.set(leg ? 0 : an.w, an.t, an.h, an.s); s.userData.blinkT = 1 + Math.random() * 3; s.userData.blink = 0;
+    var an = ART.animOf(id); s.userData.an = an; U.uSway.value = ({ rock: .5, robot: .35, cocoon: .55, glitch: .6 })[SP[id][7].b] || 1; U.uAnim.value.set(leg ? 0 : an.w, an.t, an.h, an.s); s.userData.blinkT = 1 + Math.random() * 3; s.userData.blink = 0;
     s.userData.leg = leg || id === 60; s.userData.id = id; s.userData.side = side;
     var w = side === 'foe' ? 3.1 : 3.0;
     if ((isLegend(id) && id !== 60) || id === 75) w *= 1.3;

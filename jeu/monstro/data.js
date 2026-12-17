@@ -223,7 +223,7 @@ var SP = [null,
  ['Robomax',['acier','elec'],[75,100,115,95,80,70],60,null,-1,'Une machine de guerre au cœur gentil.',{b:'robot',c:['#9090b0','#404058','#f0e030'],f:['big','arms','light','treads']}],
  ['Hiboulune',['psy','vol'],[80,50,60,90,85,70],120,null,50,'Il ne sort que les nuits de pleine lune et lit dans les pensées.',{b:'bird',c:['#605090','#e8d8f8','#f8e040'],f:['ears','owl','moon','talons']}],
  ['Méduzz',['eau','poison'],[60,45,50,90,100,75],120,null,50,'Une méduse qui brille dans les vagues la nuit.',{b:'jelly',c:['#80c0f8','#e0f0ff','#f060c0'],f:['glowdots']}],
- ['Ombrelune',['tenebres'],[75,85,70,70,80,100],90,null,50,'Il vit dans les ombres des grottes. Ses yeux voient dans le noir complet.',{b:'quad',c:['#303048','#f8e040','#f04040'],f:['ears','tail','rings','whisk']}],
+ ['Ombrelune',['tenebres'],[75,85,70,70,80,100],90,null,50,'Il vit dans les ombres des grottes. Ses yeux voient dans le noir complet.',{b:'quad',c:['#303048','#f8e040','#f04040'],f:['ears','tail','snout','dog','whisk'],tx:'gloss'}],
  ['Mimiroche',['roche'],[70,100,115,30,60,30],120,null,50,'Il se déguise en rocher et attend qu\'on s\'assoie sur lui.',{b:'rock',c:['#a09888','#d0c8b8','#40a040'],f:['moss','flowers','sneaky']}],
  ['Pixelor',['normal'],[70,70,70,70,70,70],30,null,-1,'Un monstre fait de pixels. Il apparaît quand le monde bugue.',{b:'glitch',c:['#f040f0','#40f0f0','#f0f040']}],
  ['Évolix',['normal'],[55,55,50,45,65,55],60,{stone:{feu:52,eau:53,plante:54,elec:55}},87.5,'Ses gènes sont instables : une pierre peut le transformer de quatre façons.',{b:'quad',c:['#c09060','#f8e8c8','#f8f0e0'],f:['ears','tail','fluff']}],
@@ -251,6 +251,16 @@ var SP = [null,
  ['Morbaleine',['eau','tenebres'],[130,90,90,80,90,40],45,null,50,'[CONTAMINÉ] Une baleine noire qui nage dans le lac pollué. Son chant donne froid dans le dos.',{b:'fish',c:['#20283a','#506080','#b0ff40'],f:['fin','big','teeth','tox']}],
  ['Nécrofleur',['plante','spectre'],[75,70,80,110,105,70],45,null,50,'[CONTAMINÉ] Une fleur qui pousse sur les terres mortes. Elle mange la lumière.',{b:'mush',c:['#402050','#d0d0c0','#b0ff40'],f:['tox']}],
  ['Krakanox',['tenebres','dragon'],[100,135,95,105,90,105],3,null,-1,'[CONTAMINÉ] L\'arme secrète du chef des Brouilleurs. Créé à partir d\'une écaille de Monstro.',{b:'ultra',c:['#101a10','#b0ff40','#a040f0'],f:['tox']}]
+ ,['Ajolito',['eau'],[50,45,48,55,52,50],190,{l:28,to:77},50,'Un petit axolotl rose des lacs de Mistro. Ses branchies en plumes lui servent aussi à sourire.',{b:'quad',c:['#f8a8c8','#ffe4ee','#e04080'],f:['gills3','tail','cheeks']}],
+ ['Ajolotón',['eau','fee'],[85,70,80,95,90,70],60,null,50,'Il peut faire repousser une patte perdue en une nuit. Les pêcheurs le considèrent comme un porte-bonheur.',{b:'biped',c:['#f090b8','#ffe4ee','#c02870'],f:['gills3','tail','big','cheeks']}],
+ ['Colibrillo',['fee','vol'],[45,40,40,80,60,120],150,null,50,'Il bat des ailes 80 fois par seconde et boit le nectar des cactus en fleurs.',{b:'bird',c:['#30c890','#f8e0ff','#e040a0'],f:['crest']}],
+ ['Calaverita',['spectre','fee'],[60,55,60,90,95,75],90,null,50,'Elle sort une seule nuit par an, pour la fête des ancêtres. Ses fleurs ne fanent jamais.',{b:'ghost',c:['#f6f2ee','#ffd0e0','#ff4fa8'],f:['skull','flowers']}],
+ ['Nopalou',['plante','sol'],[60,65,75,40,55,35],190,{l:30,to:81},50,'Un cactus en raquettes couvert de fruits roses. Il en offre un à ceux qui se perdent dans le désert.',{b:'cactus',c:['#6aa848','#f0f0c0','#e03070'],f:['tunas']}],
+ ['Nopalazo',['plante','sol'],[95,100,110,60,80,45],60,null,50,'Il protège les oasis. Ses épines poussent de 5 cm quand il est en colère.',{b:'cactus',c:['#4e9440','#f0f0c0','#e03070'],f:['arms','tunas','big']}],
+ ['Xoloto',['tenebres'],[70,85,60,60,70,95],75,null,50,'Un chien sans poils, gardien du chemin des ancêtres. Il guide les âmes perdues jusqu\'à la lumière.',{b:'quad',c:['#3a3340','#6a5e74','#40e0ff'],f:['ears','tail','snout','dog','whisk'],tx:'gloss'}],
+ ['Piñatou',['normal','combat'],[80,90,60,50,60,70],120,null,50,'Un âne en papier coloré. Quand on le frappe, il lâche des bonbons… et il frappe plus fort.',{b:'quad',c:['#f8c838','#ff5aa0','#40c0ff'],f:['lears','tail','snout','dog','scarf'],tx:'pinata'}],
+ ['Jaguaru',['combat','plante'],[80,110,70,55,65,105],60,null,50,'Le roi de la jungle tropicale. Personne ne l\'entend arriver.',{b:'quad',c:['#e0a040','#f8e8c8','#302010'],f:['ears','tail','snout','dog','whisk','brows'],tx:'spots'}],
+ ['Coyoto',['sol'],[65,80,60,45,55,90],120,null,50,'Il hurle à la lune sur les plateaux rouges. Les autres coyotes lui répondent depuis la vallée.',{b:'quad',c:['#c8905a','#f4e2c8','#6a4028'],f:['ears','tail','snout','dog','whisk']}]
 ];
 
 // listes d'attaques à la main
@@ -286,8 +296,8 @@ function learnset(id) {
   return L.filter(function (e) { if (seen[e[1]]) return false; seen[e[1]] = 1; return true; });
 }
 function isLegend(id) { return id >= 56 && id <= 60; }
-function isNox(id) { return id >= 66; }
-var NDEX = 75;
+function isNox(id) { return id >= 66 && id <= 75; }
+var NDEX = 85;
 
 // ---------- OBJETS ----------
 var ITEMS = {
