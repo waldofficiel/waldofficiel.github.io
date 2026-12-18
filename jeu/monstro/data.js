@@ -127,6 +127,7 @@ var MOVES = {
   ombrefurtive:['Ombre Furtive','spectre','P',40,100,30,{prio:1}],
   bouleombre:['Boule d\'Ombre','spectre','S',80,100,15,{foe:{spd:-1},ch:20}],
   // dragon
+  flipflop:['Flip-Flop','normal','X',0,100,40,{splash:1}],
   souffledragon:['Souffle Dragon','dragon','S',60,100,20,{st:'par',ch:30}],
   griffedragon:['Griffe Dragon','dragon','P',80,100,15],
   coleredragon:['Colère du Dragon','dragon','P',120,100,10],
@@ -260,7 +261,15 @@ var SP = [null,
  ['Xoloto',['tenebres'],[70,85,60,60,70,95],75,null,50,'Un chien sans poils, gardien du chemin des ancêtres. Il guide les âmes perdues jusqu\'à la lumière.',{b:'quad',c:['#3a3340','#6a5e74','#40e0ff'],f:['ears','tail','snout','dog','whisk'],tx:'gloss'}],
  ['Piñatou',['normal','combat'],[80,90,60,50,60,70],120,null,50,'Un âne en papier coloré. Quand on le frappe, il lâche des bonbons… et il frappe plus fort.',{b:'quad',c:['#f8c838','#ff5aa0','#40c0ff'],f:['lears','tail','snout','dog','scarf'],tx:'pinata'}],
  ['Jaguaru',['combat','plante'],[80,110,70,55,65,105],60,null,50,'Le roi de la jungle tropicale. Personne ne l\'entend arriver.',{b:'quad',c:['#e0a040','#f8e8c8','#302010'],f:['ears','tail','snout','dog','whisk','brows'],tx:'spots'}],
- ['Coyoto',['sol'],[65,80,60,45,55,90],120,null,50,'Il hurle à la lune sur les plateaux rouges. Les autres coyotes lui répondent depuis la vallée.',{b:'quad',c:['#c8905a','#f4e2c8','#6a4028'],f:['ears','tail','snout','dog','whisk']}]
+ ['Coyoto',['sol'],[65,80,60,45,55,90],120,null,50,'Il hurle à la lune sur les plateaux rouges. Les autres coyotes lui répondent depuis la vallée.',{b:'quad',c:['#c8905a','#f4e2c8','#6a4028'],f:['ears','tail','snout','dog','whisk']}],
+ ['Sardinou',['eau'],[20,10,55,15,20,80],255,{l:20,to:87},50,'La sardine la plus nulle de Mistro. Elle saute hors de l\'eau… et retombe à côté. On raconte pourtant qu\'un jour, elle deviendra la terreur des mers.',{b:'fish',c:['#e0b050','#fff0c0','#e05030'],f:['fin','brows']}],
+ ['Maréviathan',['eau','tenebres'],[95,125,79,60,100,81],45,null,50,'Une Sardinou qui en a eu marre qu\'on se moque d\'elle. Sa colère soulève des vagues de vingt mètres.',{b:'dragon',c:['#2a5ab8','#f4e0a0','#ffd040'],f:['fin','big','teeth','horns','spikes','brows','crest']}],
+ ['Piedrito',['roche','sol'],[50,64,50,45,50,41],45,{l:30,to:89},50,'Un petit caillou sculpté qui dort dans les ruines. Il mange de la terre et rêve d\'être une montagne.',{b:'rock',c:['#8a7a66','#c8b89a','#3a2e24'],f:['brows','cheeks'],tx:'rock'}],
+ ['Olmecarapax',['roche','sol'],[70,84,70,65,70,51],45,{l:55,to:90},50,'Il s\'enferme dans sa carapace de pierre pour grandir. Les anciens le prenaient pour une statue sacrée.',{b:'rock',c:['#7a6a58','#b8a888','#2a2018'],f:['arms','brows','spikes'],tx:'rock'}],
+ ['Titanolmec',['roche','tenebres'],[100,134,110,95,100,61],45,null,50,'Une tête de pierre géante sur des jambes de montagne. Quand il marche, la région entière tremble. Seuls les plus grands dresseurs le maîtrisent.',{b:'rock',c:['#6a5e50','#a89878','#ffd040'],f:['arms','big','brows','spikes','crown','teeth'],tx:'rock'}],
+ ['Serpluma',['dragon'],[45,64,45,50,50,46],45,{l:30,to:92},50,'Un petit serpent à plumes qui vit dans les cascades cachées. Le voir porte bonheur… si on arrive à le voir.',{b:'worm',c:['#40c0a0','#f0fff0','#e04080'],f:['crest','cheeks']}],
+ ['Quetzalito',['dragon','vol'],[61,84,65,70,70,70],45,{l:55,to:93},50,'Ses plumes poussent un peu plus chaque nuit de pleine lune. Il commence déjà à flotter dans les airs.',{b:'worm',c:['#30b090','#f0fff0','#e04080'],f:['crest','fwings','brows']}],
+ ['Quetzaldrak',['dragon','vol'],[91,134,95,100,100,80],45,null,50,'Le serpent-dragon à plumes des légendes de Mistro. Il fait le tour de la région en une heure. Le Roi en possède un.',{b:'dragon',c:['#1fa080','#f8f0d0','#ff3a80'],f:['crest','fwings','big','horns','brows','spikes']}]
 ];
 
 // listes d'attaques à la main
@@ -282,7 +291,15 @@ var LEARN = {
   58:[[1,'machouille'],[1,'griffedragon'],[1,'chaosmonstro'],[1,'crigu'],[45,'coleredragon']],
   59:[[1,'psykoud'],[1,'eclatlune'],[1,'harmonie'],[1,'meditation']],
   75:[[1,'machouille'],[1,'griffedragon'],[1,'bombegluante'],[1,'vibrobscur'],[50,'coleredragon']],
-  60:[[1,'omnirayon'],[1,'psykoud'],[1,'coleredragon'],[1,'sieste']]
+  60:[[1,'omnirayon'],[1,'psykoud'],[1,'coleredragon'],[1,'sieste']],
+  86:[[1,'flipflop'],[15,'charge']],
+  87:[[1,'morsure'],[1,'queuemouillee'],[20,'machouille'],[25,'grossevague'],[32,'danselames'],[40,'canoneau'],[48,'coleredragon']],
+  88:[[1,'jetpierres'],[1,'grimace'],[8,'jetsable'],[15,'morsure'],[22,'eboulement'],[29,'tunnel']],
+  89:[[1,'jetpierres'],[1,'eboulement'],[1,'morsure'],[34,'murpierre'],[40,'seisme'],[48,'lameroche']],
+  90:[[1,'eboulement'],[1,'seisme'],[1,'machouille'],[55,'lameroche'],[61,'coupbas'],[68,'hyperray']],
+  91:[[1,'charge'],[1,'souffledragon'],[9,'lechouille'],[16,'coupaile'],[24,'griffedragon'],[29,'danselames']],
+  92:[[1,'souffledragon'],[1,'coupaile'],[1,'griffedragon'],[38,'lameair'],[46,'danselames'],[52,'coleredragon']],
+  93:[[1,'griffedragon'],[1,'lameair'],[1,'coleredragon'],[55,'rapace'],[62,'seisme'],[70,'hyperray']]
 };
 function learnset(id) {
   if (LEARN[id]) return LEARN[id];
@@ -297,7 +314,7 @@ function learnset(id) {
 }
 function isLegend(id) { return id >= 56 && id <= 60; }
 function isNox(id) { return id >= 66 && id <= 75; }
-var NDEX = 85;
+var NDEX = 93;
 
 // ---------- OBJETS ----------
 var ITEMS = {

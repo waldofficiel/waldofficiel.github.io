@@ -215,7 +215,7 @@ M('arene1', { name: 'Arène de Frisette', inside: 1, floor: 'g', floorV: 0, wall
     { id: 'a1b', x: 7, y: 10, dir: 2, look: 'hiker', trainer: { name: 'Montagnard Momo', team: [[20, 10], [35, 10]], money: 200, sight: 3 }, text: 'Rocco est le plus dur de tous !', win: 'Bon… vas-y, il t\'attend.' }]
 });
 
-M('route2', { name: 'Route 2 · Bois Murmure', music: 'jungle', biome: 'jungle', battleBg: 'forest', enc: { grass: [[78, 8, 11, 10], [84, 10, 12, 4], [10, 7, 10, 20], [15, 6, 9, 15], [16, 8, 10, 10], [18, 8, 11, 15], [40, 8, 11, 15], [35, 8, 11, 15], [25, 8, 11, 10], [65, 9, 11, 3]], forest: [[17, 10, 13, 15], [29, 10, 13, 15], [46, 11, 13, 10], [40, 10, 13, 20], [16, 10, 12, 20], [31, 10, 12, 10], [47, 12, 14, 10]] }, rows: [
+M('route2', { name: 'Route 2 · Bois Murmure', music: 'jungle', biome: 'jungle', battleBg: 'forest', enc: { grass: [[78, 8, 11, 10], [84, 10, 12, 4], [91, 10, 12, 2], [10, 7, 10, 20], [15, 6, 9, 15], [16, 8, 10, 10], [18, 8, 11, 15], [40, 8, 11, 15], [35, 8, 11, 15], [25, 8, 11, 10], [65, 9, 11, 3]], forest: [[17, 10, 13, 15], [29, 10, 13, 15], [46, 11, 13, 10], [40, 10, 13, 20], [16, 10, 12, 20], [31, 10, 12, 10], [47, 12, 14, 10]] }, rows: [
   '########################################',
   '#....,,,,,......########################',
   '#....,,,,,......#,,,,##,,,,,##,,,,.....#',
@@ -339,7 +339,7 @@ M('route3', { name: 'Route 3 · Mont Zébulon', music: 'desert', biome: 'desert'
     { id: 'tempestor', x: 5, y: 2, dir: 0, mon: 56, lvl: 45, legend: 1, hideIf: 'got56' }]
 });
 
-M('grotte', { name: 'Grotte Mistro', music: 'cave', battleBg: 'cave', dark: 1, enc: { cave: [[82, 21, 24, 6], [20, 20, 23, 25], [35, 20, 23, 15], [29, 21, 23, 15], [48, 21, 24, 15], [44, 21, 23, 10], [21, 22, 24, 10], [37, 21, 23, 4], [50, 20, 24, 1], [30, 22, 24, 5]] }, rows: [
+M('grotte', { name: 'Grotte Mistro', music: 'cave', battleBg: 'cave', dark: 1, enc: { cave: [[82, 21, 24, 6], [88, 20, 23, 4], [20, 20, 23, 25], [35, 20, 23, 15], [29, 21, 23, 15], [48, 21, 24, 15], [44, 21, 23, 10], [21, 22, 24, 10], [37, 21, 23, 4], [50, 20, 24, 1], [30, 22, 24, 5]] }, rows: [
   'cccccccccccccccccccccccccccccc',
   'cnnnnnnnccccccccccccccCCCCCCCc',
   'cnnnnnnnccccccccccccccCCCCCCCc',

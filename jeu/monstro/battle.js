@@ -204,6 +204,7 @@ async function useMove(A, D, mv, first) {
   if (A.flinch) { await bmsg(nm(A) + ' a la trouille et n\'attaque pas !'); return; }
   if (A.m.st === 'par' && R() < .25) { await bmsg(nm(A) + ' est paralysé ! Il ne peut pas bouger !'); return; }
   await bmsg(nm(A) + ' utilise ' + M[0].toUpperCase() + ' !');
+  if (e.splash) { await GFX.attack(A.side, mv); await bmsg('Mais rien ne se passe ! ' + nm(A) + ' saute… et retombe à plat.'); return; }
   if (e.protect) { A.prot = 1; await GFX.attack(A.side, mv); await bmsg(nm(A) + ' se protège !'); return; }
   if (D.prot && M[2] !== 'X' || D.prot && e.foe) { await bmsg(nm(D) + ' s\'est protégé !'); return; }
   var acc = M[4] >= 999 ? 999 : M[4] * accStg(A.stg.acc);
