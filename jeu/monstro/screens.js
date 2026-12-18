@@ -306,7 +306,7 @@ async function card() {
     UI.txt('MONSTRODEX : ' + Object.keys(S.caught).length, 200, 216, '#2a1a3a', 13);
     var t = PLAYT | 0; UI.txt('TEMPS : ' + Math.floor(t / 3600) + 'h' + ('0' + Math.floor(t / 60) % 60).slice(-2), 200, 252, '#2a1a3a', 13);
     UI.txt('BADGES :', 200, 300, '#2a1a3a', 13);
-    ['#b0a070', '#40a0e0', '#f05020'].forEach(function (col, k) { c.fillStyle = S.badges > k ? col : '#d0c8d8'; c.beginPath(); for (var j = 0; j < 10; j++) { var a = j / 10 * 6.283 - 1.57, r = j % 2 ? 11 : 24; c.lineTo(350 + k * 70 + Math.cos(a) * r, 340 + Math.sin(a) * r); } c.fill(); c.strokeStyle = '#2a1a3a'; c.lineWidth = 2; c.stroke(); });
+    ['#b0a070', '#40a0e0', '#f05020', '#f8d030', '#a070f0', '#ff6aa0', '#a0e0ff', '#7038f8'].forEach(function (col, k) { c.fillStyle = S.badges > k ? col : '#d0c8d8'; c.beginPath(); for (var j = 0; j < 10; j++) { var a = j / 10 * 6.283 - 1.57, r = j % 2 ? 9 : 19; c.lineTo(330 + (k % 4) * 52 + Math.cos(a) * r, 330 + (k >> 2) * 46 + Math.sin(a) * r); } c.fill(); c.strokeStyle = '#2a1a3a'; c.lineWidth = 2; c.stroke(); });
   }, function (b) { if (b === 'a' || b === 'b') return 1; });
 }
 // ------------------------------------------------ saisie du nom

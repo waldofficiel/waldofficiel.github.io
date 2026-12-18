@@ -81,7 +81,7 @@ M('labo', { name: 'Labo du Prof Pistache', inside: 1, floor: 't', wall: 'lab', m
   balls: [[5, 3, 1], [6, 3, 4], [7, 3, 7]]
 });
 
-M('route1', { name: 'Route 1 · Forêt des Pins', music: 'route', biome: 'pine', enc: { grass: [[10, 2, 4, 30], [13, 2, 4, 30], [15, 3, 4, 20], [9, 3, 5, 15], [61, 3, 5, 5], [65, 4, 5, 2], [35, 3, 5, 12]] }, rows: [
+M('route1', { name: 'Route 1 · Forêt des Pins', music: 'route', biome: 'pine', enc: { grass: [[10, 2, 4, 30], [13, 2, 4, 30], [15, 3, 4, 20], [16, 3, 5, 15], [61, 3, 5, 5], [65, 4, 5, 2], [35, 3, 5, 12]] }, rows: [
   '########==##########',
   '#,,,,...==.....,,,,#',
   '#,,,,...==.....,,,,#',
