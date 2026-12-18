@@ -305,7 +305,7 @@ var MON3D = (function () {
         var B = E(bd, BLU, 0, .22, 0, .2, .2, .19); rig.B = B;
         [-1, 1].forEach(function (s, i) { var l = grp(bd, s * .09, .07, .04); E(l, BLD, 0, 0, .02, .065, .05, .085); P(rig, 'leg', l, s, i); });
         [-1, 1].forEach(function (s, i) { var a = grp(bd, s * .17, .28, .02); a.rotation.z = s * 2.1; E(a, BLU, 0, -.06, 0, .05, .08, .05); E(a, SKN, 0, -.13, 0, .04, .04, .04); P(rig, 'arm', a, s, i); });
-        var tl = grp(bd, 0, .1, -.16); tl.rotation.x = -2.0; rig.tail = chain(rig, tl, 3, .07, .065, .03, BLD, 'tail', null); rig.tail.forEach(function (g) { g.children[0].scale.x = 1.5; });
+        var tl = grp(bd, 0, .1, -.16); tl.rotation.x = -2.0; rig.tail = chain(rig, tl, 3, .07, .065, .03, BLD, 'tail', null); rig.tail.forEach(function (g) { g.children[0].scale.x = 1.5; }); flat(rig.tail[2], FIN, 'tfin0', [[0, 0], [.09, -.12], [0, -.07], [-.09, -.12]], .02).position.y = -.06;
         var hd = grp(bd, 0, .36, 0); rig.head = hd; var H = E(hd, SKN, 0, .2, .03, .3, .28, .28); rig.H = H;
         // capuche-goutte : pointe recourbée sur le dessus, bord qui encadre le visage
         var HB = toon('#3a9ae8'); var hood = new T.Mesh(G('dhood', function () { return new T.SphereGeometry(1, 32, 18, 0, 6.283, 0, 1.95); }), HB); hood.scale.set(.34, .32, .33); hood.position.set(0, .2, -.025); hood.rotation.x = -.9; hd.add(hood); outline(hood, .01);
@@ -319,7 +319,7 @@ var MON3D = (function () {
         [-1, 1].forEach(function (s, i) { var l = grp(bd, s * .065, .2, 0); C(l, BLD, .14, .045, .04); E(l, BLD, 0, -.17, .04, .055, .035, .085, .01); P(rig, 'leg', l, s, i); l.rotation.z = s * .1; });
         [-1, 1].forEach(function (s, i) { var a = grp(bd, s * .14, .5, 0); a.rotation.set(-.6, 0, -s * .38); C(a, BLU, .18, .04, .035); E(a, SKN, 0, -.2, 0, .042, .045, .042); P(rig, 'arm', a, s, i, { shy: 1 }); });
         var col = grp(bd, 0, .53, 0); [0, 1, 2, 3, 4, 5].forEach(function (k) { var an = k / 6 * 6.283; var w = E(col, toon('#c4ecff'), Math.sin(an) * .12, 0, Math.cos(an) * .1, .05, .035, .05); w.rotation.y = an; });
-        var tl1 = grp(bd, 0, .2, -.1); tl1.rotation.x = -2.2; rig.tail = chain(rig, tl1, 4, .08, .06, .025, BLD, 'tail', null); rig.tail.forEach(function (g) { g.children[0].scale.x = 1.5; });
+        var tl1 = grp(bd, 0, .2, -.1); tl1.rotation.x = -2.2; rig.tail = chain(rig, tl1, 4, .08, .06, .025, BLD, 'tail', null); rig.tail.forEach(function (g) { g.children[0].scale.x = 1.5; }); flat(rig.tail[3], FIN, 'tfin1', [[0, 0], [.1, -.14], [0, -.08], [-.1, -.14]], .02).position.y = -.07;
         var hd1 = grp(bd, 0, .58, 0); rig.head = hd1; hd1.rotation.x = .1; var H1 = E(hd1, SKN, 0, .2, .02, .25, .26, .24); rig.H = H1;
         desHair(rig, hd1, H1, 1, BLD); desFins(rig, hd1, H1, FIN);
         return { head: H1, body: B1, ey: .05, gap: .36, es: .25, st: 'soft', iris: '#5a3a24', mouth: 'shy', my: -.3 };
@@ -328,11 +328,16 @@ var MON3D = (function () {
       var MF = toon('#ffffff', { map: bodyTex('#6a4630', '#d8b48a', 'fur', null, true) }), MFL = toon('#ffffff', { map: bodyTex('#5c3c28', '#d8b48a', 'fur', null, false) }), BAND = toon('#ffffff', { map: bodyTex('#2f7fd8', '#c4ecff', 'dots', '#ffffff', false) }), OVR = toon('#ffffff', { map: bodyTex('#d8a040', '#f0d090', 'fur', null, false), bump: .4 });
       var B2 = E(bd, MF, 0, .6, 0, .19, .27, .16); rig.B = B2; bd.rotation.x = .28; E(bd, toon('#ffffff', { map: bodyTex('#e8cca4', '#f4e2c4', 'fur', null, false) }), 0, .56, .1, .14, .2, .08, 0);
       
-      [-1, 1].forEach(function (s, i) { var l = grp(bd, s * .1, .38, 0); l.rotation.set(-.5, 0, s * .1); C(l, MFL, .2, .06, .05); var kn = grp(l, 0, -.2, 0); kn.rotation.set(.9, 0, -s * .1); C(kn, MFL, .18, .045, .04); E(kn, toon('#4a3020'), 0, -.21, .07, .085, .03, .13, .01); P(rig, 'leg', l, s, i); });
+      [-1, 1].forEach(function (s, i) { var l = grp(bd, s * .1, .38, 0); l.rotation.set(-.5, 0, s * .1); C(l, MFL, .2, .06, .05); var kn = grp(l, 0, -.2, 0); kn.rotation.set(.9, 0, -s * .1); C(kn, MFL, .18, .045, .04); E(kn, toon('#2f7fd8'), 0, -.21, .07, .085, .03, .13, .01); P(rig, 'leg', l, s, i); });
       var aL = grp(bd, .16, .86, 0); aL.rotation.set(-.3, 0, 2.5); C(aL, MFL, .27, .036, .032); var fa = grp(aL, 0, -.27, 0); fa.rotation.z = 1.2; C(fa, MFL, .25, .032, .028); E(fa, SKN, 0, -.26, 0, .05, .055, .03); P(rig, 'arm', aL, 1, 0, { scratch: 1 });
       var aR = grp(bd, -.16, .86, 0); aR.rotation.set(-.25, 0, -.12); C(aR, MFL, .27, .036, .032); var fb = grp(aR, 0, -.27, 0); fb.rotation.set(-.9, 0, 1.35); C(fb, MFL, .23, .032, .028); E(fb, SKN, 0, -.24, 0, .05, .055, .03); P(rig, 'arm', aR, -1, 1, { hold: 1 });
       // longue queue de singe enroulée, avec une petite nageoire au bout (il reste de type Eau)
       var tl2 = grp(bd, 0, .44, -.1); tl2.rotation.x = -2.2; rig.tail = chain(rig, tl2, 6, .09, .07, .02, MFL, 'tail', null); rig.tail.forEach(function (g) { g.children[0].scale.x = 1.6; });
+      // touches bleues de monstre des mers : nageoire dorsale, nageoires aux avant-bras, bout de queue en nageoire, pieds palmés bleus
+      var BF = toon('#ffffff', { map: bodyTex('#2f8fe8', '#9ad8ff', 'scale', null, false), bump: .6 });
+      [.72, .6, .48].forEach(function (yy, k) { var dfn = grp(bd, 0, yy, -.15); flat(dfn, BF, 'ddf' + k, [[0, 0], [-.02, .12 - k * .02], [-.12, -.01]], .015).rotation.y = Math.PI / 2; });
+      [fa, fb].forEach(function (g, k) { var ff = grp(g, (k ? -1 : 1) * .03, -.12, 0); ff.rotation.y = k ? Math.PI : 0; flat(ff, BF, 'armfin', [[0, 0], [.1, .04], [.02, -.12]], .012); });
+      flat(rig.tail[5], BF, 'tfin3', [[0, 0], [.13, -.16], [0, -.1], [-.13, -.16]], .02).position.y = -.08;
       var hd2 = grp(bd, 0, .9, .08); rig.head = hd2; hd2.rotation.x = -.15; C(hd2, MF, .08, .035, .035).position.y = .02; var H2 = E(hd2, SKN, 0, .22, .02, .19, .25, .2); rig.H = H2;
       // cheveux noirs frisés + bandana bleu
       var FT = toon('#ffffff', { map: bodyTex('#6a4630', '#d8b48a', 'fur', null, false) }); desHair(rig, hd2, H2, 3, FT);
