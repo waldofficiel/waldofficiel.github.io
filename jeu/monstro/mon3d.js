@@ -310,7 +310,7 @@ var MON3D = (function () {
         // capuche-goutte : pointe recourbée sur le dessus, bord qui encadre le visage
         var HB = toon('#3a9ae8'); var hood = new T.Mesh(G('dhood', function () { return new T.SphereGeometry(1, 32, 18, 0, 6.283, 0, 1.95); }), HB); hood.scale.set(.34, .32, .33); hood.position.set(0, .2, -.025); hood.rotation.x = -.9; hd.add(hood); outline(hood, .01);
         var tip = grp(hd, 0, .38, -.27); tip.rotation.x = -1.1; cone(tip, HB, .085, .17, 0, -.03, 0, 0, 0); var tip2 = grp(tip, 0, .12, 0); tip2.rotation.x = .9; cone(tip2, HB, .045, .1, 0, 0, 0, 0, 0); P(rig, 'ear', tip, 1);
-        var mc = grp(hd, .06, .36, .2); mc.rotation.set(.6, 0, -.4); cone(mc, HAIR, .045, .1, 0, 0, 0, 0, 0); P(rig, 'ear', mc, 1);
+        
         [-1, 1].forEach(function (s) { var e = grp(hd, s * .31, .24, -.02); var m = flat(e, FIN, 'earfin0', [[0, 0], [.1, .09, .12, .02], [.05, -.05, 0, -.03]], .015); m.scale.set(s, 1, 1); m.rotation.y = -s * .3; P(rig, 'ear', e, s); });
         return { head: H, body: B, ey: .04, gap: .34, es: .3, st: 'big', iris: '#6a4428', mouth: 'smile', my: -.32, ms: .8 };
       }
@@ -321,7 +321,7 @@ var MON3D = (function () {
         var col = grp(bd, 0, .53, 0); [0, 1, 2, 3, 4, 5].forEach(function (k) { var an = k / 6 * 6.283; var w = E(col, toon('#c4ecff'), Math.sin(an) * .12, 0, Math.cos(an) * .1, .05, .035, .05); w.rotation.y = an; });
         var tl1 = grp(bd, 0, .2, -.1); tl1.rotation.x = -2.2; rig.tail = chain(rig, tl1, 4, .08, .06, .025, BLD, 'tail', null); rig.tail.forEach(function (g) { g.children[0].scale.x = 1.5; });
         var hd1 = grp(bd, 0, .58, 0); rig.head = hd1; hd1.rotation.x = .1; var H1 = E(hd1, SKN, 0, .2, .02, .25, .26, .24); rig.H = H1;
-        desHair(rig, hd1, H1, 1, HAIR); desFins(rig, hd1, H1, FIN);
+        desHair(rig, hd1, H1, 1, BLD); desFins(rig, hd1, H1, FIN);
         return { head: H1, body: B1, ey: .05, gap: .36, es: .25, st: 'soft', iris: '#5a3a24', mouth: 'shy', my: -.3 };
       }
       // DAYMONDES : grand singe des mers tout fin (façon tireur au long nez), voûté, une main qui se gratte la tête, l'autre qui tient le coude
@@ -335,7 +335,7 @@ var MON3D = (function () {
       var tl2 = grp(bd, 0, .44, -.1); tl2.rotation.x = -2.2; rig.tail = chain(rig, tl2, 6, .09, .07, .02, MFL, 'tail', null); rig.tail.forEach(function (g) { g.children[0].scale.x = 1.6; });
       var hd2 = grp(bd, 0, .9, .08); rig.head = hd2; hd2.rotation.x = -.15; C(hd2, MF, .08, .035, .035).position.y = .02; var H2 = E(hd2, SKN, 0, .22, .02, .19, .25, .2); rig.H = H2;
       // cheveux noirs frisés + bandana bleu
-      var HB = toon('#1c1418'); for (var q = 0; q < 26; q++) { var th = q / 26 * 6.283 * 2.3, ph2 = .25 + (q % 9) / 9 * 1.15; var px = Math.sin(ph2) * Math.cos(th), py = Math.cos(ph2), pz = Math.sin(ph2) * Math.sin(th); if (pz > .55 && py < .75) continue; E(hd2, HB, px * .2, .24 + py * .25, pz * .2 - .02, .07, .065, .07, .01); }
+      var FT = toon('#ffffff', { map: bodyTex('#6a4630', '#d8b48a', 'fur', null, false) }); desHair(rig, hd2, H2, 3, FT);
       var bn = new T.Mesh(G('bandana', function () { return new T.TorusGeometry(1, .14, 8, 32); }), BAND); bn.scale.set(.2, .2, .22); bn.rotation.x = Math.PI / 2 - .15; bn.position.set(0, .34, .0); hd2.add(bn); var knot = grp(hd2, 0, .33, -.2); E(knot, BAND, 0, 0, 0, .04, .04, .04); [-1, 1].forEach(function (s) { var tail2 = grp(knot, s * .02, 0, -.02); tail2.rotation.set(-.9, 0, s * .5); C(tail2, BAND, .12, .025, .012); P(rig, 'ear', tail2, s, 0, { long: 1 }); });
       // oreilles de singe
       [-1, 1].forEach(function (s) { var er = grp(hd2, s * .19, .22, -.01); E(er, SKN, 0, 0, 0, .025, .07, .07); E(er, toon('#e09080'), s * .008, 0, .005, .018, .045, .045, 0); P(rig, 'ear', er, s); });
