@@ -306,7 +306,8 @@ function learnset(id) {
   var s = SP[id], L = [[1, 'charge']];
   (LADDER[s[1][0]] || []).forEach(function (e) { L.push([e[0], e[1]]); });
   if (s[1][1]) (LADDER[s[1][1]] || []).forEach(function (e) { L.push([Math.max(1, e[0] + 4), e[1]]); });
-  if (s[1][0] !== 'normal') L.push([5, 'grimace'], [19, 'ecrase']);
+  if (s[1][0] !== 'normal') L.push([5, 'grimace'], [19, 'ecrase']); else L.push([7, 'griffe'], [12, 'morsure'], [20, 'machouille'], [27, 'danselames']);
+  if (!s[1][1]) L.push([38, 'hyperray'][0] && s[2].reduce(function (a, b) { return a + b; }) > 430 ? [48, 'hyperray'] : [30, 'coupboule']);
   if (s[1][0] === 'roche' || s[1][0] === 'acier') L.push([14, 'murpierre']);
   L.sort(function (a, b) { return a[0] - b[0]; });
   var seen = {};

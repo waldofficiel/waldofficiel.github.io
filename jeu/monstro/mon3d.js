@@ -350,22 +350,39 @@ var MON3D = (function () {
       decal(H2, [0, -.5, 1], .5, .3, stubbleTex());
       return { head: H2, body: B2, ey: .1, gap: .38, es: .17, st: 'sleepy', iris: '#5a3a24', mouth: 'shy', my: -.36 };
     }
-    if (d.draw === 'cha') { // chaton-bourgeon → jeune chat → vieux chat à une dent
-      var FUR = toon('#ffffff', { map: bodyTex(st === 2 ? '#c8c8cc' : '#f2f0ee', '#ffffff', 'fur', null, true) }), GREY = toon(st === 2 ? '#7a7a82' : '#a8a8b0'), LEAF = toon(st === 2 ? '#3a7a3a' : '#58b848'), PINK = toon('#ff9cb8');
-      var bd = grp(root, 0, 0, 0); rig.body = bd; var big = [.85, 1, 1.12][st];
-      var B = E(bd, FUR, 0, .34 * big, -.02, .24 * big, .22 * big, .32 * big); rig.B = B;
-      decal(B, [0, .8, -.3], .6, .5, patchTex(st === 2 ? '#7a7a82' : '#b8b8c0'));
-      [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (q, i) { var l = grp(bd, q[0] * .13 * big, .24 * big, q[1] * .18 * big); C(l, FUR, .16 * big, .06, .055); E(l, FUR, 0, -.19 * big, .03, .065, .045, .08, .01); P(rig, 'leg', l, q[0], i); });
-      var tl = grp(bd, 0, .4 * big, -.3 * big); rig.tail = chain(rig, tl, 5, .08 * big, .045, .03, GREY, 'tail', [-2.2, 0, 0]);
-      var hd = grp(bd, 0, .52 * big, .26 * big); rig.head = hd; var H = E(hd, FUR, 0, .14, .04, .27, .24, .24); rig.H = H; if (st === 2) hd.rotation.x = .12;
-      [-1, 1].forEach(function (s) { var e = grp(hd, s * .15, .32, 0); e.rotation.z = -s * .3; cone(e, GREY, .09, .16, 0, 0, 0); cone(e, PINK, .05, .1, 0, .01, .03, 0, 0, 0).scale.z = .5; P(rig, 'ear', e, s); });
-      decal(H, [-.35, .35, 1], .22, .22, patchTex(st === 2 ? '#7a7a82' : '#c0c0c8'));
-      var lf = grp(hd, 0, .36, -.02); for (var k = 0; k < (st + 1); k++) { var lm = flat(lf, LEAF, 'catleaf', [[0, 0], [.1, .08, .04, .2], [-.06, .1, 0, 0]], .015); lm.rotation.set(0, k * 2.1, (k - 1) * .4); lm.scale.setScalar(1 + st * .25); } P(rig, 'ear', lf, 1);
-      E(hd, PINK, 0, .1, .28, .035, .025, .02, 0);
-      [-1, 1].forEach(function (s) { for (var w = 0; w < 2; w++) { var wm = new T.Mesh(G('whisk', function () { var g = new T.CylinderGeometry(.006, .004, 1, 4); g.translate(0, .5, 0); return g; }), M.dark); wm.scale.y = .18; wm.position.set(s * .08, .06 - w * .025, .27); wm.rotation.z = -s * (1.45 + w * .2); hd.add(wm); } });
+    if (d.draw === 'cha') { // chaton-bourgeon → jeune chat → VIEUX chat à une dent (sourcils broussailleux, moustache, joues touffues)
+      var FUR = toon('#ffffff', { map: bodyTex(st === 2 ? '#d8d6d4' : '#f4f2f0', '#ffffff', 'fur', null, true) }), FURG = toon('#ffffff', { map: bodyTex(st === 2 ? '#7a7a82' : '#a8a8b0', '#c8c8d0', 'fur', null, false) }), WH = toon('#fbfaf8'), LEAF = toon(st === 2 ? '#4a7a34' : '#58b848'), LEAF2 = toon(st === 2 ? '#6a8a3a' : '#7ad060'), PINK = toon('#ff9cb8'), NOSE = toon('#e8789a');
+      var bd = grp(root, 0, 0, 0); rig.body = bd; var big = [.85, 1, 1.14][st];
+      var B = E(bd, FUR, 0, .34 * big, -.02, .25 * big, .23 * big, .33 * big); rig.B = B; if (st === 2) { bd.rotation.x = -.06; E(bd, WH, 0, .26 * big, .08, .2 * big, .17 * big, .22 * big, 0); }
+      decal(B, [0, .8, -.3], .6, .5, patchTex(st === 2 ? '#6a6a72' : '#b8b8c0')); decal(B, [-.9, .3, -.2], .45, .4, patchTex(st === 2 ? '#6a6a72' : '#b8b8c0'));
+      // pattes avec doigts (coussinets)
+      [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (q, i) { var l = grp(bd, q[0] * .13 * big, .24 * big, q[1] * .18 * big); C(l, i < 2 ? FUR : FURG, .16 * big, .062, .056); var pw = E(l, WH, 0, -.19 * big, .035, .07, .045, .085, .01); for (var t = -1; t <= 1; t++) E(l, WH, t * .035, -.205 * big, .1, .024, .022, .026, .006); P(rig, 'leg', l, q[0], i); });
+      // queue grise touffue, feuille au bout
+      var tl = grp(bd, 0, .4 * big, -.3 * big); rig.tail = chain(rig, tl, 6, .075 * big, .05, .035, FURG, 'tail', [-2.2, 0, 0]); var tlf = flat(rig.tail[5], LEAF, 'catleaf', [[0, 0], [.1, .08, .04, .2], [-.06, .1, 0, 0]], .015); tlf.position.y = -.07; tlf.rotation.x = Math.PI;
+      // tête large de vieux matou
+      var hd = grp(bd, 0, .52 * big, .26 * big); rig.head = hd; var H = E(hd, FUR, 0, .14, .04, st === 2 ? .3 : .27, st === 2 ? .23 : .24, .24); rig.H = H; if (st === 2) hd.rotation.x = .14;
+      // collerette de joues touffues (de plus en plus grosse avec l'âge)
+      var nT = [5, 7, 10][st]; [-1, 1].forEach(function (s) { for (var k = 0; k < nT; k++) { var ang = -.9 + k / (nT - 1) * 1.5; var tg = grp(hd, s * (.22 + (st === 2 ? .04 : 0)), .1 + Math.sin(ang) * .1, .06 + Math.cos(ang) * .03); tg.rotation.set(0, 0, -s * (1.3 + ang * .5)); cone(tg, k % 3 ? FUR : WH, .03 + st * .004, .07 + st * .025, 0, 0, 0, 0, 0, .004); } });
+      // oreilles (la gauche entaillée chez le vieux)
+      [-1, 1].forEach(function (s) { var e = grp(hd, s * .16, .31, 0); e.rotation.z = -s * (st === 2 ? .5 : .3); var ec = cone(e, FURG, .09, .17, 0, 0, 0); cone(e, PINK, .05, .11, 0, .01, .03, 0, 0, 0).scale.z = .5; if (st === 2 && s < 0) ec.scale.y = .78; P(rig, 'ear', e, s); });
+      decal(H, [-.35, .35, 1], .22, .22, patchTex(st === 2 ? '#6a6a72' : '#c0c0c8'));
+      // bourgeons / feuilles sur la tête (fanées chez le vieux)
+      var lf = grp(hd, 0, .36, -.02); for (var k = 0; k < (st + 1); k++) { var lm = flat(lf, k % 2 ? LEAF2 : LEAF, 'catleaf', [[0, 0], [.1, .08, .04, .2], [-.06, .1, 0, 0]], .015); lm.rotation.set(st === 2 ? .5 : 0, k * 2.1, (k - 1) * .4 + (st === 2 ? .3 : 0)); lm.scale.setScalar(1 + st * .25); } P(rig, 'ear', lf, 1);
+      if (st === 2) { var fl = grp(lf, .05, .05, .04); for (var pt = 0; pt < 5; pt++) E(fl, toon('#ffe070'), Math.cos(pt * 1.26) * .025, 0, Math.sin(pt * 1.26) * .025, .02, .008, .02, 0); E(fl, toon('#f08030'), 0, .005, 0, .012, .008, .012, 0); }
+      // museau blanc + truffe
+      var mz = E(hd, WH, 0, .07, .23, .11, .07, .06, .008); E(hd, NOSE, 0, .11, .285, .032, .022, .018, .005);
+      // moustaches longues (tombantes chez le vieux)
+      [-1, 1].forEach(function (s) { for (var w = 0; w < 3; w++) { var wm = new T.Mesh(G('whisk', function () { var g = new T.CylinderGeometry(.005, .003, 1, 4); g.translate(0, .5, 0); return g; }), M.dark); wm.scale.y = st === 2 ? .3 : .2; wm.position.set(s * .07, .07 - w * .015, .27); wm.rotation.set(0, 0, -s * (1.5 + (st === 2 ? .35 + w * .12 : (w - 1) * .15))); hd.add(wm); } });
+      if (st === 2) { // grosse moustache blanche de grand-père + sourcils broussailleux + LA dent
+        [-1, 1].forEach(function (s) { for (var q = 0; q < 4; q++) { var mg = grp(hd, s * (.025 + q * .018), .055, .28); mg.rotation.set(.3, 0, -s * (2.2 + q * .2)); cone(mg, WH, .024, .09 + q * .02, 0, 0, 0, 0, 0, .005); }
+          for (var q2 = 0; q2 < 4; q2++) { var bg = grp(hd, s * (.05 + q2 * .03), .245, .2); bg.rotation.set(-.4, 0, -s * (1.0 + q2 * .35)); cone(bg, WH, .022, .07 + q2 * .015, 0, 0, 0, 0, 0, .005); } });
+        var tooth = new T.Mesh(G('ctooth', function () { var g = new T.ConeGeometry(.016, .05, 8); g.translate(0, .025, 0); return g; }), toon('#f4ecc8')); tooth.position.set(-.035, -.03, .29); tooth.rotation.x = -.2; hd.add(tooth); outline(tooth, .004);
+        decal(H, [0, .1, 1], .55, .3, wrinkleTex());
+      }
       if (st === 1) decal(H, [.34, .5, 1], .12, .16, scarTex());
-      return { head: H, body: B, ey: .18, gap: .36, es: st === 0 ? .27 : .22, st: st === 0 ? 'big' : st === 1 ? 'fierce' : 'old', iris: '#d8a020', mouth: st === 0 ? 'cat' : st === 1 ? 'fang' : 'tooth1', my: -.52, oneEye: st === 2 ? -1 : 0, ms: st === 2 ? 1.2 : 1 };
+      return { head: H, body: B, ey: .18, gap: .38, es: st === 0 ? .28 : st === 1 ? .22 : .2, st: st === 0 ? 'big' : st === 1 ? 'fierce' : 'old', iris: '#d8a020', mouth: st === 0 ? 'cat' : st === 1 ? 'fang' : 'grumpy', my: -.6, oneEye: st === 2 ? -1 : 0, ms: st === 2 ? .8 : 1, blush: st < 2 };
     }
+  function wrinkleTex() { if (TX.wr) return TX.wr; var c = cv(128, 64), x = c.getContext('2d'); x.strokeStyle = 'rgba(90,80,90,.45)'; x.lineWidth = 2.5; x.lineCap = 'round'; [[30, 20], [98, 20]].forEach(function (p) { x.beginPath(); x.arc(p[0], p[1] + 14, 14, 3.6, 5.8); x.stroke(); }); x.beginPath(); x.moveTo(52, 6); x.lineTo(56, 16); x.moveTo(64, 4); x.lineTo(64, 15); x.moveTo(76, 6); x.lineTo(72, 16); x.stroke(); return TX.wr = new T.CanvasTexture(c); }
     if (d.draw === 'pupu') { var PKm = toon('#ffc6dc'), PK2 = toon('#ff9cc4'), BOW = toon('#ff3f8e');
       var bd = grp(root, 0, 0, 0); rig.body = bd; var B = E(bd, PKm, 0, .3, 0, .3, .28, .28); rig.B = B; rig.H = B;
       for (var i = 0; i < 14; i++) { var a = i / 14 * 6.283; E(bd, PKm, Math.cos(a) * .27, .3 + Math.sin(i * 1.9) * .1, Math.sin(a) * .25, .09, .09, .09, 0); }
