@@ -80,6 +80,14 @@ var SND = (function () {
   return {
     music: music, cur: function () { return cur; }, ctx: ctx,
     setVol: function (v) { vol = v; if (master) master.gain.value = v; },
+    // RUGISSEMENT de légendaire : grondement grave + souffle + le cri de l'espèce par-dessus
+    roar: function (id) { sfx(function (t) {
+      var o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(1400, t + .35); f.frequency.exponentialRampToValueAtTime(200, t + 2.2);
+      o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(140, t + .3); o.frequency.exponentialRampToValueAtTime(45, t + 2.2); o2.frequency.setValueAtTime(72, t); o2.frequency.exponentialRampToValueAtTime(47, t + 2.2);
+      var lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 23; lg.gain.value = 18; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + 2.4);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.32, t + .12); g.gain.setValueAtTime(.32, t + 1.2); g.gain.exponentialRampToValueAtTime(.001, t + 2.3);
+      o.connect(f); o2.connect(f); f.connect(g); g.connect(master); o.start(t); o2.start(t); o.stop(t + 2.4); o2.stop(t + 2.4);
+      noise(t, 1.6, .18); noise(t + .1, 2.1, .1); cry(id, t + .25); }); },
     blip: function () { sfx(function (t) { note(1320, t, .05, 'square', .04); }); },
     tick: function () { sfx(function (t) { note(990, t, .03, 'square', .03); }); },
     back: function () { sfx(function (t) { note(660, t, .05, 'square', .04); note(440, t + .05, .05, 'square', .04); }); },

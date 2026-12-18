@@ -29,8 +29,8 @@ var TALK = {
   prof: async function (n) {
     if (!F('starter')) {
       await UI.say('Ah ! ' + S.name + ' ! Bienvenue dans mon labo.', { who: 'PROF PISTACHE' });
-      await UI.say('Tu sais que notre région, Mistro, n\'existe sur aucune carte du monde ? Le reste de la planète nous a… oubliés.', { who: 'PROF PISTACHE' });
-      await UI.say('Là-bas, ils pensent que les monstres n\'existent que dans les jeux vidéo. Ha ! Les pauvres.', { who: 'PROF PISTACHE' });
+      await UI.say('Tu vois tous les monstres de Mistro ? Moi, j\'en suis sûr : ils font partie de LA grande famille des monstres de poche. Celle que le monde entier connaît.', { who: 'PROF PISTACHE' });
+      await UI.say('Sauf que nous… on est les oubliés de la famille. Et attention : ici, on n\'a PAS le droit de dire LEUR nom. Jamais. Même pas en chuchotant.', { who: 'PROF PISTACHE' });
       await UI.say('Sur la table, il y a trois monstres très spéciaux. Je les ai… euh… trouvés. Oui, TROUVÉS. Choisis-en un !', { who: 'PROF PISTACHE' });
       setF('profTalk'); return;
     }
@@ -55,11 +55,11 @@ var TALK = {
   pc: async function () { await pcMenu(); },
   centreNpc: async function () {
     var l = [
-      'Tu savais ? Au Japon, ils ont fait des jeux avec des monstres de poche. Et si c\'étaient NOS monstres qu\'ils avaient vus ?!',
+      'Les petits monstres de la télé, ceux que tout le monde connaît… c\'est NOTRE famille. Les P… — CHUT ! J\'ai failli dire leur nom. Oublie ce que t\'as entendu.',
       'Mon cousin dit que la Terre est plate. Moi je dis qu\'elle est ronde… mais que Mistro, elle, n\'est sur aucune carte. Ça, c\'est louche.',
       'Le gars à la casquette rouge de la télé, là… je suis sûr qu\'il est venu ici en vacances. On l\'a jamais revu.',
       'Pourquoi le monde entier connaît les petits monstres de la console à piles des années 90, et PERSONNE ne connaît les nôtres ? Explique-moi.',
-      'J\'ai écrit 400 lettres aux créateurs des jeux de monstres de poche. Aucune réponse. Ils ont PEUR de nous.'
+      'Un jour, un touriste a dit LEUR nom à voix haute, ici même. Le lendemain, son village avait disparu de toutes les cartes. Brrr.'
     ];
     await UI.say(l[(S.steps / 7 | 0) % l.length], { who: 'RANDONNEUR PACO' });
   },
@@ -170,7 +170,7 @@ async function onEnter() {
 TALK.ballTable = async function (id) {
   if (F('starter')) { await UI.say('Il ne reste plus rien ici.'); return; }
   if (!F('profTalk')) { await UI.say('Trois Monstro-Balls. Le Prof va t\'expliquer.'); return; }
-  var desc = { 1: 'PIXOU, le suricate de feu ! Ses taches forment des lunettes.', 4: 'GOUTTIFRISE, la goutte frisée ! Type Eau.', 7: 'CHATOUILLE, le chaton-bourgeon à une seule dent ! Type Plante.' }[id];
+  var desc = { 1: 'PIXOU, le suricate de feu ! Ses taches forment des lunettes.', 4: 'GOUTTIFRISE, le petit bébé des vagues ! Type Eau.', 7: 'CHATOUILLE, le mignon chaton-bourgeon ! Type Plante.' }[id];
   if (!await UI.yesno(desc + '\nTu choisis ' + SP[id][0].toUpperCase() + ' ?')) return;
   S.starter = id; setF('starter');
   var m = await giveMon(id, 5); m.sex = R() < .875 ? 'm' : 'f';
@@ -214,7 +214,7 @@ function credits() {
     var L = UI.push({ draw: function (c, dt) {
       t += dt; c.fillStyle = '#0a0414'; c.fillRect(-107, 0, 854, 480);
       for (var i = 0; i < 50; i++) { c.fillStyle = 'rgba(255,180,240,' + (.3 + .3 * Math.sin(t + i)) + ')'; c.fillRect((i * 137) % 640, (i * 71 + t * 20) % 480, 2, 2); }
-      [3, 6, 9, 65, 58, 59].forEach(function (id, k) { var y = ((k * 160 - t * 40) % 960 + 960) % 960 - 200; UI.img(ART.mon(id), k % 2 ? 470 : 30, y, 140, 140, true); });
+      [3, 6, 9, 65, 58, 59].forEach(function (id, k) { var y = ((k * 160 - t * 40) % 960 + 960) % 960 - 200; UI.img(GFX.monPic(id), k % 2 ? 470 : 30, y, 140, 140, true); });
       lines.forEach(function (l, k) { var y = 500 + k * 44 - t * 42; if (y > -30 && y < 500) UI.txt(l, 320, y, k === 0 ? '#ff6fb0' : '#fff', k === 0 ? 22 : 14, 'center'); });
       if (t > 22) { UI.remove(L); res(); }
     }, key: function (b) { if (b === 'start') t = 99; } });
@@ -226,8 +226,8 @@ async function intro() {
   SND.music('legend');
   await UI.say('Il y a mille ans, deux titans veillaient sur une terre de déserts, de jungles et de volcans.');
   await UI.say('MONSTRO, le titan du chaos. Et MISTRO, la gardienne de l\'harmonie.');
-  await UI.say('Cette terre s\'appelle MISTRO. Aucune carte ne la montre. Le reste du monde l\'a oubliée…');
-  await UI.say('Là-bas, ils croient que les monstres n\'existent que dans les jeux vidéo.');
+  await UI.say('Cette terre s\'appelle MISTRO. Aucune carte ne la montre.');
+  await UI.say('Ses monstres ressemblent à d\'autres, des monstres de poche que le monde entier connaît… mais eux, personne ne les a jamais vus.');
   await UI.say('Mais ici, ils sont bien réels.');
   UI.remove(L);
   S.name = await nameEntry();

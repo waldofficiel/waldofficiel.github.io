@@ -12,7 +12,7 @@ async function partyScreen(o) {
         var x = 16 + (k % 2) * 310, y = 50 + (k >> 1) * 128, sel = k === i;
         UI.box(x, y, 300, 118, sel ? 'light' : 'dark');
         if (k === swap) { c.strokeStyle = '#40f0ff'; c.lineWidth = 4; UI.rr(x + 3, y + 3, 294, 112, 10); c.stroke(); }
-        UI.img(ART.mon(m.id, false, m.shiny), x + 8, y + 10, 96, 96, true);
+        UI.img(GFX.monPic(m.id, false, m.shiny), x + 8, y + 10, 96, 96, true);
         var tc = sel ? '#2a1a3a' : '#fff';
         UI.txt(monName(m).toUpperCase().substr(0, 11), x + 110, y + 18, tc, 13);
         UI.txt('Nv' + m.lvl + (m.sex ? (m.sex === 'm' ? ' ♂' : ' ♀') : ''), x + 110, y + 40, tc, 12);
@@ -45,7 +45,7 @@ async function summary(i) {
     var m = S.party[i], sp = SP[m.id], N = NATURES[m.nat];
     bg(c, '#3a1050', '#14061e');
     UI.box(14, 14, 250, 300, 'light');
-    UI.img(ART.mon(m.id, false, m.shiny), 34, 60, 210, 210, true);
+    UI.img(GFX.monPic(m.id, false, m.shiny), 34, 60, 210, 210, true);
     UI.txt('N°' + ('00' + m.id).slice(-3), 30, 30, '#7a3aa0', 12);
     UI.txt(monName(m).toUpperCase(), 30, 276, '#2a1a3a', 14); UI.txt('Nv' + m.lvl, 248, 276, '#2a1a3a', 13, 'right');
     if (m.shiny) UI.txt('✨', 236, 28, '#f0c000', 16);
@@ -194,13 +194,42 @@ function boxPick(title) {
   var i = 0;
   return layerP(function (c) {
     bg(c, '#0a2a2a', '#041010'); UI.txt(title, 24, 16, '#ffd0f0', 14);
-    S.box.forEach(function (m, k) { var x = 16 + (k % 6) * 102, y = 44 + Math.floor(k / 6) * 96 - Math.max(0, Math.floor(i / 6) - 3) * 96; if (y < 40 || y > 400) return; UI.box(x, y, 96, 90, k === i ? 'light' : 'dark'); UI.img(ART.mon(m.id), x + 14, y + 4, 68, 68, true); UI.txt('Nv' + m.lvl, x + 48, y + 72, k === i ? '#2a1a3a' : '#fff', 10, 'center'); });
+    S.box.forEach(function (m, k) { var x = 16 + (k % 6) * 102, y = 44 + Math.floor(k / 6) * 96 - Math.max(0, Math.floor(i / 6) - 3) * 96; if (y < 40 || y > 400) return; UI.box(x, y, 96, 90, k === i ? 'light' : 'dark'); UI.img(GFX.monPic(m.id), x + 14, y + 4, 68, 68, true); UI.txt('Nv' + m.lvl, x + 48, y + 72, k === i ? '#2a1a3a' : '#fff', 10, 'center'); });
     var m = S.box[i]; if (m) { UI.box(14, 424, 612, 46, 'dark'); UI.txt(SP[m.id][0] + '  Nv' + m.lvl + '  ' + NATURES[m.nat][0], 30, 440, '#fff', 12); }
   }, function (b) {
     var n = S.box.length;
     if (b === 'left') i = (i + n - 1) % n; else if (b === 'right') i = (i + 1) % n; else if (b === 'up') i = Math.max(0, i - 6); else if (b === 'down') i = Math.min(n - 1, i + 6);
     else if (b === 'a') return i; else if (b === 'b') return -1; SND.tick();
   });
+}
+// ------------------------------------------------ fiche Monstrodex après une capture (comme les jeux d'origine)
+async function dexNew(id) {
+  var t = 0, s = SP[id], pic = GFX.monPic(id), lines = UI.wrap(s[6], 21).slice(0, 8);
+  var hh = (0.3 + ((id * 37) % 23) / 10).toFixed(1), ww = (2 + ((id * 53) % 97) * .9).toFixed(1);
+  SND.cry(id);
+  await layerP(function (c, dt) {
+    t += dt || .016;
+    bg(c, '#0c2a4a', '#06101e');
+    var k = Math.min(1, t * 2.2), e = 1 - Math.pow(1 - k, 3);
+    // bandeau du haut
+    UI.box(14, 12, 612, 46, 'dark'); UI.txt('MONSTRODEX', 32, 27, '#7fd0ff', 14); UI.txt('NOUVELLE FICHE !', 606, 27, '#ffd040', 12, 'right');
+    // photo qui tourne doucement sur un socle lumineux
+    c.save(); c.globalAlpha = e;
+    var gx = 170, gy = 250, gr = c.createRadialGradient(gx, gy + 40, 10, gx, gy + 40, 150); gr.addColorStop(0, 'rgba(120,210,255,.55)'); gr.addColorStop(1, 'rgba(120,210,255,0)'); c.fillStyle = gr; c.fillRect(gx - 170, gy - 150, 340, 340);
+    for (var i = 0; i < 12; i++) { var a = t * .6 + i * .52; c.fillStyle = 'rgba(160,230,255,' + (.25 + .2 * Math.sin(t * 3 + i)) + ')'; c.fillRect(gx + Math.cos(a) * 130, gy + Math.sin(a) * 60 + 40, 3, 3); }
+    var sc = .7 + .3 * e; UI.img(pic, gx - 145 * sc, gy - 175 * sc + Math.sin(t * 2) * 4, 290 * sc, 290 * sc, true);
+    c.restore();
+    // fiche
+    UI.box(330, 70, 296, 392, 'light');
+    UI.txt('N° ' + ('00' + id).slice(-3), 350, 90, '#2a6ac0', 13);
+    UI.txt(s[0].toUpperCase(), 350, 116, '#1a1a2e', 18);
+    s[1].forEach(function (ty, j) { UI.typeTag(ty, 350 + j * 116, 150, 108); });
+    UI.txt('Taille : ' + hh + ' m', 350, 182, '#3a3a50', 11); UI.txt('Poids : ' + ww + ' kg', 350, 202, '#3a3a50', 11);
+    c.fillStyle = 'rgba(40,90,170,.25)'; c.fillRect(346, 222, 264, 2);
+    var shown = Math.floor(Math.max(0, t - .5) * 50);
+    var left = shown; lines.forEach(function (l, j) { var part = left > 0 ? l.slice(0, left) : ''; left -= l.length; UI.txt(part, 350, 236 + j * 24, '#26263a', 11); });
+    if (t > 1.2) UI.txt('A : continuer', 606, 440, '#2a6ac0', 10, 'right');
+  }, function (b) { if (t > 1 && (b === 'a' || b === 'b')) return 1; });
 }
 // ------------------------------------------------ Monstrodex
 async function dex() {
@@ -211,12 +240,12 @@ async function dex() {
       var seen = Object.keys(S.seen).length, got = Object.keys(S.caught).length;
       UI.box(14, 12, 612, 44, 'dark'); UI.txt('MONSTRODEX', 32, 26, '#ff6fb0', 14); UI.txt('Vus ' + seen + '   Pris ' + got + ' / ' + NDEX, 606, 26, '#fff', 12, 'right');
       UI.box(14, 64, 300, 404, 'light');
-      for (var k = -4; k <= 4; k++) { var id = i + k; if (id < 1 || id > NDEX) continue; var y = 250 + k * 44; var vis = S.seen[id]; UI.txt(('00' + id).slice(-3) + ' ' + (vis ? SP[id][0] : '?????'), 50, y, k === 0 ? '#e0307a' : '#2a1a3a', 12); if (S.caught[id]) { c.fillStyle = '#e03050'; c.beginPath(); c.arc(292, y + 6, 6, 0, 7); c.fill(); } }
+      for (var k = -4; k <= 4; k++) { var id = i + k; if (id < 1 || id > NDEX) continue; var y = 250 + k * 44; var vis = S.seen[id]; UI.txt(('00' + id).slice(-3) + ' ' + (vis ? SP[id][0] : '?????'), 50, y, k === 0 ? '#e0307a' : '#2a1a3a', 12); if (S.caught[id]) miniBall(c, 292, y + 6, 6, 1); }
       UI.arrow(28, 250, '#e0307a');
       UI.box(322, 64, 304, 404, 'dark');
       var s = SP[i];
       if (S.seen[i]) {
-        c.save(); if (!S.caught[i]) c.filter = 'brightness(0)'; UI.img(ART.mon(i), 374, 76, 200, 200, true); c.restore();
+        c.save(); if (!S.caught[i]) c.filter = 'brightness(0)'; UI.img(GFX.monPic(i), 374, 76, 200, 200, true); c.restore();
         UI.txt(s[0], 474, 282, '#fff', 14, 'center');
         s[1].forEach(function (t, k) { UI.typeTag(t, 360 + k * 116, 306, 108); });
         if (S.caught[i]) UI.wrap(s[6], 22).slice(0, 5).forEach(function (l, k) { UI.txt(l, 340, 340 + k * 24, '#e8d8f8', 10); });
@@ -306,12 +335,8 @@ function drawTitle(dt) {
 var SILH = {};
 function silh(id, col) {
   var k = id + col; if (SILH[k]) return SILH[k];
-  var src = ART.mon(id), n = src.width, cv = document.createElement('canvas'); cv.width = cv.height = n; var x = cv.getContext('2d');
-  x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#05010a'; x.fillRect(0, 0, n, n); x.globalCompositeOperation = 'source-over';
-  var m = ART.parts(id, false).sharp, mx = document.createElement('canvas'); mx.width = mx.height = n; var mc = mx.getContext('2d'); mc.drawImage(m, 0, 0, n, n);
-  var d = mc.getImageData(0, 0, n, n), p = d.data, cr = parseInt(col.slice(1, 3), 16), cg = parseInt(col.slice(3, 5), 16), cb = parseInt(col.slice(5, 7), 16);
-  for (var i = 0; i < n * n; i++) { var e = p[i * 4] > 200 && p[i * 4 + 1] > 200 && p[i * 4 + 2] > 200; p[i * 4] = cr; p[i * 4 + 1] = cg; p[i * 4 + 2] = cb; p[i * 4 + 3] = e ? 255 : 0; }
-  mc.putImageData(d, 0, 0); x.save(); x.shadowColor = col; x.shadowBlur = 10; x.drawImage(mx, 0, 0); x.drawImage(mx, 0, 0); x.restore();
+  var src = GFX.monSil ? GFX.monSil(id, col) : GFX.monPic(id), n = src.width, cv = document.createElement('canvas'); cv.width = cv.height = n; var x = cv.getContext('2d');
+  x.save(); x.shadowColor = col; x.shadowBlur = 14; x.drawImage(src, 0, 0); x.restore(); x.drawImage(src, 0, 0);
   return (SILH[k] = cv);
 }
 // ---- OUVERTURE DU JEU (comme les grands jeux de monstres) : on la passe avec A / START
@@ -348,9 +373,9 @@ function openingLayer() {
       for (var ln = 0; ln < 26; ln++) { c.strokeStyle = 'rgba(255,' + (120 + ln * 4) + ',200,.35)'; c.lineWidth = 2; var yy = (ln * 37) % 480; c.beginPath(); c.moveTo(-107 + ((k2 * 1800 + ln * 97) % 960), yy); c.lineTo(-107 + ((k2 * 1800 + ln * 97) % 960) - 120, yy); c.stroke(); }
       var e = function (t0) { var u = Math.max(0, Math.min(1, (k2 - t0) / .35)); return 1 - Math.pow(1 - u, 3); };
       var b1 = Math.abs(Math.sin(k2 * 9)) * 8;
-      UI.img(ART.mon(1), -260 + e(0) * 330, 170 - b1, 210, 210, true);
-      UI.img(ART.mon(4), 760 - e(.3) * 330, 165 - b1, 210, 210, true);
-      UI.img(ART.mon(7), 215, 520 - e(.6) * 300, 210, 210, true); }
+      UI.img(GFX.monPic(1), -260 + e(0) * 330, 170 - b1, 210, 210, true);
+      UI.img(GFX.monPic(4), 760 - e(.3) * 330, 165 - b1, 210, 210, true);
+      UI.img(GFX.monPic(7), 215, 520 - e(.6) * 300, 210, 210, true); }
     // le logo qui claque
     if (T > 15) { once('slam', function () { SND.slam(); }); var k3 = T - 15, sc = 1 + Math.max(0, 1 - k3 * 4) * 2.2;
       if (k3 < .25) { c.fillStyle = 'rgba(255,255,255,' + (1 - k3 * 4) + ')'; c.fillRect(-107, 0, 854, 480); }
@@ -374,7 +399,7 @@ function titleLayer() {
     // monstres du titre
     var b = Math.sin(TT * 2) * 6;
     c.save(); c.globalAlpha = .9; c.drawImage(silh(58, '#ff2050'), 0, 110 + b, 230, 230); c.drawImage(silh(59, '#ff8ae0'), 410, 110 - b, 230, 230); c.restore();
-    UI.img(ART.mon(1), 160, 250 - b * .5, 130, 130, true); UI.img(ART.mon(7), 260, 262 + b * .5, 120, 120, true); UI.img(ART.mon(4), 350, 250 - b * .5, 130, 130, true);
+    UI.img(GFX.monPic(1), 160, 250 - b * .5, 130, 130, true); UI.img(GFX.monPic(7), 260, 262 + b * .5, 120, 120, true); UI.img(GFX.monPic(4), 350, 250 - b * .5, 130, 130, true);
     // logo
     c.save(); c.textAlign = 'center'; c.font = '74px "LG", "PS", sans-serif';
     var lg = c.createLinearGradient(0, 30, 0, 110); lg.addColorStop(0, '#fff6ff'); lg.addColorStop(.5, '#ff9ad8'); lg.addColorStop(1, '#b040ff');

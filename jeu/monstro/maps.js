@@ -18,7 +18,7 @@ M('maison', { name: 'Maison', inside: 1, floor: '_', wall: 'house', music: 'town
   npcs: [{ id: 'maman', x: 4, y: 3, dir: 0, look: 'mom', talk: 'maman' }]
 });
 
-M('bourg', { name: 'Bourg-Mistro', music: 'town', rows: [
+M('bourg', { name: 'Bourg-Mistro', music: 'town', biome: 'tropical', rows: [
   '##########==############',
   '#.........==...........#',
   '#..f......==......f....#',
@@ -81,7 +81,7 @@ M('labo', { name: 'Labo du Prof Pistache', inside: 1, floor: 't', wall: 'lab', m
   balls: [[5, 3, 1], [6, 3, 4], [7, 3, 7]]
 });
 
-M('route1', { name: 'Route 1', music: 'route', enc: { grass: [[10, 2, 4, 30], [13, 2, 4, 30], [15, 3, 4, 20], [9, 3, 5, 15], [61, 3, 5, 5], [65, 4, 5, 2], [23, 3, 5, 12]] }, rows: [
+M('route1', { name: 'Route 1 · Forêt des Pins', music: 'route', biome: 'pine', enc: { grass: [[10, 2, 4, 30], [13, 2, 4, 30], [15, 3, 4, 20], [9, 3, 5, 15], [61, 3, 5, 5], [65, 4, 5, 2], [35, 3, 5, 12]] }, rows: [
   '########==##########',
   '#,,,,...==.....,,,,#',
   '#,,,,...==.....,,,,#',
@@ -122,7 +122,7 @@ M('route1', { name: 'Route 1', music: 'route', enc: { grass: [[10, 2, 4, 30], [1
     { id: 'd2', x: 8, y: 22, dir: 3, look: 'girl', trainer: { name: 'Fillette Zoé', team: [[15, 4], [61, 5]], money: 90, sight: 3 }, text: 'Mon Lapinou fait des saltos !', win: 'Il a raté son salto…' }]
 });
 
-M('ville1', { name: 'Ville Frisette', music: 'town', rows: [
+M('ville1', { name: 'Ville Frisette', music: 'town', biome: 'tropical', rows: [
   '############==##############',
   '#...........==.............#',
   '#..HHHHH....==....HHHHHHH..#',
@@ -163,6 +163,19 @@ M('maisonV1b', { name: 'Maison', inside: 1, floor: '_', wall: 'house', music: 't
   npcs: [{ id: 'v1c', x: 3, y: 3, dir: 3, look: 'kid', text: 'Les CT apprennent des attaques à tes monstres.\nLes CS servent aussi en dehors des combats !' }] });
 
 // Centre Monstro (soins + boutique + PC) : même intérieur pour toutes les villes
+M('boutique', { name: 'Boutique', inside: 1, floor: 't', wall: 'shop', music: 'center', rows: [
+  'wwwwwwwwwww',
+  'wQQQ___QQQw',
+  'w__TTTTT__w',
+  'w_________w',
+  'w_QQ___QQ_w',
+  'w_________w',
+  'wP_______Pw',
+  'wwwwwOwwwww'],
+  npcs: [
+    { id: 'vendeur2', x: 5, y: 1, dir: 0, look: 'clerk', talk: 'boutique', fixed: 1 },
+    { id: 'client', x: 8, y: 5, dir: 3, look: 'girl', walk: 1, text: 'Ici on trouve tout : potions, Monstro-Balls, herbes… et même des pierres qui font évoluer !' }]
+});
 M('centre', { name: 'Centre Monstro', inside: 1, floor: 't', wall: 'center', music: 'center', rows: [
   'wwwwwwwwwwwww',
   'wPB_______BPw',
@@ -202,7 +215,7 @@ M('arene1', { name: 'Arène de Frisette', inside: 1, floor: 'g', floorV: 0, wall
     { id: 'a1b', x: 7, y: 10, dir: 2, look: 'hiker', trainer: { name: 'Montagnard Momo', team: [[20, 10], [35, 10]], money: 200, sight: 3 }, text: 'Rocco est le plus dur de tous !', win: 'Bon… vas-y, il t\'attend.' }]
 });
 
-M('route2', { name: 'Route 2 · Bois Murmure', music: 'jungle', battleBg: 'forest', enc: { grass: [[78, 8, 11, 10], [84, 10, 12, 4], [10, 7, 10, 20], [15, 6, 9, 15], [16, 8, 10, 10], [18, 8, 11, 15], [40, 8, 11, 15], [35, 8, 11, 15], [25, 8, 11, 10], [65, 9, 11, 3]], forest: [[17, 10, 13, 15], [29, 10, 13, 15], [46, 11, 13, 10], [40, 10, 13, 20], [16, 10, 12, 20], [31, 10, 12, 10], [47, 12, 14, 10]] }, rows: [
+M('route2', { name: 'Route 2 · Bois Murmure', music: 'jungle', biome: 'jungle', battleBg: 'forest', enc: { grass: [[78, 8, 11, 10], [84, 10, 12, 4], [10, 7, 10, 20], [15, 6, 9, 15], [16, 8, 10, 10], [18, 8, 11, 15], [40, 8, 11, 15], [35, 8, 11, 15], [25, 8, 11, 10], [65, 9, 11, 3]], forest: [[17, 10, 13, 15], [29, 10, 13, 15], [46, 11, 13, 10], [40, 10, 13, 20], [16, 10, 12, 20], [31, 10, 12, 10], [47, 12, 14, 10]] }, rows: [
   '########################################',
   '#....,,,,,......########################',
   '#....,,,,,......#,,,,##,,,,,##,,,,.....#',
@@ -234,7 +247,7 @@ M('route2', { name: 'Route 2 · Bois Murmure', music: 'jungle', battleBg: 'fores
     { id: 'rival2', x: 38, y: 12, dir: 2, look: 'rival', talk: 'rival2', hideIf: 'rival2' }]
 });
 
-M('ville2', { name: 'Ville Lagune', music: 'town2', rows: [
+M('ville2', { name: 'Ville Lagune', music: 'town2', biome: 'tropical', rows: [
   '###########==###############',
   '#..........==..............#',
   '#..HHHHHH..==..HHHHHHH.....#',
@@ -290,7 +303,7 @@ M('arene2', { name: 'Arène de Lagune', inside: 1, floor: 'g', floorV: 1, wall: 
     { id: 'a2b', x: 8, y: 10, dir: 2, look: 'swim', trainer: { name: 'Nageuse Inès', team: [[65, 16], [25, 16]], money: 320, sight: 3 }, text: 'Marine est la reine des vagues !', win: 'Elle va te noyer, tu vas voir.' }]
 });
 
-M('route3', { name: 'Route 3 · Mont Zébulon', music: 'desert', enc: { grass: [[80, 15, 18, 12], [85, 16, 19, 10], [83, 16, 19, 6], [79, 17, 19, 3], [11, 15, 18, 15], [18, 15, 18, 10], [20, 16, 19, 15], [27, 16, 19, 15], [33, 16, 19, 15], [42, 16, 19, 10], [23, 16, 18, 15], [24, 18, 20, 4], [63, 16, 19, 12], [64, 17, 19, 6]], snow: [[27, 18, 21, 40], [28, 20, 22, 10], [20, 18, 21, 25], [46, 18, 21, 25]] }, rows: [
+M('route3', { name: 'Route 3 · Mont Zébulon', music: 'desert', biome: 'desert', enc: { grass: [[80, 15, 18, 12], [85, 16, 19, 10], [83, 16, 19, 6], [79, 17, 19, 3], [11, 15, 18, 15], [18, 15, 18, 10], [20, 16, 19, 15], [27, 16, 19, 15], [33, 16, 19, 15], [42, 16, 19, 10], [23, 16, 18, 15], [24, 18, 20, 4], [63, 16, 19, 12], [64, 17, 19, 6]], snow: [[27, 18, 21, 40], [28, 20, 22, 10], [20, 18, 21, 25], [46, 18, 21, 25]] }, rows: [
   'XXXXXXXXXXXXXXXXXXXXXX',
   'XnnnnnnnnnXXXXXXXXXXXX',
   'XnnnnnnnnnXXXXXXXXXXXX',
@@ -412,7 +425,7 @@ M('base', { name: 'QG des Brouilleurs', inside: 1, floor: 'v', wall: 'tower', mu
     { id: 'master', x: 1, y: 9, obj: 'ball', item: 'masterball' }]
 });
 
-M('ville3', { name: 'Cendreville', music: 'town3', battleBg: 'ash', enc: {}, rows: [
+M('ville3', { name: 'Cendreville', music: 'town3', biome: 'volcan', battleBg: 'ash', enc: {}, rows: [
   'XXXXXXXXXXXXXXXXXXXXXXXXXX',
   'Xaaaaaaa...........aaaaaaX',
   'Xaa.HHHHHH....HHHHHHH...aX',
@@ -507,17 +520,17 @@ addN('bourg', [
   { id: 'b_touriste', x: 6, y: 9, dir: 0, look: 'girl', walk: 1, text: 'Je viens de France. Mon avion n\'a jamais atterri ici… et pourtant, je suis là. Ma mère croit que je suis à Cancún.' },
   { id: 'b_wald', x: 12, y: 17, dir: 1, look: 'kid', text: 'Un certain Wald est passé ici dans une voiture bleue toute cabossée. Il cherchait un « TOP 1 ». Il est reparti en drift.' }]);
 addN('route1', [
-  { id: 'r1_carte', x: 17, y: 26, dir: 2, look: 'kid', text: 'J\'ai échangé ma carte la plus rare contre un caillou. Le caillou a évolué. Pas la carte.' },
-  { id: 'r1_danger', x: 5, y: 16, dir: 3, look: 'old', text: 'Les cactus d\'ici, ils bougent la nuit. Si si. J\'en ai vu un faire du moonwalk.' }]);
+  { id: 'r1_carte', x: 17, y: 26, dir: 2, look: 'kid', trainer: { name: 'Gamin Théo', team: [[13, 4], [15, 5]], money: 70, sight: 4 }, text: 'Hé toi ! J\'ai échangé ma carte la plus rare contre un caillou. Le caillou a évolué. Viens voir !', win: 'Le caillou, lui, il aurait gagné.' },
+  { id: 'r1_danger', x: 5, y: 16, dir: 3, look: 'hiker', trainer: { name: 'Randonneur Ramón', team: [[10, 5], [61, 5]], money: 110, sight: 4 }, text: 'Les sapins d\'ici, ils bougent la nuit. Si si ! Bon… on se bat ?', win: 'Ma tente est par là, si tu veux te reposer.' }]);
 addN('ville1', [
   { id: 'v1_mariachi', x: 8, y: 16, dir: 0, look: 'hiker', text: '♪ Ay, ay, ay, ay… mi Chacha no tiene más que un diente ♪ … C\'est ma chanson. Elle a fait un carton en 1987.' },
   { id: 'v1_tacos', x: 24, y: 13, dir: 2, look: 'old', text: 'Tacos al pastor ! Les monstres adorent. Sauf les Glouglou. Ça leur rappelle la famille.' },
-  { id: 'v1_complot', x: 15, y: 1, dir: 0, look: 'kid', text: 'Au Japon, ils ont fait des jeux de monstres de poche qui ont conquis le monde. Et NOS monstres alors ? On a été effacés. EFFACÉS.' },
+  { id: 'v1_complot', x: 15, y: 1, dir: 0, look: 'kid', text: 'Les monstres de poche qui ont conquis le monde ? Ce sont nos cousins ! Mais nous, on est la branche cachée de la famille. Et leur nom… interdit de le dire ici. Règle n°1 de Mistro.' },
   { id: 'v1_lucha', x: 4, y: 7, dir: 3, look: 'gym1', text: 'Mon Cactorro porte un masque de luchador. Personne n\'a jamais vu son vrai visage. Même pas lui.' }]);
 addN('ville2', [
   { id: 'v2_baleine', x: 24, y: 9, dir: 2, look: 'swim', text: 'Le soir, au bord du lagon, une baleine noire chante en morse : M… O… N… S… T… R… O. J\'ai pas dormi depuis.' },
   { id: 'v2_peche', x: 10, y: 16, dir: 1, look: 'old', text: 'Avant la brume, mon mari pêchait des Glouglou tout bleus. Maintenant certains sont violets… et ils mordent.' },
-  { id: 'v2_licence', x: 16, y: 1, dir: 0, look: 'girl', text: 'Si notre île existe pour de vrai… alors les monstres de poche de la télé aussi, non ? Pourquoi on n\'est pas dans la licence, nous ?!' }]);
+  { id: 'v2_licence', x: 16, y: 1, dir: 0, look: 'girl', text: 'Psst… tu veux savoir LEUR nom ? Ça commence par « P »… — Non, non, je dis rien ! Le Prof m\'a dit que c\'était interdit.' }]);
 addN('ville3', [
   { id: 'v3_pinata', x: 11, y: 8, dir: 0, look: 'kid', text: 'Avant, Cendreville c\'était la ville des piñatas. Maintenant, même les piñatas ont peur de sortir.' },
   { id: 'v3_casquette', x: 20, y: 10, dir: 2, look: 'hiker', text: 'Un gamin en casquette rouge m\'a demandé où était le Centre. Il avait un rat jaune électrique sur l\'épaule. Je te JURE.' },
@@ -550,9 +563,49 @@ M('secret', { name: 'Salle secrète', inside: 1, floor: '_', wall: 'house', musi
     { id: 'n6', x: 5, y: 5, obj: 'note', text: 'Un dessin d\'enfant : un monstre rose tout rond qui chante, et tout le monde s\'endort autour. Signé « Pupuce, ma préférée ».' }]
 });
 
+
+// ---------- ESPACER les villes : on insère des rangées entre les maisons (la porte se voit) ----------
+(function () {
+  function walkable(c) { return c && '#~FrKkXcHTBbPMwVSYLWRZJQ'.indexOf(c) < 0; }
+  function sideRows(mp, side) { var out = []; for (var y = 0; y < mp.rows.length; y++) { var c = mp.rows[y][side === 'e' ? mp.rows[y].length - 1 : 0]; if (walkable(c)) out.push(y); } return out; }
+  function spread(id, at, n) {
+    var mp = MAPS[id]; if (!mp) return;
+    // bords est/ouest : on mémorise les ouvertures avant
+    var own = {}; ['e', 'w'].forEach(function (s) { if (mp.edge && mp.edge[s]) own[s] = sideRows(mp, s); });
+    var nb = []; Object.keys(MAPS).forEach(function (k) { var o = MAPS[k]; if (!o.edge || k === id) return; ['e', 'w'].forEach(function (s) { var e = o.edge[s]; if (e && e.to === id) { var r = sideRows(o, s); if (r.length && r[0] + (e.dy || 0) >= at) nb.push(e); } }); });
+    var row = mp.rows[at], rows = mp.rows.slice(0, at); for (var i = 0; i < n; i++) rows.push(row); mp.rows = rows.concat(mp.rows.slice(at)); mp.h = mp.rows.length;
+    (mp.bld || []).forEach(function (b) { if (b.y >= at) b.y += n; });
+    (mp.npcs || []).forEach(function (d) { if (d.y >= at) d.y += n; });
+    (mp.warps || []).forEach(function (w) { if (w.y >= at) w.y += n; });
+    if (mp.signs) { var s2 = {}; Object.keys(mp.signs).forEach(function (k) { var p = k.split(','), y = +p[1]; s2[p[0] + ',' + (y >= at ? y + n : y)] = mp.signs[k]; }); mp.signs = s2; }
+    ['e', 'w'].forEach(function (s) { var r = own[s]; if (r && r.length && r[0] >= at) mp.edge[s].dy = (mp.edge[s].dy || 0) - n; });
+    nb.forEach(function (e) { e.dy = (e.dy || 0) + n; });
+    Object.keys(MAPS).forEach(function (k) { var o = MAPS[k]; ['exitTo', 'upTo', 'downTo'].forEach(function (f) { var t = o[f]; if (t && t[0] === id && t[2] >= at) t[2] += n; }); });
+  }
+  spread('bourg', 9, 2);
+  spread('ville1', 8, 2);
+  spread('ville2', 8, 1);
+  spread('ville3', 8, 2);
+
+  // BOUTIQUES : un vrai magasin à part, toit bleu, dans chaque ville
+  function shopAt(id, x, y, w, h, dx, path, moves) {
+    var mp = MAPS[id], rows = mp.rows.map(function (r) { return r.split(''); });
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) rows[y + j][x + i] = 'H';
+    rows[y + h - 1][x + dx] = 'D';
+    (path || []).forEach(function (p) { rows[p[1]][p[0]] = '='; });
+    mp.rows = rows.map(function (r) { return r.join(''); });
+    mp.bld.push({ x: x, y: y, w: w, h: h, kind: 'shop', roof: '#2f6fd8', to: 'boutique', tx: 5, ty: 6, label: 'BOUTIQUE' });
+    mp.hasShop = 1;
+    (moves || []).forEach(function (mv) { (mp.npcs || []).forEach(function (d) { if (d.id === mv[0]) { d.x = mv[1]; d.y = mv[2]; } }); });
+  }
+  shopAt('ville1', 23, 11, 4, 3, 2, [[25, 14], [25, 15]]);
+  shopAt('ville2', 23, 2, 4, 3, 1, [[24, 5], [24, 6]], [['v2b', 25, 9]]);
+  shopAt('ville3', 19, 11, 4, 3, 1, [[16, 14], [17, 14], [18, 14], [19, 14], [20, 14]], [['v3_casquette', 23, 13], ['v3b', 12, 9]]);
+})();
+
 // ---------- décor automatique (cactus, palmiers, épaves…) sans jamais bloquer un passage ----------
 (function () {
-  var BLK = '#~FrKkXcHTBbPMwVSYLWRZ';
+  var BLK = '#~FrKkXcHTBbPMwVSYLWRZJQ';
   function h(x, y, s) { var n = (x * 374761393 + y * 668265263 + s * 2654435761) >>> 0; n = (n ^ (n >>> 13)) * 1274126177 >>> 0; return (n % 1000) / 1000; }
   function deco(id, fn, seed) {
     var m = MAPS[id], rows = m.rows.map(function (r) { return r.split(''); }), W = m.w, H = m.h;
@@ -572,12 +625,12 @@ M('secret', { name: 'Salle secrète', inside: 1, floor: '_', wall: 'house', musi
     m.rows = rows.map(function (r) { return r.join(''); });
   }
   // Bourg : palmiers sur la plage, quelques cactus
-  deco('bourg', function (x, y, t, r, near) { if (t === 's' && y === 16 && x % 4 === 1) return 'L'; if (t === '.' && !near && r < .06) return 'Y'; });
+  deco('bourg', function (x, y, t, r, near) { if (t === 's' && y === 18 && x % 4 === 1) return 'L'; if (t === '.' && !near && r < .09) return r < .03 ? 'L' : 'J'; });
   // Route 1 : terre sèche, cactus, petites oasis de fleurs
-  deco('route1', function (x, y, t, r, near) { if (t === '.' && !near && r < .09) return 'Y'; if (t === '.' && r > .93) return 's'; }, 2);
-  deco('ville1', function (x, y, t, r, near) { if (t === '.' && !near && r < .07) return r < .035 ? 'L' : 'Y'; }, 3);
+  deco('route1', function (x, y, t, r, near) { if (t === '.' && !near && r < .08) return r < .05 ? '#' : 'r'; }, 2);
+  deco('ville1', function (x, y, t, r, near) { if (t === '.' && !near && r < .09) return r < .04 ? 'L' : 'J'; }, 3);
   // Route 2 : jungle tropicale
-  deco('route2', function (x, y, t, r, near) { if (t === '.' && !near && r < .08) return 'L'; }, 4);
+  deco('route2', function (x, y, t, r, near) { if (t === '.' && !near && r < .1) return r < .05 ? 'L' : 'J'; }, 4);
   deco('ville2', function (x, y, t, r, near) { if (t === '.' && !near && r < .12) return 'L'; }, 5);
   // Route 3 : désert des murmures en bas, montagne en haut
   deco('route3', function (x, y, t, r, near) { if (y > 9 && t === '.') return !near && r < .14 ? 'Y' : 's'; }, 6);

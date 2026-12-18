@@ -15,7 +15,7 @@ function setF(k) { S.flags[k] = 1; }
 function give(it, n) { S.bag[it] = (S.bag[it] || 0) + (n || 1); }
 
 // ------------------------------------------------------------ carte
-var BLOCK = '#~FrKkXcHTBbPMwVSYLWRZ';
+var BLOCK = '#~FrKkXcHTBbPMwVSYLWRZJQ';
 function tileAt(x, y) { if (x < 0 || y < 0 || x >= MAP.w || y >= MAP.h) return null; return MAP.rows[y][x]; }
 function npcAt(x, y) { for (var k in NPC) { var n = NPC[k]; if (n.vis && !n.deco && n.x === x && n.y === y) return n; } return null; }
 function blocked(x, y, forPlayer) {
@@ -28,7 +28,7 @@ function blocked(x, y, forPlayer) {
   if (BLOCK.indexOf(t) >= 0) return true;
   return !!npcAt(x, y);
 }
-function npcVisible(d) { if (d.hideIf && F(d.hideIf)) return false; if (d.showIf && !F(d.showIf)) return false; if (d.obj === 'ball' && F('item_' + MAP.id + d.id)) return false; if (d.after58 && !F('fin')) return false; return true; }
+function npcVisible(d) { if (d.id === 'vendeur' && S.retour && MAPS[S.retour[0]] && MAPS[S.retour[0]].hasShop) return false; if (d.hideIf && F(d.hideIf)) return false; if (d.showIf && !F(d.showIf)) return false; if (d.obj === 'ball' && F('item_' + MAP.id + d.id)) return false; if (d.after58 && !F('fin')) return false; return true; }
 function enterMap(id, x, y, dir) {
   MAP = MAPS[id]; S.map = id; P.x = x; P.y = y; if (dir !== undefined) P.dir = dir; P.moving = 0; P.surf = tileAt(x, y) === '~';
   NPC = {};
@@ -37,29 +37,30 @@ function enterMap(id, x, y, dir) {
   (MAP.npcs || []).forEach(function (d) {
     var n = { def: d, x: d.x, y: d.y, dir: d.dir || 0, fr: 0, vis: npcVisible(d), t: R() * 3, mv: 0 };
     NPC[d.id] = n;
-    if (d.mon) GFX.makeChar(d.id, ART.mon(d.mon), d.mon);
-    else if (d.obj === 'ball') GFX.makeChar(d.id, itemBallSheet(), false);
+    if (d.mon) GFX.makeChar(d.id, null, d.mon);
+    else if (d.obj === 'ball') GFX.makeChar(d.id, 'BALL', false);
     else if (d.obj === 'pc' || d.obj === 'note') { n.vis = false; }
     else GFX.makeChar(d.id, null, false, ART.LOOK[d.look] || ART.LOOK.kid);
   });
-  if (MAP.balls && !F('starter')) MAP.balls.forEach(function (b, i) { var id = 'ball' + i; NPC[id] = { def: { id: id, obj: 'deco' }, x: b[0], y: b[1], dir: 0, fr: 0, vis: true, t: 0, mv: 0, deco: 1 }; GFX.makeChar(id, itemBallSheet(), false); });
+  if (MAP.balls && !F('starter')) MAP.balls.forEach(function (b, i) { var id = 'ball' + i; NPC[id] = { def: { id: id, obj: 'deco' }, x: b[0], y: b[1], dir: 0, fr: 0, vis: true, t: 0, mv: 0, deco: 1 }; GFX.makeChar(id, 'BALL', false); });
   SND.music(MAP.music || 'town');
   updateChars(0);
   GFX.follow(P.x, P.y, MAP.inside, MAP.h, MAP.w, 1, true);
   showName();
+  for (var kk in NPC) { var nn = NPC[kk]; if (nn.vis && nn.def.legend) { GFX.mystic(true); break; } }
 }
 var _ib = null;
-function itemBallSheet() { if (_ib) return _ib; var c = ART.cv(64, 96), x = c.getContext('2d'); for (var d = 0; d < 4; d++) for (var f = 0; f < 4; f++) { var ox = f * 16, oy = d * 24; x.fillStyle = '#1a1020'; x.beginPath(); x.arc(ox + 8, oy + 18, 5.5, 0, 7); x.fill(); x.fillStyle = '#e03050'; x.beginPath(); x.arc(ox + 8, oy + 18, 4.5, 3.14, 6.29); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(ox + 8, oy + 18, 4.5, 0, 3.14); x.fill(); x.fillStyle = '#1a1020'; x.fillRect(ox + 3, oy + 17, 10, 1); } return (_ib = c); }
+function itemBallSheet() { if (_ib) return _ib; var c = ART.cv(64, 96), x = c.getContext('2d'); for (var d = 0; d < 4; d++) for (var f = 0; f < 4; f++) { var ox = f * 16, oy = d * 24; x.fillStyle = '#1a1020'; x.beginPath(); x.arc(ox + 8, oy + 18, 5.5, 0, 7); x.fill(); x.fillStyle = '#2f7ff0'; x.beginPath(); x.arc(ox + 8, oy + 18, 4.5, 3.14, 6.29); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(ox + 8, oy + 18, 4.5, 0, 3.14); x.fill(); x.fillStyle = '#1a1020'; x.fillRect(ox + 3, oy + 17, 10, 1); } return (_ib = c); }
 var NAMET = 0;
 function showName() { NAMET = 2.2; }
 function updateChars(dt) {
   var hx = P.moving ? P.fx + (P.tx - P.fx) * P.k : P.x, hy = P.moving ? P.fy + (P.ty - P.fy) * P.k : P.y;
-  GFX.setChar('hero', hx, hy, P.dir, P.moving ? (P.fr | 0) : 0, P.surf ? .05 : 0);
+  GFX.setChar('hero', hx, hy, P.dir, P.moving ? P.fr + 1 : 0, P.surf ? .05 : 0);
   for (var k in NPC) {
     var n = NPC[k];
     if (!n.vis || n.def.obj === 'pc' || n.def.obj === 'note') { GFX.hideChar(k); continue; }
     var nx = n.mv ? n.px + (n.x - n.px) * n.mk : n.x, ny = n.mv ? n.py + (n.y - n.py) * n.mk : n.y;
-    GFX.setChar(k, nx, ny, n.dir, n.mv ? (n.fr | 0) : 0, n.deco ? .72 : n.def.mon ? Math.sin(LASTT / 400) * .08 : 0);
+    GFX.setChar(k, nx, ny, n.dir, n.mv ? n.fr + 1 : 0, n.deco ? .72 : n.def.mon ? Math.sin(LASTT / 400) * .08 : 0);
   }
   GFX.follow(hx, hy, MAP.inside, MAP.h, MAP.w, dt);
 }
@@ -78,7 +79,9 @@ function worldUpdate(dt) {
   if (P.moving) {
     var spd = P.surf ? 5 : (UI.held.b ? 7.5 : 4.2);
     P.k += dt * spd; P.fr += dt * spd * 2;
-    if (P.k >= 1) { P.moving = 0; P.x = P.tx; P.y = P.ty; P.k = 0; afterStep(); }
+    if (P.k >= 1) { var over = P.k - 1, mb = S.map; P.moving = 0; P.x = P.tx; P.y = P.ty; P.k = 0; afterStep();
+      // on enchaîne la case suivante dans la même image (plus d'arrêt d'une image entre deux cases = marche fluide)
+      if (!P.moving && S.map === mb && !BUSY && !UI.layers().length) { var d2 = heldDir(); if (d2 >= 0) { P.dir = d2; turnT = -1; tryMove(d2); if (P.moving) P.k = Math.min(over, .4); } } }
     return;
   }
   if (BUSY || UI.layers().length) return;
@@ -110,7 +113,7 @@ function afterStep() {
   S.steps++; if (S.repel > 0) { S.repel--; if (S.repel === 0) script(async function () { await UI.say('L\'effet de la Repousse s\'est dissipé.'); }); }
   var t = tileAt(P.x, P.y);
   // portes et sorties
-  if (t === 'D') { var b = (MAP.bld || []).find(function (q) { return P.x >= q.x && P.x < q.x + q.w && P.y >= q.y && P.y < q.y + q.h; }); if (b) { SND.door(); if (b.to === 'centre') S.retour = [MAP.id, P.x, P.y + 1]; fade(function () { enterMap(b.to, b.tx, b.ty, 1); onEnter(); }); return; } }
+  if (t === 'D') { var b = (MAP.bld || []).find(function (q) { return P.x >= q.x && P.x < q.x + q.w && P.y >= q.y && P.y < q.y + q.h; }); if (b) { SND.door(); if (MAPS[b.to] && !MAPS[b.to].exitTo) S.retour = [MAP.id, P.x, P.y + 1]; fade(function () { enterMap(b.to, b.tx, b.ty, 1); onEnter(); }); return; } }
   if (t === 'O' && MAP.inside) { SND.door(); if (MAP.id === 'tour2' && MAP.downTo) { var dt2 = MAP.downTo; fade(function () { enterMap(dt2[0], dt2[1], dt2[2], 0); }); return; } var ex = MAP.exitTo || S.retour; fade(function () { enterMap(ex[0], ex[1], ex[2], 0); onEnter(); }); return; }
   if (t === 'U' && MAP.upTo && !(MAP.id === 'maisonV1b' && !F('starter'))) { SND.door(); var u = MAP.upTo; fade(function () { enterMap(u[0], u[1], u[2], 1); onEnter(); }); return; }
   var w = (MAP.warps || []).find(function (q) { return q.x === P.x && q.y === P.y; });
@@ -135,7 +138,7 @@ function afterStep() {
 }
 function pickEnc(list) { var tot = list.reduce(function (a, e) { return a + e[3]; }, 0), r = R() * tot; for (var i = 0; i < list.length; i++) { r -= list[i][3]; if (r <= 0) return [list[i][0], ri(list[i][1], list[i][2])]; } return [list[0][0], list[0][1]]; }
 function sees(n) {
-  var s = n.def.trainer.sight || 3;
+  var s = n.def.trainer.sight || 5;
   for (var i = 1; i <= s; i++) { var x = n.x + DX[n.dir] * i, y = n.y + DY[n.dir] * i; if (x === P.x && y === P.y) return true; var t = tileAt(x, y); if (t === null || BLOCK.indexOf(t) >= 0 || npcAt(x, y)) return false; }
   return false;
 }
@@ -211,7 +214,11 @@ async function talk(n) {
 }
 async function legendEvent(n) {
   var id = n.def.mon;
-  SND.cry(id); await UI.say(SP[id][0].toUpperCase() + ' : Grooooaaar !');
+  // le légendaire se réveille : la terre tremble, il rugit, éclair blanc
+  await UI.say('…Une présence immense remplit l\'air. Le sol se met à trembler…');
+  GFX.roar(n.def.id); SND.roar(id);
+  await new Promise(function (res) { var t = 0; var L = UI.push({ draw: function (c, dt) { t += dt; var a = t < 1.6 ? 0 : Math.max(0, 1 - (t - 1.6) * 2.5); if (t > 1.55 && t < 1.75) a = 1; c.fillStyle = 'rgba(255,255,255,' + a + ')'; c.fillRect(-107, 0, 854, 480); if (t < 1.6) { c.fillStyle = 'rgba(0,0,0,' + Math.min(.45, t * .4) + ')'; c.fillRect(-107, 0, 854, 40 * Math.min(1, t)); c.fillRect(-107, 480 - 40 * Math.min(1, t), 854, 40 * Math.min(1, t)); } if (t > 2.1) { UI.remove(L); res(); } } }); });
+  await UI.say(SP[id][0].toUpperCase() + ' : GRRRROOOOAAAAAR !!!');
   var r = await wildBattle(id, n.def.lvl, { bg: id === 58 ? 'legend' : id === 60 ? 'legend' : MAP.battleBg || 'route', music: 'legend' });
   if (r === 'caught') { n.vis = false; setF('got' + id); }
   else if (r === 'win') { await UI.say(SP[id][0].toUpperCase() + ' disparaît dans un éclair… Il reviendra peut-être.'); n.vis = false; S.flags['gone' + id] = 1; }

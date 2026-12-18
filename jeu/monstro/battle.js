@@ -1,3 +1,5 @@
+// petite Monstro-Ball bleue et blanche (icônes)
+function miniBall(c, x, y, r, on) { c.save(); c.fillStyle = on ? '#2f7ff0' : '#606070'; c.beginPath(); c.arc(x, y, r, Math.PI, 0); c.fill(); c.fillStyle = on ? '#ffffff' : '#9090a0'; c.beginPath(); c.arc(x, y, r, 0, Math.PI); c.fill(); c.fillStyle = '#1a2a40'; c.fillRect(x - r, y - 1, r * 2, 2); c.beginPath(); c.arc(x, y, r * .38, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, r * .22, 0, 7); c.fill(); c.strokeStyle = '#1a2a40'; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.restore(); }
 // ===================== MONSTRO-MISTRO : COMBATS =====================
 MOVES.lutte = ['Lutte', 'normal', 'P', 50, 100, 1, { recoil: .25 }];
 var STN = { brn: ['BRÛ', '#f07030'], psn: ['PSN', '#a040c0'], par: ['PAR', '#e0c020'], slp: ['SOM', '#8080a0'], frz: ['GEL', '#60c0e0'] };
@@ -14,7 +16,7 @@ function hudLayer() {
         UI.txt(monName(m).toUpperCase(), bx + 18, by + 14, '#2a1a3a', 15);
         if (m.sex) UI.txt(m.sex === 'm' ? '♂' : '♀', bx + 26 + monName(m).length * 15, by + 12, m.sex === 'm' ? '#3070e0' : '#e04080', 16);
         UI.txt('Nv' + m.lvl, bx + w - 18, by + 14, '#2a1a3a', 14, 'right');
-        if (side === 'foe' && S.caught[m.id]) { c.fillStyle = '#e03050'; c.beginPath(); c.arc(bx + w - 100, by + 20, 7, 0, 7); c.fill(); }
+        if (side === 'foe' && S.caught[m.id]) miniBall(c, bx + w - 100, by + 20, 7, 1);
         UI.txt('PV', bx + 18, by + 44, '#e0307a', 12);
         UI.hpBar(bx + 58, by + 46, w - 90, Math.max(0, b.dhp) / m.s[0]);
         if (m.st) { c.fillStyle = STN[m.st][1]; UI.rr(bx + 18, by + 58, 52, 16, 4); c.fill(); UI.txt(STN[m.st][0], bx + 44, by + 61, '#fff', 10, 'center'); }
@@ -25,7 +27,7 @@ function hudLayer() {
           UI.txt('EXP', bx + 18, by + 82, '#4080c0', 10);
         }
       });
-      if (BB.trainerParty) { var tp = BB.trainerParty; for (var i = 0; i < tp.length; i++) { c.fillStyle = tp[i].hp > 0 ? '#e03050' : '#606070'; c.beginPath(); c.arc(-74 + i * 22, 108, 7, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillRect(-81 + i * 22, 107, 14, 2); } }
+      if (BB.trainerParty) { var tp = BB.trainerParty; for (var i = 0; i < tp.length; i++) { miniBall(c, -74 + i * 22, 108, 7, tp[i].hp > 0); } }
     }
   };
 }
@@ -91,7 +93,7 @@ function transition(kind) { // 3 styles : sauvage (flashs + bandes), dresseur (s
       }
       if (t > dur) { UI.remove(L); res(); } } }); }); }
 // rencontre d'un légendaire : sa silhouette, ses yeux, puis son nom (suspense)
-function legendReveal(id) { var t = 0, done = 0, s = typeof silh === 'function' ? silh(id, '#ff3050') : null, im = ART.mon(id);
+function legendReveal(id) { var t = 0, done = 0, s = typeof silh === 'function' ? silh(id, '#ff3050') : null, im = GFX.monPic(id);
   SND.beat(); setTimeout(function () { SND.beat(); }, 650); setTimeout(function () { SND.thunder(); }, 1400);
   return new Promise(function (res) { var L = UI.push({ draw: function (c, dt) { t += dt;
     c.fillStyle = '#05010a'; c.fillRect(-107, 0, 854, 480); var sh = t > 1.4 && t < 2 ? (Math.random() - .5) * 14 : 0;
@@ -325,7 +327,7 @@ async function evolve(m, to) {
   var from = m.id, t = 0, done = false, cancel = false;
   SND.music(''); SND.evo();
   await UI.say('Quoi ? ' + monName(m).toUpperCase() + ' évolue !');
-  var a = ART.mon(from), b = ART.mon(to), sa = typeof silh === 'function' ? silh(from, '#ffffff') : a, sb = typeof silh === 'function' ? silh(to, '#ffffff') : b, P = [], boom = 0;
+  var a = GFX.monPic(from), b = GFX.monPic(to), sa = typeof silh === 'function' ? silh(from, '#ffffff') : a, sb = typeof silh === 'function' ? silh(to, '#ffffff') : b, P = [], boom = 0;
   function wh(img) { var k = img.__w; if (k) return k; var cv = document.createElement('canvas'); cv.width = cv.height = img.width; var x = cv.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); return (img.__w = cv); }
   var wa = wh(a), wb = wh(b);
   await new Promise(function (res) {
@@ -365,8 +367,9 @@ async function useItemBattle(it, target) {
     var sh = catchCheck(BB.F.m, e.ball);
     await GFX.throwBall(sh, sh >= 4);
     if (sh >= 4) {
-      SND.caught(); var m = BB.F.m; S.caught[m.id] = 1; m.st = null;
+      SND.caught(); var m = BB.F.m, newOne = !S.caught[m.id]; S.caught[m.id] = 1; m.st = null;
       await bmsg('Et hop ! ' + SP[m.id][0].toUpperCase() + ' est capturé !');
+      if (newOne) { await bmsg('Les données de ' + SP[m.id][0].toUpperCase() + ' sont ajoutées au MONSTRODEX !'); await dexNew(m.id); }
       if (isLegend(m.id) || m.id === 75) S.flags['got' + m.id] = 1;
       if (S.party.length < 6) S.party.push(m); else { S.box.push(m); await bmsg(SP[m.id][0].toUpperCase() + ' est envoyé dans la boîte du PC.'); }
       GFX.ballHide(); BB.over = 'caught'; return;
