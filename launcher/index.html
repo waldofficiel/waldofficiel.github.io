@@ -385,6 +385,7 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
   var CREA = LSg('wr_creator') === '1';
   var SL = [
     { bg: 'keyart.jpg', tag: 'SAISON 1 · GRATUIT', t: '<img src="../jeu/logo.jpg" alt="WALD ROYAL" class="hlogo">', p: 'Saute du bus volant, construis, édite, survis : Battle Royale avec ou sans constructions, en solo ou en duo avec tes potes. Plus 13 maps du Créatif.', x: [['▶ Bande-annonce', 1], ['🎨 Créatif', 3]] },
+    { bg: 'monstro.jpg', tag: 'NOUVEAU JEU · GRATUIT', t: 'MONSTRO-MISTRO', p: '85 monstres oubliés en 3D, une région inspirée du Mexique, des dresseurs, des badges et 4 légendaires qui dorment… Choisis ton premier monstre !', x: [['▶ JOUER', 'monstro'], ['📚 Bibliothèque', 'lib']] },
     { bg: 'sauveles_hud.jpg', tag: 'NOUVEAU · POUR LES STREAMERS', t: 'SAUVE-LES !', p: 'Le jeu que ton live TikTok contrôle : tes spectateurs entrent dans l\'arène avec leur pseudo, leurs cadeaux font tout exploser, ton robot essaie de les sauver. 50 €.', x: [['▶ Voir la pub', 5], ['🛒 Accès boutique', 'shop']] },
     { bg: 'crea_boss.jpg', tag: 'NOUVEAU · DLC', t: 'WALD ROYAL<br>+ MODE HISTOIRE', p: 'La Brume Violette a tout envahi : 32 créatures, des boss, ta base à construire et 4 animations à débloquer. 6,99 € · bientôt.', x: [['▶ Cinématique', 4], ['🛒 Accès boutique', 'shop']] },
     { bg: 'hist_loup.jpg', tag: 'MODE HISTOIRE', t: 'LA BRUME<br>VIOLETTE', p: 'Il y a trois ans, la Brume Violette est sortie de la terre. Retrouve les affiches, remplis le Livre des créatures… et trouve le Roi Violet.', x: [['▶ Cinématique', 2], ['🛒 Accès boutique', 'shop']] }];
@@ -395,7 +396,7 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
     setTimeout(function () { $('hBg').src = '../wald-royal/img/' + q.bg; $('hBg').style.opacity = 1; }, 250);
     $('hTag').textContent = q.tag; $('hT').innerHTML = q.t; $('hP').textContent = q.p;
     $('hX').innerHTML = q.x.map(function (b, k) { return '<button type="button" class="' + (b[1] === 'shop' ? 'sh' : '') + '" data-k="' + k + '">' + b[0] + '</button>'; }).join('');
-    $('hX').querySelectorAll('button').forEach(function (b) { b.onclick = function () { var v = q.x[+b.dataset.k][1]; if (v === 'shop') shopGo(); else play(v); }; });
+    $('hX').querySelectorAll('button').forEach(function (b) { b.onclick = function () { var v = q.x[+b.dataset.k][1]; if (v === 'shop') shopGo(); else if (v === 'monstro') { stop(); $('libMonstro').click(); } else if (v === 'lib') { stop(); document.querySelector('nav [data-p=lib]').click(); } else play(v); }; });
     document.querySelectorAll('#hDots i').forEach(function (d, k) { d.classList.toggle('on', k === SI); });
     clearTimeout(sT); sT = setTimeout(function () { slide(SI + 1); }, 9000); }
   $('hPrev').onclick = function () { slide(SI - 1); }; $('hNext').onclick = function () { slide(SI + 1); };
@@ -409,7 +410,7 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
   function liveOwned() { return CREA || LSg('wr_live_ok') === '1'; }
   function liveShop() { shopGo(); setTimeout(function () { var h = $('slvH'); if (h) h.scrollIntoView({ behavior: 'smooth' }); }, 120); }
   function liveDraw() { var o = liveOwned(); $('libLiveS').textContent = o ? '✔ Débloqué · ▶ JOUER' : 'Jeu pour streamers TikTok · 50 €'; $('slvBuy').textContent = o ? '▶ JOUER À SAUVE-LES !' : '📡 ACHETER · 50 €'; if (o) document.querySelector('#slv .svc').hidden = true; }
-  $('libMonstro').onclick = function () { try { if (window.prof) prof('out'); } catch (e) {} location.href = '../jeu/monstro.html?from=launcher'; };   /* jeu à part : jeu/monstro.html */
+  $('libMonstro').onclick = function () { try { if (window.prof) prof('out'); } catch (e) {} location.href = '../jeu/monstro.html?from=launcher&v=' + Date.now(); };   /* jeu à part : jeu/monstro.html */
   $('libLive').onclick = function () { if (liveOwned()) { try { if (window.prof) prof('out'); } catch (e) {} location.href = '../jeu/sauveles.html?from=launcher'; } else liveShop(); };   /* jeu à part : jeu/sauveles.html */
   document.querySelectorAll('[data-live]').forEach(function (b) { b.onclick = liveShop; });
   $('slvAd').onclick = function () { play(5); };
