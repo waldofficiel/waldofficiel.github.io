@@ -1066,12 +1066,57 @@ var ART = (function () {
     girl: { skin: '#f4c8a8', hair: '#e8c060', shirt: '#f0a0c0', pants: '#5060c0', long: 1, fem: 1, skirt: '#5060c0', eye: '#4a7ad0', shoe: '#f070a8' },
     old: { skin: '#e8b898', hair: '#e8e8e8', shirt: '#8a6a4a', pants: '#4a4a40', old: 1, must: '#f0f0f0', eye: '#3a2a1e' },
     hiker: { skin: '#d8a070', hair: '#4a3020', shirt: '#c86a30', pants: '#5a4a30', hat: '#6a8a40', cap: 1, acc: '#f0e0b0', logo: '#6a8a40', pack: '#6a5a30', belt: '#3a2a18', must: '#4a3020', shorts: 1, sock: '#e8e0c8', eye: '#3a2a1e' },
-    gym1: { skin: '#c89068', hair: '#3a3a3a', shirt: '#a08048', pants: '#4a3a2a', spiky: 1, belt: '#2a2018', eye: '#3a2a1e', grumpy: 1 },
-    gym2: { skin: '#f4c8a8', hair: '#40a0e8', shirt: '#30c0e0', pants: '#203a80', long: 1, fem: 1, skirt: '#203a80', eye: '#2060c0', shoe: '#30c0e0' },
-    gym3: { skin: '#e0a880', hair: '#e04020', shirt: '#2a2020', pants: '#5a1a10', spiky: 1, zip: 1, acc: '#e04020', eye: '#c03010', grumpy: 1 },
+    gym1: { skin: '#c89068', hair: '#3a3a3a', shirt: '#a08048', pants: '#4a3a2a', spiky: 1, belt: '#2a2018', eye: '#3a2a1e', grumpy: 1, beard: '#3a3a3a', hatK: 'band', hat: '#e07020', fat: 1.15, tall: 1.08 },
+    gym2: { skin: '#f4c8a8', hair: '#40a0e8', shirt: '#30c0e0', pants: '#203a80', long: 1, fem: 1, skirt: '#203a80', eye: '#2060c0', shoe: '#30c0e0', pony: 1, flower: '#ffffff', scarf: '#ffffff', goggles: '#203a80' },
+    gym3: { skin: '#e0a880', hair: '#e04020', shirt: '#2a2020', pants: '#5a1a10', spiky: 1, zip: 1, acc: '#e04020', eye: '#c03010', grumpy: 1, cape: '#e04020', shades: 1 },
     swim: { skin: '#f0c098', hair: '#202040', shirt: '#30a0f0', pants: '#30a0f0', shorts: 1, sock: '#f0c098', eye: '#2050a0' },
+    // --- PNJ en plus (3× plus de looks) ---
+    mamie1: { skin: '#f0c8a8', hair: '#d8d8e0', shirt: '#9a5ab0', pants: '#5a3a6a', fem: 1, old: 1, bun: 1, glasses: 1, skirt: '#5a3a6a', scarf: '#e07090', shoe: '#5a3a3a' },
+    mamie2: { skin: '#e8b898', hair: '#f4f4f4', shirt: '#4a9a8a', pants: '#3a5a6a', fem: 1, old: 1, long: 1, flower: '#ff6080', skirt: '#3a5a6a', cane: 1 },
+    mamie3: { skin: '#d8a078', hair: '#b0b8e8', shirt: '#e8a040', pants: '#6a3a2a', fem: 1, old: 1, curly: 1, apron: '#ffffff', skirt: '#a04030', shoe: '#3a2a20' },
+    mamie4: { skin: '#a87050', hair: '#e0e0e0', shirt: '#e05050', pants: '#3a2a50', fem: 1, old: 1, hatK: 'straw', hat: '#e8d090', hat2: '#e05050', skirt: '#f0c040', shades: 1 },
+    papi1: { skin: '#e8b898', hair: '#f0f0f0', shirt: '#6a7a5a', pants: '#4a4a40', old: 1, bald: 1, must: '#f4f4f4', cane: 1, belly: 1, fat: 1.15 },
+    papi2: { skin: '#c88a60', hair: '#d0d0d0', shirt: '#4060a0', pants: '#3a5a8a', old: 1, hatK: 'straw', hat: '#e0c070', hat2: '#a04030', must: '#e0e0e0', apron: '#3a5aa0' },
+    papi3: { skin: '#d89870', hair: '#e8e8e8', shirt: '#1e2a50', pants: '#2a2a40', old: 1, hatK: 'sailor', beard: '#f0f0f0', scarf: '#c03030' },
+    papi4: { skin: '#8a5a40', hair: '#2a2a2a', shirt: '#f0f0e8', pants: '#c0a070', old: 1, hatK: 'sombrero', hat: '#d8b060', hat2: '#c03050', must: '#e8e8e8', belly: 1 },
+    papi5: { skin: '#f0c8a8', hair: '#c0c0c0', shirt: '#5a4a6a', pants: '#3a3a3a', old: 1, hatK: 'beret', hat: '#2a2a3a', glasses: 1, beard: '#d8d8d8', scarf: '#e0a040' },
+    kid2: { skin: '#f4c8a8', hair: '#c04030', shirt: '#f0d040', pants: '#e05080', fem: 1, bun: 1, skirt: '#e05080', tall: .85, frk: 1, shoe: '#ffffff' },
+    kid3: { skin: '#a87050', hair: '#1a1a1a', shirt: '#e04040', pants: '#2a3a6a', shorts: 1, hatK: 'beanie', hat: '#30a0e0', hat2: '#ffffff', tall: .85 },
+    kid4: { skin: '#f0c098', hair: '#e8c060', shirt: '#40a0e0', pants: '#3a3a3a', shorts: 1, pack: '#e05050', goggles: '#f0a020', tall: .85, frk: 1 },
+    kid5: { skin: '#d8a078', hair: '#3a2018', shirt: '#9060d0', pants: '#40c0a0', fem: 1, pony: 1, cap: 1, hat: '#ff6090', acc: '#ffffff', logo: '#ff6090', tall: .85 },
+    sailor: { skin: '#e0a880', hair: '#3a2a18', shirt: '#ffffff', pants: '#1e2a50', hatK: 'sailor', scarf: '#2050c0', beard: '#3a2a18', tall: 1.05 },
+    tourist: { skin: '#f8c8b0', hair: '#e0b070', shirt: '#f05a8a', pants: '#f0e0a0', shorts: 1, hatK: 'straw', hat: '#f0d890', hat2: '#30a0e0', shades: 1, frk: 1, belly: 1, fat: 1.1 },
+    touriste2: { skin: '#f4d0b8', hair: '#a06040', shirt: '#60c0e0', pants: '#ffffff', fem: 1, long: 1, skirt: '#f0f0f0', hatK: 'straw', hat: '#e8c880', hat2: '#ff7090', shades: 1, pack: '#ff9040' },
+    surfer: { skin: '#c88a60', hair: '#f0d060', shirt: '#30c0b0', pants: '#f08030', shorts: 1, curly: 1, shades: 1, sock: '#c88a60', shoe: '#40a0e0' },
+    mariachi: { skin: '#c08860', hair: '#1a1a1a', shirt: '#1a1a24', pants: '#1a1a24', hatK: 'sombrero', hat: '#1a1a24', hat2: '#e0b040', must: '#1a1a1a', belt: '#e0b040', acc: '#e0b040', coat: 1, tall: 1.05 },
+    vendeuse: { skin: '#b87850', hair: '#2a1a14', shirt: '#f06a3a', pants: '#2a5a8a', fem: 1, long: 1, pony: 1, apron: '#f0e0c0', skirt: '#2a8a6a', flower: '#ffd040' },
+    chef: { skin: '#f0c098', hair: '#3a2a20', shirt: '#ffffff', pants: '#3a3a3a', hatK: 'chef', apron: '#ffffff', must: '#3a2a20', belly: 1, fat: 1.2 },
+    mineur: { skin: '#d8a070', hair: '#3a2a20', shirt: '#4a5a6a', pants: '#3a3a40', hatK: 'helmet', hat: '#f0c020', beard: '#4a3020', belt: '#6a4020', tall: 1.05 },
+    fermier: { skin: '#d89870', hair: '#c07030', shirt: '#e04030', pants: '#3a5aa0', hatK: 'straw', hat: '#e0c070', hat2: '#e04030', apron: '#3a5aa0', frk: 1 },
+    sportive: { skin: '#a87050', hair: '#1a1014', shirt: '#ff4080', pants: '#2a2a3a', fem: 1, pony: 1, hatK: 'band', hat: '#40e0c0', shorts: 1, shoe: '#40e0c0' },
+    punk: { skin: '#f0c8b0', hair: '#c040f0', shirt: '#1a1a20', pants: '#3a3a5a', spiky: 1, zip: 1, acc: '#e04060', grumpy: 1, shoe: '#1a1a20' },
+    artiste: { skin: '#f0c8a8', hair: '#d04030', shirt: '#f0e040', pants: '#3050a0', fem: 1, curly: 1, hatK: 'beret', hat: '#c02040', scarf: '#30b0e0', frk: 1 },
+    savant: { skin: '#e8c0a0', hair: '#606060', shirt: '#ffffff', pants: '#3a3a4a', coat: 1, acc: '#40a060', glasses: 1, curly: 1 },
+    pilote: { skin: '#d8a078', hair: '#6a4028', shirt: '#7a5a3a', pants: '#3a3a2a', hatK: 'beanie', hat: '#6a4028', hat2: '#6a4028', goggles: '#a07040', scarf: '#ffffff', zip: 1 },
+    danseuse: { skin: '#f4c8a8', hair: '#1a1014', shirt: '#e02050', pants: '#e02050', fem: 1, long: 1, bun: 1, flower: '#ffffff', skirt: '#ff3060', shoe: '#1a1014' },
+    costaud: { skin: '#a06848', hair: '#1a1a1a', shirt: '#f0f0f0', pants: '#4a4a5a', bald: 1, beard: '#1a1a1a', belly: 1, fat: 1.3, tall: 1.1, grumpy: 1 },
+    pecheuse: { skin: '#e0a880', hair: '#e8c060', shirt: '#f0e040', pants: '#3a6a5a', fem: 1, pony: 1, hatK: 'sailor', frk: 1, shoe: '#3a6a5a' },
+    moine: { skin: '#c89068', hair: '#3a2a20', shirt: '#e08030', pants: '#e08030', bald: 1, coat: 1, acc: '#a05010', old: 1 },
+    // --- CHAMPIONS (chacun unique : carte, portrait, combat) ---
+    gym4: { skin: '#f0c8a8', hair: '#ffe040', shirt: '#1a1a24', pants: '#ffd020', fem: 1, spiky: 1, pony: 1, goggles: '#2a2a30', zip: 1, acc: '#ffe040', skirt: '#ffd020', shoe: '#ffe040', eye: '#e0a000' },
+    gym5: { skin: '#a8704c', hair: '#1a1030', shirt: '#3a1a6a', pants: '#2a1040', fem: 1, long: 1, coat: 1, acc: '#ffd040', hatK: 'crown', cape: '#6030b0', eye: '#9060f0' },
+    gym6: { skin: '#b07850', hair: '#1a1a1a', shirt: '#c02030', pants: '#1a1a30', bald: 1, mask: '#c02030', mask2: '#ffd040', cape: '#ffd040', belt: '#ffd040', belly: 1, fat: 1.25, tall: 1.12 },
+    gym7: { skin: '#f8e0d0', hair: '#f4f8ff', shirt: '#80c8f0', pants: '#3a6aa0', fem: 1, long: 1, hatK: 'beanie', hat: '#ffffff', hat2: '#80c8f0', scarf: '#ffffff', coat: 1, acc: '#ffffff', eye: '#4aa0e0' },
+    gym8: { skin: '#e0a880', hair: '#e03020', shirt: '#2a1010', pants: '#5a1010', fem: 1, long: 1, spiky: 1, cape: '#e8a020', belt: '#e8a020', coat: 1, acc: '#e8a020', eye: '#f0a020' },
+    cons1: { skin: '#c88a60', hair: '#3ab0e0', shirt: '#2060c0', pants: '#103060', fem: 1, long: 1, flower: '#80e0ff', cape: '#30a0e0', eye: '#30c0e0' },
+    cons2: { skin: '#8a5a40', hair: '#3a2a18', shirt: '#8a6a3a', pants: '#4a3a2a', beard: '#3a2a18', hatK: 'helmet', hat: '#a08048', belly: 1, fat: 1.25, tall: 1.12, grumpy: 1 },
+    cons3: { skin: '#e8d0d8', hair: '#2a1a3a', shirt: '#1a1020', pants: '#1a1020', long: 1, coat: 1, acc: '#a040e0', cape: '#2a1040', shades: 1, boss: 1 },
+    cons4: { skin: '#e0a070', hair: '#ff6020', shirt: '#e04010', pants: '#2a1a1a', spiky: 1, zip: 1, acc: '#ffd040', cape: '#ff8020', grumpy: 1, eye: '#ff6020' },
+    roi: { skin: '#a8704c', hair: '#f0f0f0', shirt: '#2a7a3a', pants: '#1a3a20', hatK: 'crown', beard: '#f0f0f0', cape: '#e8b030', coat: 1, acc: '#e8b030', old: 1, tall: 1.12 },
     jimi: { skin: '#ebb796', hair: '#3b2a1f', shirt: '#f26a1b', pants: '#323a52', glasses: 1, must: '#3b2a1f', eye: '#3a2a1e' }
   };
+  var LOOKV = { old: ['old', 'mamie1', 'mamie2', 'mamie3', 'mamie4', 'papi1', 'papi2', 'papi3', 'papi4', 'papi5', 'moine'], kid: ['kid', 'kid2', 'kid3', 'kid4', 'kid5'], girl: ['girl', 'touriste2', 'vendeuse', 'sportive', 'artiste', 'danseuse', 'pecheuse', 'kid2', 'kid5'], hiker: ['hiker', 'mineur', 'fermier', 'pilote', 'costaud', 'chef', 'mariachi', 'savant'], swim: ['swim', 'surfer', 'sailor', 'tourist', 'pecheuse'], clerk: ['clerk', 'vendeuse', 'chef'] };
+  function lookFor(look, id) { var v = LOOKV[look]; if (!v || !id) return look; var h = 7; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return v[h % v.length]; }
   function drawChar(L, dir, fr) { // dir 0 bas 1 haut 2 gauche 3 droite ; fr 0..3
     var c = cv(16, 24), x = c.getContext('2d');
     function R(col, a, b, w, h) { x.fillStyle = col; x.fillRect(a, b, w, h); }
@@ -1141,5 +1186,5 @@ var ART = (function () {
     if (kind === 'tower') { x.fillStyle = '#4a3a6a'; for (var yy = 0; yy < 64; yy += 16) for (var xx = (yy / 16 % 2) * 8; xx < 64; xx += 16) x.fillRect(xx, yy, 14, 14); }
     return c;
   }
-  return { mon: mon, parts: parts, animOf: animOf, charSheet: charSheet, portrait: portrait, tile: tile, wallTex: wallTex, LOOK: LOOK, cv: cv, sh: sh, flameAt: function (ctx, x, y, s, a) { g = ctx; flame(x, y, s, a); } };
+  return { mon: mon, parts: parts, animOf: animOf, charSheet: charSheet, portrait: portrait, tile: tile, wallTex: wallTex, LOOK: LOOK, lookFor: lookFor, cv: cv, sh: sh, flameAt: function (ctx, x, y, s, a) { g = ctx; flame(x, y, s, a); } };
 })();

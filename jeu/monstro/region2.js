@@ -88,11 +88,11 @@
     'wwwww_wwwww', 'w_________w', 'w_r_____r_w', 'w_________w', 'wwwww_wwwww', 'w_________w', 'w_________w', 'w_r_____r_w', 'w_________w', 'w_________w', 'w_________w', 'w_________w', 'w_________w', 'wwwwwOwwwww'],
     exitTo: ['victoire', 27, 5], npcs: [
       { id: 'palSoin', x: 2, y: 22, dir: 3, look: 'nurse', talk: 'soin' },
-      { id: 'c1', x: 5, y: 16, dir: 0, look: 'swim', talk: 'conseil', hideIf: 'c1' },
-      { id: 'c2', x: 5, y: 12, dir: 0, look: 'gym1', talk: 'conseil', hideIf: 'c2' },
-      { id: 'c3', x: 5, y: 8, dir: 0, look: 'boss', talk: 'conseil', hideIf: 'c3' },
-      { id: 'c4', x: 5, y: 4, dir: 0, look: 'gym3', talk: 'conseil', hideIf: 'c4' },
-      { id: 'roi', x: 5, y: 1, dir: 0, look: 'old', talk: 'roi' }] });
+      { id: 'c1', x: 5, y: 16, dir: 0, look: 'cons1', talk: 'conseil', hideIf: 'c1' },
+      { id: 'c2', x: 5, y: 12, dir: 0, look: 'cons2', talk: 'conseil', hideIf: 'c2' },
+      { id: 'c3', x: 5, y: 8, dir: 0, look: 'cons3', talk: 'conseil', hideIf: 'c3' },
+      { id: 'c4', x: 5, y: 4, dir: 0, look: 'cons4', talk: 'conseil', hideIf: 'c4' },
+      { id: 'roi', x: 5, y: 1, dir: 0, look: 'roi', talk: 'roi' }] });
 
   // magasins des nouvelles villes
   SHOPS.ville4 = ['superpotion', 'hyperpotion', 'totalsoin', 'rappel', 'superball', 'hyperball', 'repousse', 'pelec', 'peau', 'ct17', 'ct18', 'ct12'];
@@ -115,11 +115,11 @@
 
 // ---------------- ARÈNES 4 à 8 + Conseil + Roi ----------------
 var GYM2 = {
-  4: { who: 'VOLTA', look: 'girl', name: 'Championne Volta', badge: 'BADGE ÉCLAIR', team: [[19, 35], [45, 36], [55, 37]], money: 4000, intro: 'Je suis Volta. Mes monstres tournent à l\'énergie solaire. Et au café.', win: 'Court-circuit total… BADGE ÉCLAIR pour toi !', gift: 'ct17' },
-  5: { who: 'ITZEL', look: 'girl', name: 'Championne Itzel', badge: 'BADGE ÉTOILE', team: [[46, 39], [30, 40], [32, 41], [79, 42]], money: 4600, intro: 'Les étoiles m\'ont parlé de toi. Elles ont dit… « il va perdre ».', win: 'Les étoiles se sont trompées. BADGE ÉTOILE !', gift: 'ct29' },
-  6: { who: 'DON RAMÓN', look: 'gym1', name: 'Champion Don Ramón', badge: 'BADGE MASQUE D\'OR', team: [[83, 44], [34, 45], [24, 45], [84, 47]], money: 5200, intro: '¡BIENVENIDO! Ici, on se bat avec le cœur… et avec les poings !', win: 'Tu as du courage, petit. BADGE MASQUE D\'OR !', gift: 'ct07' },
-  7: { who: 'NIEVE', look: 'swim', name: 'Championne Nieve', badge: 'BADGE FLOCON', team: [[28, 49], [26, 50], [77, 50], [28, 52]], money: 5800, intro: 'Le froid rend fort. Montre-moi si ton cœur gèle.', win: 'Ton cœur est brûlant… BADGE FLOCON.', gift: 'ct14' },
-  8: { who: 'SOL', look: 'gym3', name: 'Championne Sol', badge: 'BADGE DRAGON', team: [[92, 52], [89, 53], [39, 53], [93, 55]], money: 7000, intro: 'Je suis la dernière championne. Mes dragons ont vu passer mille dresseurs. Aucun n\'est arrivé au Roi.', win: 'Tu as les 8 badges… Va affronter le Masque à la Tour Mistro, puis le Roi au bout de la Route Victoire.', gift: 'ct02' }
+  4: { who: 'VOLTA', look: 'gym4', name: 'Championne Volta', badge: 'BADGE ÉCLAIR', team: [[19, 35], [45, 36], [55, 37]], money: 4000, intro: 'Je suis Volta. Mes monstres tournent à l\'énergie solaire. Et au café.', win: 'Court-circuit total… BADGE ÉCLAIR pour toi !', gift: 'ct17' },
+  5: { who: 'ITZEL', look: 'gym5', name: 'Championne Itzel', badge: 'BADGE ÉTOILE', team: [[46, 39], [30, 40], [32, 41], [79, 42]], money: 4600, intro: 'Les étoiles m\'ont parlé de toi. Elles ont dit… « il va perdre ».', win: 'Les étoiles se sont trompées. BADGE ÉTOILE !', gift: 'ct29' },
+  6: { who: 'DON RAMÓN', look: 'gym6', name: 'Champion Don Ramón', badge: 'BADGE MASQUE D\'OR', team: [[83, 44], [34, 45], [24, 45], [84, 47]], money: 5200, intro: '¡BIENVENIDO! Ici, on se bat avec le cœur… et avec les poings !', win: 'Tu as du courage, petit. BADGE MASQUE D\'OR !', gift: 'ct07' },
+  7: { who: 'NIEVE', look: 'gym7', name: 'Championne Nieve', badge: 'BADGE FLOCON', team: [[28, 49], [26, 50], [77, 50], [28, 52]], money: 5800, intro: 'Le froid rend fort. Montre-moi si ton cœur gèle.', win: 'Ton cœur est brûlant… BADGE FLOCON.', gift: 'ct14' },
+  8: { who: 'SOL', look: 'gym8', name: 'Championne Sol', badge: 'BADGE DRAGON', team: [[92, 52], [89, 53], [39, 53], [93, 55]], money: 7000, intro: 'Je suis la dernière championne. Mes dragons ont vu passer mille dresseurs. Aucun n\'est arrivé au Roi.', win: 'Tu as les 8 badges… Va affronter le Masque à la Tour Mistro, puis le Roi au bout de la Route Victoire.', gift: 'ct02' }
 };
 var COUNCIL = {
   c1: { name: 'Conseil Marea', who: 'MAREA', team: [[87, 60], [73, 59], [77, 59], [26, 61]], intro: 'Bienvenue au Palais. Je suis Marea, la première du Conseil des 4. Mes vagues vont t\'emporter.', win: 'La marée descend… Continue.' },

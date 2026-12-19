@@ -472,7 +472,7 @@ M('arene3', { name: 'Arène de Cendreville', inside: 1, floor: 'g', floorV: 2, w
   exitTo: ['ville3', 17, 6],
   npcs: [
     { id: 'braise', x: 5, y: 1, dir: 0, look: 'gym3', talk: 'braise' },
-    { id: 'a3a', x: 3, y: 6, dir: 3, look: 'gym3', trainer: { name: 'Cracheur Dino', team: [[42, 25], [43, 26]], money: 520, sight: 3 }, text: 'Ça chauffe ici !', win: 'Éteint…' },
+    { id: 'a3a', x: 3, y: 6, dir: 3, look: 'punk', trainer: { name: 'Cracheur Dino', team: [[42, 25], [43, 26]], money: 520, sight: 3 }, text: 'Ça chauffe ici !', win: 'Éteint…' },
     { id: 'a3b', x: 7, y: 10, dir: 2, look: 'girl', trainer: { name: 'Pyro Léa', team: [[52, 26], [42, 26]], money: 520, sight: 3 }, text: 'Mon Flamévo va te griller !', win: 'Grillée, c\'est moi…' }]
 });
 
@@ -526,7 +526,7 @@ addN('ville1', [
   { id: 'v1_mariachi', x: 8, y: 16, dir: 0, look: 'hiker', text: '♪ Ay, ay, ay, ay… mi Chacha no tiene más que un diente ♪ … C\'est ma chanson. Elle a fait un carton en 1987.' },
   { id: 'v1_tacos', x: 24, y: 13, dir: 2, look: 'old', text: 'Tacos al pastor ! Les monstres adorent. Sauf les Glouglou. Ça leur rappelle la famille.' },
   { id: 'v1_complot', x: 15, y: 1, dir: 0, look: 'kid', text: 'Les monstres de poche qui ont conquis le monde ? Ce sont nos cousins ! Mais nous, on est la branche cachée de la famille. Et leur nom… interdit de le dire ici. Règle n°1 de Mistro.' },
-  { id: 'v1_lucha', x: 4, y: 7, dir: 3, look: 'gym1', text: 'Mon Cactorro porte un masque de luchador. Personne n\'a jamais vu son vrai visage. Même pas lui.' }]);
+  { id: 'v1_lucha', x: 4, y: 7, dir: 3, look: 'costaud', text: 'Mon Cactorro porte un masque de luchador. Personne n\'a jamais vu son vrai visage. Même pas lui.' }]);
 addN('ville2', [
   { id: 'v2_baleine', x: 24, y: 9, dir: 2, look: 'swim', text: 'Le soir, au bord du lagon, une baleine noire chante en morse : M… O… N… S… T… R… O. J\'ai pas dormi depuis.' },
   { id: 'v2_peche', x: 10, y: 16, dir: 1, look: 'old', text: 'Avant la brume, mon mari pêchait des Glouglou tout bleus. Maintenant certains sont violets… et ils mordent.' },

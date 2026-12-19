@@ -62,6 +62,35 @@ var GFX = (function () {
     return c;
   }
   function addBox(g, w, h, d, mat, x, y, z, shadow) { var m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); if (shadow !== false) { m.castShadow = true; m.receiveShadow = true; } g.add(m); return m; }
+  // bâtiments à forme UNIQUE (la même dans toutes les villes) : Centre = rotonde à dôme en Monstro-Ball, Boutique = marché à grand auvent rayé, Arène = colisée à colonnes et drapeaux
+  function specialBld(b, hW, wallC, front, side) { var g = new T.Group(); mapG.add(g); var cx = b.x + b.w / 2, D = b.h - .2, cz = b.y + D / 2, fz = b.y + D, R = Math.min(b.w, D) / 2 - .05;
+    function mesh(geo, mat, x, y, z) { var m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; }
+    var fH = b.kind === 'shop' ? hW : hW * .78, fac = mesh(new T.BoxGeometry(b.w, fH, .5), [side, side, side, side, front, side], cx, fH / 2, fz - .25);
+    if (b.kind === 'center') {
+      mesh(G('rot', function () { return new T.CylinderGeometry(1, 1, 1, 40); }), std(0xfff0f6), cx, hW / 2, cz - .2).scale.set(R, hW, R);
+      var band = mesh(G('rotb', function () { return new T.CylinderGeometry(1.01, 1.01, 1, 40, 1, true); }), std(0xe8386e), cx, hW - .12, cz - .2); band.scale.set(R, .24, R);
+      var dm = new T.MeshStandardMaterial({ color: 0x2f7ae8, roughness: .25, metalness: .1, transparent: true }), dome = mesh(G('dome', function () { return new T.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2); }), dm, cx, hW, cz - .2); dome.scale.set(R * 1.02, R * .9, R * 1.02);
+      var ring = mesh(G('domer', function () { return new T.TorusGeometry(1, .06, 10, 40); }), std(0xffffff), cx, hW + .04, cz - .2); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(R * 1.03);
+      var btn = mesh(G('domeb', function () { return new T.CylinderGeometry(.3, .3, .12, 24); }), std(0xffffff), cx, hW + R * .45, cz - .2 + R * .8); btn.rotation.x = Math.PI / 2 - .6;
+      for (var k = 0; k < 10; k++) { var a = k / 10 * 6.283; if (Math.sin(a) > .3) continue; var w = mesh(G('rwin', function () { return new T.BoxGeometry(.32, .6, .05); }), new T.MeshStandardMaterial({ color: 0x9fe0ff, emissive: 0x4080a0, emissiveIntensity: .3 }), cx + Math.cos(a) * R * 1.01, hW * .55, cz - .2 + Math.sin(a) * R * 1.01); w.lookAt(cx + Math.cos(a) * 9, hW * .55, cz - .2 + Math.sin(a) * 9); }
+      return { rh: R * .9, roofMat: dm }; }
+    if (b.kind === 'shop') {
+      var body = mesh(new T.BoxGeometry(b.w, hW * .95, D - .5), side, cx, hW * .475, cz - .25);
+      var rf = std(0x2f4f9a); mesh(new T.BoxGeometry(b.w + .3, .14, D + .2), rf, cx, hW * .95 + .07, cz);
+      [[-1], [1]].forEach(function (q) { mesh(new T.BoxGeometry(.12, .3, D + .2), std(0xffffff), cx + q[0] * (b.w / 2 + .1), hW * .95 + .25, cz); }); mesh(new T.BoxGeometry(b.w + .3, .3, .12), std(0xffffff), cx, hW * .95 + .25, fz + .05);
+      var stripes = (function () { var c = ART.cv(128, 32), x = c.getContext('2d'); for (var i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#ffffff' : '#2f6fd8'; x.fillRect(i * 16, 0, 16, 32); } var t = new T.CanvasTexture(c); t.wrapS = T.RepeatWrapping; t.repeat.set(Math.max(1, b.w / 2), 1); return t; })();
+      var aw = mesh(G('saw' + b.w, function () { var gg = new T.CylinderGeometry(.55, .55, b.w + .2, 20, 1, true, 0, Math.PI); gg.rotateZ(Math.PI / 2); return gg; }), new T.MeshLambertMaterial({ map: stripes, side: T.DoubleSide }), cx, hW * .78, fz + .25); aw.scale.set(1, .5, .9);
+      for (var p = 0; p < 4; p++) { var px = b.x + .3 + p * (b.w - .6) / 3; mesh(G('scr', function () { return new T.BoxGeometry(.3, .3, .3); }), std([0xffc040, 0x40c070, 0xff6080, 0x80c0ff][p]), px, .15, fz + .35); }
+      return { rh: .5, roofMat: rf.clone ? rf : rf }; }
+    // ARÈNE : colisée
+    var wall = std(wallC || 0xded4ec); mesh(G('col', function () { return new T.CylinderGeometry(1, 1.05, 1, 36); }), wall, cx, hW * .55, cz - .2).scale.set(R * 1.05, hW * 1.1, R * 1.05);
+    for (var i = 0; i < 14; i++) { var a2 = i / 14 * 6.283; var pil = mesh(G('cpil', function () { return new T.CylinderGeometry(.1, .12, 1, 10); }), std(0xffffff), cx + Math.cos(a2) * R * 1.1, hW * .55, cz - .2 + Math.sin(a2) * R * 1.1); pil.scale.y = hW * 1.1;
+      var cren = mesh(G('ccr', function () { return new T.BoxGeometry(.3, .25, .3); }), wall, cx + Math.cos(a2 + .22) * R * 1.02, hW * 1.1 + .12, cz - .2 + Math.sin(a2 + .22) * R * 1.02); cren.rotation.y = -a2; }
+    var topR = mesh(G('ctop', function () { return new T.TorusGeometry(1, .05, 8, 40); }), std(0xffd040), cx, hW * 1.1, cz - .2); topR.rotation.x = Math.PI / 2; topR.scale.setScalar(R * 1.06);
+    var fc = [0xff4060, 0x40a0ff, 0xffd040, 0x60d060]; for (var f = 0; f < 4; f++) { var a3 = f / 4 * 6.283 + .4, fx = cx + Math.cos(a3) * R, fz2 = cz - .2 + Math.sin(a3) * R; mesh(G('fpole', function () { return new T.CylinderGeometry(.03, .03, 1.3, 6); }), std(0x605060), fx, hW * 1.1 + .65, fz2); var fl = mesh(G('flag', function () { return new T.PlaneGeometry(.55, .32); }), new T.MeshLambertMaterial({ color: fc[f], side: T.DoubleSide }), fx + .28, hW * 1.1 + 1.1, fz2); spinners.push && flags3.push(fl); }
+    var emb = mesh(G('cemb', function () { return new T.CylinderGeometry(.45, .45, .1, 6); }), new T.MeshStandardMaterial({ color: 0xffd040, emissive: 0x6a4a00, emissiveIntensity: .4, metalness: .5, roughness: .35 }), cx, hW + .1, fz + .02); emb.rotation.x = Math.PI / 2;
+    return { rh: .6, roofMat: wall }; }
+  var flags3 = [];
   function buildingFront(b) {
     var K = b.kind, c = ART.cv(b.w * 64, 128), x = c.getContext('2d'), base = b.wallc || { house: '#f0e2c6', lab: '#e8eef6', center: '#fffaf6', shop: '#f4f8ff', gym: '#ded4ec', base: '#2a2238' }[K] || '#eee';
     x.fillStyle = base; x.fillRect(0, 0, c.width, 128);
@@ -231,7 +260,7 @@ var GFX = (function () {
   function shade(c, k) { var C = new T.Color(); C.setStyle(hexs(c)); C.convertLinearToSRGB(); var h = {}; C.getHSL(h); C.setHSL(h.h, h.s, Math.max(0, Math.min(1, h.l + k))); return '#' + C.getHexString(); }
   var FACES = {};
   function faceTex(L, shut) { // texture de la sphère de la tête : le visage est centré sur u = .25 (vers +z)
-    var key = JSON.stringify([L.skin, L.eye, L.glasses, L.old, L.fem, L.boss, L.grumpy, shut]); if (FACES[key]) return FACES[key];
+    var key = JSON.stringify([L.skin, L.eye, L.glasses, L.old, L.fem, L.boss, L.grumpy, shut, L.mask, L.beard, L.frk, L.must, L.shades]); if (FACES[key]) return FACES[key];
     var c = ART.cv(512, 256), x = c.getContext('2d'), cx = 128, ey = 138, gap = 30;
     x.fillStyle = hexs(L.skin); x.fillRect(0, 0, 512, 256);
     var gr = x.createRadialGradient(cx, 150, 10, cx, 150, 120); gr.addColorStop(0, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 512, 256);
@@ -255,6 +284,16 @@ var GFX = (function () {
     if (L.must) { x.fillStyle = hexs(L.must); x.beginPath(); x.ellipse(cx - 11, 172, 13, 6, .25, 0, 7); x.ellipse(cx + 11, 172, 13, 6, -.25, 0, 7); x.fill(); }
     else { x.strokeStyle = '#7a2a30'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); if (L.boss) { x.moveTo(cx - 8, 176); x.quadraticCurveTo(cx + 2, 172, cx + 10, 170); } else { x.moveTo(cx - 8, 172); x.quadraticCurveTo(cx, 180, cx + 8, 172); } x.stroke(); }
     if (L.glasses) { x.strokeStyle = '#2a2630'; x.lineWidth = 3.5; [-1, 1].forEach(function (s) { x.strokeRect(cx + s * gap - 16, ey - 16, 32, 30); }); x.beginPath(); x.moveTo(cx - gap + 16, ey - 4); x.lineTo(cx + gap - 16, ey - 4); x.stroke(); x.fillStyle = 'rgba(200,230,255,.18)'; [-1, 1].forEach(function (s) { x.fillRect(cx + s * gap - 15, ey - 15, 30, 28); }); }
+    if (L.frk) { x.fillStyle = 'rgba(150,80,50,.45)'; for (var q = 0; q < 14; q++) { var fs = q % 2 ? 1 : -1; x.beginPath(); x.arc(cx + fs * (34 + (q * 7) % 22), 152 + (q * 5) % 14, 2, 0, 7); x.fill(); } }
+    if (L.beard) { x.fillStyle = hexs(L.beard); x.beginPath(); x.moveTo(cx - 60, 150); x.quadraticCurveTo(cx - 58, 205, cx, 214); x.quadraticCurveTo(cx + 58, 205, cx + 60, 150); x.quadraticCurveTo(cx + 40, 168, cx + 20, 168); x.quadraticCurveTo(cx, 186, cx - 20, 168); x.quadraticCurveTo(cx - 40, 168, cx - 60, 150); x.fill(); x.fillStyle = '#7a2a30'; x.beginPath(); x.ellipse(cx, 180, 8, 3, 0, 0, 7); x.fill(); }
+    if (L.shades) { x.fillStyle = '#18141e'; [-1, 1].forEach(function (s) { x.beginPath(); x.ellipse(cx + s * gap, ey, 19, 14, 0, 0, 7); x.fill(); }); x.fillRect(cx - gap, ey - 4, gap * 2, 4); x.fillStyle = 'rgba(255,255,255,.35)'; [-1, 1].forEach(function (s) { x.beginPath(); x.ellipse(cx + s * gap - 6, ey - 5, 6, 3, -.4, 0, 7); x.fill(); }); }
+    if (L.mask) { // masque de luchador : couvre le visage, trous autour des yeux et de la bouche, flammes sur le front
+      var mk = hexs(L.mask), m2 = hexs(L.mask2 || '#ffd040'); x.fillStyle = mk; x.fillRect(0, 0, 512, 256);
+      x.fillStyle = m2; x.beginPath(); x.moveTo(cx - 70, 60); for (var f2 = 0; f2 <= 6; f2++) x.lineTo(cx - 70 + f2 * 23.3, f2 % 2 ? 118 : 70); x.lineTo(cx + 70, 60); x.fill();
+      [-1, 1].forEach(function (s2) { var ex2 = cx + s2 * gap; x.fillStyle = m2; x.beginPath(); x.ellipse(ex2, ey, 24, 22, s2 * .4, 0, 7); x.fill(); x.fillStyle = hexs(L.skin); x.beginPath(); x.ellipse(ex2, ey, 17, 19, 0, 0, 7); x.fill();
+        x.fillStyle = '#1c1020'; x.beginPath(); x.ellipse(ex2, ey + 1, 10, 14, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(ex2 - 3, ey - 5, 4, 0, 7); x.fill(); });
+      x.fillStyle = m2; x.beginPath(); x.ellipse(cx, 178, 22, 14, 0, 0, 7); x.fill(); x.fillStyle = hexs(L.skin); x.beginPath(); x.ellipse(cx, 178, 16, 9, 0, 0, 7); x.fill(); x.strokeStyle = '#7a2a30'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx - 9, 176); x.quadraticCurveTo(cx, 184, cx + 9, 176); x.stroke();
+      x.strokeStyle = m2; x.lineWidth = 4; [[60, 1], [196, 1]].forEach(function () {}); }
     var t = tex(c); t.anisotropy = 4; return (FACES[key] = t); }
   function clothTex(L, kind) { // tissu peint : veste avec fermeture, poches, bandes ; blouse ; t-shirt
     var key = kind + JSON.stringify([L.shirt, L.acc, L.coat, L.pack, L.zip]); if (FACES[key]) return FACES[key];
@@ -280,7 +319,7 @@ var GFX = (function () {
     x.fillStyle = hexs(L.logo || L.hat); x.beginPath(); x.arc(64, 84, 15, 0, 7); x.fill(); x.fillStyle = hexs(L.acc || '#fff'); x.beginPath(); x.arc(64, 84, 6, 0, 7); x.fill(); x.fillRect(46, 82, 36, 4);
     var t = tex(c); return (FACES[key] = t); }
   function hairGeo(L) { // sphère déformée : les cheveux couvrent le haut et l'arrière, mèches arrondies sur le front, cheveux longs qui tombent
-    var k = 'hair' + (L.long ? 1 : 0) + (L.spiky ? 1 : 0) + (L.old ? 1 : 0) + (L.bun ? 1 : 0); return G(k, function () {
+    var k = 'hair' + (L.long ? 1 : 0) + (L.spiky ? 1 : 0) + (L.old ? 1 : 0) + (L.bun ? 1 : 0) + (L.curly ? 'c' : '') + (L.pony ? 'p' : ''); return G(k, function () {
       var g = new T.SphereGeometry(.356, 72, 48); g.rotateX(Math.PI / 2); var p = g.attributes.position, v = new T.Vector3();
       function sm(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
       for (var i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); var n = v.clone().normalize(), front = Math.max(0, n.z), phi = Math.atan2(n.x, n.z);
@@ -289,11 +328,34 @@ var GFX = (function () {
         var b = bb + (fb - bb) * sm(.15, .8, front); // limite basse des cheveux selon l'angle
         var d = n.y - b;
         if (d < 0) v.multiplyScalar(.84 + .1 * Math.max(0, 1 + d * 12)); // sous la limite : rentré dans la tête (bord en douceur)
-        else { var puff = 1 + .025 * Math.sin(phi * 14 + n.y * 7) * sm(0, .2, d) + (L.spiky ? Math.max(0, Math.cos(phi * 5)) * Math.max(0, n.y) * .12 : 0);
+        else { var puff = 1 + (L.curly ? .07 * Math.abs(Math.sin(phi * 9) * Math.sin(n.y * 11)) + .04 : .025 * Math.sin(phi * 14 + n.y * 7)) * sm(0, .2, d) + (L.spiky ? Math.max(0, Math.cos(phi * 5)) * Math.max(0, n.y) * .12 : 0);
           v.multiplyScalar(puff);
           if (L.long && n.y < .1 && front < .22) { var k2 = sm(.1, -.9, n.y); v.y -= k2 * .26; v.x *= 1 + k2 * .12; v.z = v.z * (1 + k2 * .1) - k2 * .02; } }
         p.setXYZ(i, v.x, v.y, v.z); }
       g.computeVertexNormals(); return g; }); }
+  // accessoires en plus des PNJ : chapeaux, canne, écharpe, tablier, cape, queue de cheval, fleur, couronne, lunettes de plongée, chauve
+  function chibiX(L, body, head, hr, hairM, arms, M, sph, cyl, torso) {
+    function lat(key, prof, mat, y, ow) { var m = new T.Mesh(G(key, function () { return new T.LatheGeometry(prof.map(function (q) { return new T.Vector2(q[0], q[1]); }).reverse(), 32); }), mat); m.position.y = y; m.castShadow = true; head.add(m); if (ow !== 0) outlineOf(m, ow || .012); return m; }
+    if (L.bald) { hr.visible = false; if (L.old) [-1, 1].forEach(function (s) { head.add(M(sph, hairM, s * .29, .0, -.12, .13, .16, .2)); }); }
+    var hk = L.hatK, hc = toon(L.hat || 0xc8a060), h2 = toon(L.hat2 || shade(L.hat || 0xc8a060, -.25));
+    if (hk === 'straw') { lat('hStraw', [[0, .3], [.2, .3], [.3, .24], [.33, .1], [.36, .08], [.56, .06], [.6, .04], [.6, .03], [0, .03]], hc, .08); lat('hBand', [[.335, .1], [.345, .14], [.335, .16]], h2, .08, 0); }
+    if (hk === 'sombrero') { lat('hSomb', [[0, .5], [.12, .48], [.2, .35], [.25, .14], [.32, .1], [.72, .14], [.8, .2], [.82, .17], [.7, .08], [.3, .05], [0, .05]], hc, .06); lat('hSombB', [[.27, .12], [.31, .16], [.27, .2]], h2, .06, 0); }
+    if (hk === 'beanie') { lat('hBean', [[0, .44], [.16, .42], [.3, .34], [.37, .18], [.38, .05], [.39, .0], [0, 0]], hc, .1); lat('hBeanR', [[.385, -.02], [.395, .05], [.385, .1]], h2, .1, 0); head.add(M(sph, h2, 0, .58, -.02, .14, .14, .14)); }
+    if (hk === 'sailor') { lat('hSail', [[0, .2], [.3, .19], [.36, .14], [.37, .02], [0, .02]], toon(0xffffff), .2); lat('hSailB', [[.37, .02], [.4, .07], [.37, .1]], toon(0x203a80), .2, 0); }
+    if (hk === 'beret') { var br = lat('hBeret', [[0, .14], [.3, .13], [.42, .07], [.36, .0], [0, .0]], hc, .26); br.rotation.z = .25; br.position.x = .05; }
+    if (hk === 'helmet') { lat('hHelm', [[0, .42], [.2, .4], [.34, .28], [.38, .1], [.46, .05], [.47, .02], [0, .02]], hc, .05); var lamp = M(cyl, toon(0xfff2a0), 0, .32, .33, .1, .06, .1, 0); lamp.rotation.x = 1.4; head.add(lamp); }
+    if (hk === 'crown') { var cr = lat('hCrown', [[.22, 0], [.23, .16], [.21, .16], [.2, .02]], new T.MeshStandardMaterial({ color: 0xffd040, metalness: .7, roughness: .3, side: T.DoubleSide }), .3, 0); for (var c2 = 0; c2 < 6; c2++) { var a = c2 / 6 * 6.283, pt = M(G('cpt', function () { return new T.ConeGeometry(.04, .12, 6); }), cr.material, Math.sin(a) * .22, .52, Math.cos(a) * .22, 1, 1, 1, 0); head.add(pt); head.add(M(sph, toon(c2 % 2 ? 0xe02050 : 0x30a0f0), Math.sin(a) * .225, .38, Math.cos(a) * .225, .05, .05, .05, 0)); } }
+    if (hk === 'band') { lat('hBandd', [[.385, .1], [.395, .15], [.385, .2]], hc, .0, 0); }
+    if (hk === 'chef') { lat('hChef', [[0, .62], [.22, .6], [.32, .5], [.3, .32], [.26, .22], [.3, .1], [.3, .02], [0, .02]], toon(0xffffff), .22); }
+    if (L.flower) { var fl = new T.Group(); fl.position.set(.25, .26, .14); head.add(fl); for (var p = 0; p < 5; p++) { var a2 = p / 5 * 6.283; fl.add(M(sph, toon(L.flower), Math.cos(a2) * .05, Math.sin(a2) * .05, 0, .06, .06, .03, 0)); } fl.add(M(sph, toon(0xffe040), 0, 0, .01, .04, .04, .03, 0)); }
+    if (L.pony) { var pn = M(sph, hairM, 0, .08, -.4, .14, .32, .14); pn.rotation.x = .5; head.add(pn); }
+    if (L.goggles) { var gg = lat('hGog', [[.36, .0], [.375, .05], [.36, .1]], toon(L.goggles), .16, 0); [-1, 1].forEach(function (s) { var l = M(cyl, toon(0x60d0ff), s * .12, .2, .32, .1, .04, .1, 0); l.rotation.x = 1.3; head.add(l); }); }
+    if (L.scarf) { var sc = new T.Mesh(G('tScarf', function () { return new T.TorusGeometry(.15, .05, 10, 24); }), toon(L.scarf)); sc.rotation.x = Math.PI / 2; sc.position.y = .67; sc.castShadow = true; body.add(sc); outlineOf(sc, .01); var tl = M(cyl, toon(L.scarf), .06, .56, .14, .07, .2, .03); tl.rotation.z = .2; body.add(tl); }
+    if (L.apron) { var ap = M(G('tApr', function () { return new T.CylinderGeometry(.18, .23, .4, 20, 1, true, -1.1, 2.2); }), toon(L.apron), 0, .42, .006, 1, 1, .85, .01); ap.material.side = T.DoubleSide; body.add(ap); }
+    if (L.cape) { var cp = M(G('tCape', function () { return new T.CylinderGeometry(.19, .32, .62, 24, 1, true, Math.PI * .6, Math.PI * .8); }), toon(L.cape), 0, .38, -.01, 1, 1, .9, .012); cp.material.side = T.DoubleSide; body.add(cp); }
+    if (L.cane) { var cn = new T.Mesh(G('tCane', function () { var c = new T.CatmullRomCurve3([new T.Vector3(0, -.62, 0), new T.Vector3(0, 0, 0), new T.Vector3(.03, .06, 0), new T.Vector3(.09, .07, 0), new T.Vector3(.12, .03, 0)]); return new T.TubeGeometry(c, 20, .018, 8); }), toon(0x6a4022)); cn.position.set(0, -.22, .04); arms[1].add(cn); outlineOf(cn, .008); arms[1].rotation.x = -.25; }
+    if (L.belly) { body.add(M(sph, toon(L.shirt), 0, .45, .07, .3, .26, .24)); }
+  }
   function chibi(L) {
     var g = new T.Group(), body = new T.Group(); g.add(body);
     var skin = toon(L.skin), hairM = toon(L.hair), pants = toon(L.pants), shoe = toon(L.shoe || 0x2a2a36), sole = toon(0xf2f0ea);
@@ -332,8 +394,9 @@ var GFX = (function () {
       brim.position.set(0, .035, .26); brim.rotation.x = .16; brim.castShadow = true; cg.add(brim); outlineOf(brim, .01);
       cg.add(M(sph, toon(L.acc || L.hat), 0, .345, 0, .08, .05, .08, 0)); }
     if (L.spiky) for (var k = 0; k < 5; k++) { var sp2 = M(G('tcone', function () { return new T.ConeGeometry(.11, .34, 14); }), hairM, -.2 + k * .1, .3 - Math.abs(k - 2) * .04, -.06, 1, 1, 1); sp2.rotation.z = (2 - k) * .42; sp2.rotation.x = -.65; head.add(sp2); }
+    chibiX(L, body, head, hr, hairM, arms, M, sph, cyl, torso);
     g.userData.rig = { body: body, legs: legs, arms: arms, head: head, face: fm, open: open, shut: shut, blinkT: 1 + Math.random() * 3 };
-    body.scale.setScalar(1.5);
+    body.scale.setScalar(1.5 * (L.tall || 1)); if (L.fat) { torso.scale.x *= L.fat; torso.scale.z *= L.fat; }
     return g;
   }
   var mats = [];
@@ -389,7 +452,7 @@ var GFX = (function () {
   function loadMap(m, flags) {
     mats.length = 0;
     if (mapG) { world.remove(mapG); mapG.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
-    clearChars(); removable = {}; waterMats = []; fires = []; doorArrows = []; spinners = []; bldFade = [];
+    clearChars(); removable = {}; waterMats = []; fires = []; doorArrows = []; spinners = []; bldFade = []; flags3 = [];
     mapG = new T.Group(); world.add(mapG);
     FL = flags; var gc = groundCanvas(m), gt = tex(gc, false); gt.anisotropy = 4;
     var ground = new T.Mesh(new T.PlaneGeometry(m.w, m.h), new T.MeshLambertMaterial({ map: gt }));
@@ -455,15 +518,17 @@ var GFX = (function () {
       b.mapid = m.id; if (b.kind === 'house' && !b.wallc) b.wallc = ['#f8b8c8', '#a8e0d8', '#f8e08a', '#f8b880', '#d0b8f0', '#f4ecd8'][(b.x * 7 + b.y * 3) % 6];
       var hW = b.kind === 'gym' || b.kind === 'base' ? 2.3 : b.kind === 'lab' || b.kind === 'center' || b.kind === 'shop' ? 2.1 : 1.8;
       var wallC = b.wallc ? new T.Color(b.wallc) : { house: 0xf0e2c6, lab: 0xe8eef6, shop: 0xf4f8ff, center: 0xfff0f6, gym: 0xded4ec, base: 0x2a2238 }[b.kind];
-      var front = new T.MeshLambertMaterial({ map: buildingFront(b) }), side = std(wallC);
+      var front = new T.MeshLambertMaterial({ map: buildingFront(b) }), side = std(wallC), rh, roofMat, SPK = b.kind === 'center' || b.kind === 'shop' || b.kind === 'gym';
+      if (!SPK) {
       var bx = new T.Mesh(new T.BoxGeometry(b.w, hW, b.h - .2), [side, side, side, side, front, side]);
       bx.position.set(b.x + b.w / 2, hW / 2, b.y + (b.h - .2) / 2); bx.castShadow = bx.receiveShadow = true; mapG.add(bx);
       // toit en pente
-      var rh = b.kind === 'base' ? .5 : b.kind === 'center' || b.kind === 'shop' ? .55 : Math.min(1.5, b.h * .38 + .35);
+      rh = b.kind === 'base' ? .5 : Math.min(1.5, b.h * .38 + .35);
       var rs = new T.Shape(); rs.moveTo(-b.h / 2 - .35, -.08); rs.lineTo(0, rh); rs.lineTo(b.h / 2 + .35, -.08); rs.lineTo(-b.h / 2 - .35, -.08);
       var rg = new T.ExtrudeGeometry(rs, { depth: b.w + .5, bevelEnabled: false }); rg.rotateY(Math.PI / 2); rg.translate(-(b.w + .5) / 2, 0, 0);
-      var roof = new T.Mesh(rg, new T.MeshLambertMaterial({ color: 0xffffff, map: roofTex(b.roof) }));
+      var roof = new T.Mesh(rg, new T.MeshLambertMaterial({ color: 0xffffff, map: roofTex(b.roof) })); roofMat = roof.material;
       if (b.kind === 'house') { var ch2 = addBox(mapG, .35, .9, .35, std(0xa05a40), b.x + b.w * .75, hW + rh * .6, b.y + b.h * .35); } roof.position.set(b.x + b.w / 2, hW, b.y + (b.h - .2) / 2); roof.castShadow = true; mapG.add(roof);
+      } else { var sp = specialBld(b, hW, wallC, front, side); rh = sp.rh; roofMat = sp.roofMat; }
       var bg = new T.Group(); mapG.add(bg); var fz = b.y + b.h - .2, dx = b.x + (b.doorX >= 0 ? b.doorX : (b.w / 2 | 0)) + .5;
       // PORCHE : encadrement de porte en relief, auvent, paillasson, lampe — on voit tout de suite où entrer
       if (b.doorX >= 0) {
@@ -491,7 +556,7 @@ var GFX = (function () {
       }
       if (b.kind === 'shop') { var bl = ball3d(.42); bl.position.set(b.x + b.w / 2, hW + rh + .7, b.y + (b.h - .2) / 2); bg.add(bl); spinners.push(bl); }
       // pour l'effet « transparent » quand le bâtiment cache le héros
-      var fm = [front, side, roof.material]; fm.forEach(function (mm) { mm.transparent = true; mm.opacity = 1; });
+      var fm = [front, side, roofMat]; fm.forEach(function (mm) { mm.transparent = true; mm.opacity = 1; });
       bldFade.push({ b: b, mats: fm, o: 1 });
     });
     // éclairage selon le lieu
@@ -518,7 +583,7 @@ var GFX = (function () {
       hemi.intensity = BASEL[0] * (1 - .45 * MYS); sun.intensity = BASEL[1] * (1 - .55 * MYS); if (world.fog) { world.fog.near = BASEL[2] - (BASEL[2] - 5) * MYS; world.fog.far = BASEL[3] - (BASEL[3] - 22) * MYS; } }
     var tt = clock;
     doorArrows.forEach(function (a, i) { a.material.opacity = .35 + .35 * Math.sin(tt * 4 + i); a.position.y = .04; });
-    spinners.forEach(function (s, i) { s.rotation.y = tt * 1.2 + i; });
+    spinners.forEach(function (s, i) { s.rotation.y = tt * 1.2 + i; }); flags3.forEach(function (f, i) { f.rotation.y = Math.sin(tt * 3 + i) * .35; });
     bldFade.forEach(function (f) { var b = f.b, hide = !inside && x >= b.x - 1.2 && x < b.x + b.w + 1.2 && y < b.y + b.h - .5 && y > b.y - 4.5; var to = hide ? .28 : 1; f.o += (to - f.o) * Math.min(1, dt * 8); f.mats.forEach(function (mm) { mm.opacity = f.o; mm.depthWrite = f.o > .95; }); });
     wShake = Math.max(0, wShake - dt * .6); var shx = (Math.random() - .5) * wShake, shy = (Math.random() - .5) * wShake;
     cam.position.set(camT.x + shx, hgt + shy, camT.z + dist * .92); cam.lookAt(camT.x + shx * .5, 0, camT.z - .4);

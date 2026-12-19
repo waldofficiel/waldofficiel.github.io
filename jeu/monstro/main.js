@@ -35,6 +35,7 @@ function enterMap(id, x, y, dir) {
   GFX.loadMap(MAP, S.flags);
   GFX.makeChar('hero', null, false, ART.LOOK.hero);
   (MAP.npcs || []).forEach(function (d) {
+    if (d.look && !d.look0 && !/^(c[1-4]|roi|champ\d|rocco|marine|braise|prof|rival|maman|mamie|aide|garde0|palSoin|taxi)$/.test(d.id)) { d.look0 = d.look; d.look = ART.lookFor(d.look, d.id); }
     var n = { def: d, x: d.x, y: d.y, dir: d.dir || 0, fr: 0, vis: npcVisible(d), t: R() * 3, mv: 0 };
     NPC[d.id] = n;
     if (d.mon) GFX.makeChar(d.id, null, d.mon);
