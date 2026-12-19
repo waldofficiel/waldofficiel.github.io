@@ -1279,6 +1279,110 @@ var MON3D = (function () {
     return { head: H, body: B, ey: .18, gap: .4, es: .26, st: 'big', iris: '#1a1a2a', mouth: 'none', blush: true };
   }
   CUSB[78] = hummer;
+  // ================= LOT 6 : LÉGENDAIRES =================
+  var BOLTP = [[-.04, 0], [.05, 0], [.02, .12], [.1, .12], [-.02, .34], [.01, .19], [-.08, .19]];
+  function outDir(g, x, y, z, tx, ty, tz) { g.lookAt(tx, ty, tz); g.rotateX(Math.PI / 2); return g; }
+  // ---- TEMPESTOR : oiseau-tonnerre (grandes ailes nuit à pointes électriques, crête d'éclairs, queue en éventail)
+  function thunderX(rig, root, id, c) { var bd = grp(root, 0, .4, 0); rig.body = bd; rig.fly = 1;
+    var GOLD = toon('#ffffff', { map: bodyTex('#f8c820', '#fff0a8', 'fur', null, true), bump: .12 }), CRM = toon('#fff4c0'), NAVY = toon('#24245a'), NAVY2 = toon('#34347a'), CY = toon('#80f0ff', { em: '#40d0ff', ei: 1 }), BK = toon('#ffb030');
+    var B = E(bd, GOLD, 0, .42, -.02, .17, .27, .19); rig.B = B; bd.rotation.x = .12;
+    for (var f = 0; f < 6; f++) E(bd, CRM, (f % 3 - 1) * .07, .5 - Math.floor(f / 3) * .09, .16, .07, .07, .05, .006);
+    var hd = grp(bd, 0, .74, .08); rig.head = hd; var H = E(hd, GOLD, 0, .06, 0, .18, .16, .17); rig.H = H;
+    beakG(hd, toon('#e8b040'), .03, .13, .13, .09); [-1, 1].forEach(function (s) { E(hd, GOLD, s * .08, .13, .1, .07, .025, .05, .006).rotation.z = s * .45; });
+    for (var k = 0; k < 5; k++) { var cr = grp(hd, (k - 2) * .035, .2, -.04 - Math.abs(k - 2) * .02); cr.rotation.set(-.5 - Math.abs(k - 2) * .15, 0, (k - 2) * .28); flat(cr, CY, 'bolt2', BOLTP, .02, .006).scale.setScalar(.75 - Math.abs(k - 2) * .1); }
+    [-1, 1].forEach(function (s) { var w = grp(bd, s * .16, .58, -.04); w.rotation.set(-.2, s * .35, 0); var inn = grp(w, 0, 0, 0); inn.scale.set(s, 1, 1);
+      for (var i = 0; i < 8; i++) { var t = i / 7, fg = grp(inn, .02 + t * .05, -.02 - t * .1, -i * .006); fg.rotation.z = -1.05 - t * .95; var L = .5 + Math.sin(t * 2.6) * .22; featherG(fg, i % 2 ? NAVY : NAVY2, L, .09); var tip = grp(fg, .02, L * .95, .01); flat(tip, CY, 'bolt2', BOLTP, .02, .005).scale.setScalar(.5); }
+      for (var j = 0; j < 5; j++) { var t2 = j / 4, cg = grp(inn, .02 + t2 * .03, -.01 - t2 * .05, .02); cg.rotation.z = -1.1 - t2 * .8; featherG(cg, GOLD, .22, .07); }
+      P(rig, 'wing', w, s, 0, { kind: 'feather', fq: 2.2 }); });
+    var tf = tailFan(rig, bd, .22, -.18, 7, .34, [NAVY, NAVY2], -2.3); for (var q = 0; q < 3; q++) { var tb = grp(tf, (q - 1) * .12, .38, .01); tb.rotation.z = -(q - 1) * .3; flat(tb, CY, 'bolt2', BOLTP, .02, .005).scale.setScalar(.6); }
+    birdFeet(rig, bd, .08, .16, 1.4, BK, true);
+    for (var z = 0; z < 4; z++) { var sp = grp(bd, Math.cos(z * 1.6) * .55, .3 + (z % 4) * .15, Math.sin(z * .8) * .35); sp.rotation.z = z; flat(sp, CY, 'bolt2', BOLTP, .01, 0).scale.setScalar(.35); P(rig, 'blink', sp, 1, z); }
+    return { head: H, body: B, ey: .18, gap: .42, es: .26, st: 'fierce', iris: '#40e0ff', mouth: 'none', blush: false };
+  }
+  // ---- GLACIOR : lion de glace en armure d'acier (crinière d'éclats, crêtes de cristal, couronne)
+  function iceLion(rig, root, id, c) { var bd = grp(root, 0, 0, 0); rig.body = bd;
+    var FUR = toon('#ffffff', { map: bodyTex('#a8e8f8', '#ffffff', 'fur', null, true), bump: .12 }), STEEL = toon('#ffffff', { map: bodyTex('#6e7e98', '#9aaac0', 'metal', null, false), bump: .15 }), ICE = toon('#c8f4ff', { em: '#60c8ff', ei: .45 }), WH = toon('#f4fcff'), CRG = G('crys', function () { var g = new T.OctahedronGeometry(1, 0); g.scale(.4, 1, .4); return g; });
+    ICE.transparent = true; ICE.opacity = .88;
+    function crys(par, x, y, z, s, rx, rz) { var m = new T.Mesh(CRG, ICE); m.position.set(x, y, z); m.scale.setScalar(s); m.rotation.set(rx || 0, 0, rz || 0); par.add(m); outline(m, .006); return m; }
+    var B = E(bd, FUR, 0, .44, -.02, .22, .22, .34); rig.B = B;
+    E(bd, STEEL, 0, .6, -.04, .19, .07, .27, .01); E(bd, STEEL, 0, .44, .3, .15, .17, .06, .01); E(bd, toon('#c8f4ff', { em: '#80e0ff', ei: .9 }), 0, .46, .36, .05, .05, .02, .004);
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (q, i) { var l = grp(bd, q[0] * .13, .36, q[1] * .22); C(l, FUR, .28, .075, .065, .01); E(l, STEEL, 0, -.14, .02, .08, .1, .08, .008); pawG(l, WH, -.33, .02, 1.25, { claw: ICE }); P(rig, 'leg', l, q[0], i); });
+    for (var s2 = 0; s2 < 7; s2++) { var u = s2 / 6; crys(bd, 0, .66 + Math.sin(u * Math.PI) * .03, .2 - u * .5, .07 + Math.sin(u * Math.PI) * .07, -.4 - u * .6, 0); }
+    var hd = grp(bd, 0, .72, .34); rig.head = hd; var H = E(hd, FUR, 0, .06, 0, .2, .18, .19); rig.H = H;
+    E(hd, WH, 0, .0, .14, .1, .075, .08, .006); E(hd, toon('#2a3448'), 0, .04, .22, .03, .022, .02, .003);
+    [-1, 1].forEach(function (s) { var e = grp(hd, s * .13, .2, -.02); E(e, FUR, 0, 0, 0, .05, .05, .02, .008); P(rig, 'ear', e, s); });
+    for (var m = 0; m < 30; m++) { var rr = m < 18 ? .19 : .14, a = (m < 18 ? m / 18 : (m - 18) / 12 + .04) * 6.283, px = Math.cos(a) * rr, py = .04 + Math.sin(a) * rr * .95, sp = cone(hd, ICE, .05, (m < 18 ? .24 : .17) + (m % 3) * .05, px, py, m < 18 ? -.1 : -.05, 0, 0, .004); sp.lookAt(px * 6, py * 6 - .2, -1.2); sp.rotateX(Math.PI / 2); }
+    for (var k = 0; k < 5; k++) crys(hd, (k - 2) * .06, .24 + (k === 2 ? .04 : 0), -.02, .05 + (k === 2 ? .04 : 0), 0, -(k - 2) * .3);
+    var tl = grp(bd, 0, .5, -.34); rig.tail = chain(rig, tl, 6, .08, .05, .03, FUR, 'tail', [2.2, 0, 0], .008); crys(rig.tail[5], 0, -.08, 0, .09, Math.PI, 0);
+    for (var z = 0; z < 10; z++) { var fr = E(bd, toon('#ffffff', { em: '#c0f0ff', ei: .8 }), Math.cos(z * 1.7) * .4, .2 + (z % 5) * .14, Math.sin(z * 1.7) * .45, .014, .014, .014, 0); P(rig, 'blink', fr, 1, z); }
+    return { head: H, body: B, ey: .16, gap: .42, es: .23, st: 'fierce', iris: '#c8ffff', mouth: 'fang', my: -.45, blush: false };
+  }
+  // ---- MONSTRO : titan dragon du chaos (debout, cœur rouge qui brille, cornes d'or, grandes ailes, queue à pointes)
+  function chaosX(rig, root, id, c) { var bd = grp(root, 0, 0, 0); rig.body = bd; var k = 1.3;
+    var SC = toon('#ffffff', { map: bodyTex('#302040', '#5a2840', 'scale', null, true), bump: .08 }), BEL = toon('#4a2034'), RED = toon('#ff2040', { em: '#c01030', ei: 1 }), GOLD = toon('#f8d030', { em: '#6a4a00', ei: .3 }), CLAW = toon('#f4ecd0'), MEM = toon('#a01838'); MEM.side = T.DoubleSide;
+    var B = E(bd, SC, 0, .55 * k, 0, .28 * k, .34 * k, .24 * k); rig.B = B; E(bd, BEL, 0, .52 * k, .14, .2 * k, .28 * k, .14, 0);
+    for (var r = 0; r < 5; r++) tube(bd, toon('#2a1020'), [[-.18 * k, (.36 + r * .1) * k, .22 * k], [0, (.34 + r * .1) * k, .27 * k], [.18 * k, (.36 + r * .1) * k, .22 * k]], .008, .008, 0);
+    var core = E(bd, RED, 0, .72 * k, .3 * k, .07, .07, .04, .006); P(rig, 'blink', core, 1); var rg = new T.Mesh(G('crr', function () { return new T.TorusGeometry(1, .15, 6, 24); }), GOLD); rg.scale.setScalar(.1); rg.position.set(0, .72 * k, .29 * k); bd.add(rg);
+    [-1, 1].forEach(function (s, i) { var th = grp(bd, s * .17 * k, .3 * k, 0); E(th, SC, 0, 0, 0, .13 * k, .17 * k, .15 * k, .01); var sh = grp(th, 0, -.15 * k, .03); C(sh, SC, .14 * k, .08, .065, .01); pawG(sh, SC, -.2 * k, .05, 1.7, { claw: GOLD }); P(rig, 'leg', th, s, i); });
+    [-1, 1].forEach(function (s, i) { var a = grp(bd, s * .3 * k, .78 * k, .04); a.rotation.set(-.4, 0, s * .45); E(a, SC, 0, -.03, 0, .1, .1, .1, .01); C(a, SC, .22 * k, .07, .06, .01); var fa = grp(a, 0, -.26 * k, 0); fa.rotation.x = -.6; C(fa, SC, .18 * k, .06, .05, .008); var hn = E(fa, SC, 0, -.22 * k, 0, .07, .06, .07, .008); for (var f = -1; f <= 1; f++) cone(hn, CLAW, .25, .9, f * .5, -.3, .5, 2.6, 0, .002).scale.setScalar(.1);
+      for (var p = 0; p < 3; p++) cone(a, GOLD, .03, .12, s * .06, -.02 - p * .06, -.06, -.8, s * .9, .004); P(rig, 'arm', a, s, i); });
+    var hd = grp(bd, 0, 1.0 * k, .1); rig.head = hd; var H = E(hd, SC, 0, .08, 0, .2, .17, .19); rig.H = H;
+    E(hd, SC, 0, .02, .16, .13, .09, .12, .008); E(hd, BEL, 0, -.05, .15, .11, .04, .1, .006); [-1, 1].forEach(function (s) { cone(hd, CLAW, .015, .05, s * .06, -.03, .25, Math.PI, 0, .003); E(hd, toon('#1a0a14'), s * .045, .06, .27, .012, .008, .008, 0); E(hd, SC, s * .1, .16, .1, .07, .025, .05, .006).rotation.z = s * .4; });
+    [-1, 1].forEach(function (s) { horn(hd, GOLD, s * .12, .2, -.06, .32, .04, s, 1.8); horn(hd, GOLD, s * .17, .12, -.1, .15, .025, s, 1); });
+    for (var q = 0; q < 8; q++) { var u = q / 7, sp = cone(bd, q % 2 ? RED : toon('#1a0a14'), .04, .14 - u * .05, 0, (.95 - u * .5) * k, (-.2 - u * .05) * k, -.6 - u * .4, 0, .005); }
+    batWing(rig, bd, .22 * k, .85 * k, -.12, 1.6, GOLD, MEM);
+    var tl = grp(bd, 0, .3 * k, -.25 * k); rig.tail = chain(rig, tl, 8, .11 * k, .1 * k, .03, SC, 'tail', [2.1, 0, 0], .01); var tp = grp(rig.tail[7], 0, -.08, 0); for (var t = 0; t < 5; t++) { var a2 = t * 1.26; cone(tp, t % 2 ? GOLD : RED, .03, .14, Math.cos(a2) * .03, 0, Math.sin(a2) * .03, Math.sin(a2) * 1.2, -Math.cos(a2) * 1.2, .004); }
+    return { head: H, body: B, ey: .2, gap: .42, es: .2, st: 'fierce', iris: '#f8d030', mouth: 'fang', my: -.3, blush: false };
+  }
+  // ---- MISTRO : gardienne céleste (féline ailée qui flotte, oreilles-rubans, auréole, 4 ailes irisées, longue queue)
+  function graceX(rig, root, id, c) { var bd = grp(root, 0, .3, 0); rig.body = bd; rig.fly = 1.2;
+    var WH = toon('#ffffff', { map: bodyTex('#f8f2ff', '#ffffff', 'fur', null, false), bump: .08 }), VI = toon('#c070f0', { em: '#8040c0', ei: .35 }), PK = toon('#f8a0d0'), GEM = toon('#ff80d0', { em: '#ff40c0', ei: 1 }), HAL = toon('#ffe8f8', { em: '#ff90e0', ei: 1 });
+    var B = E(bd, WH, 0, .38, -.06, .14, .16, .2); rig.B = B; E(bd, WH, 0, .46, .1, .1, .1, .08, .006);
+    [-1, 1].forEach(function (s, i) { var l = grp(bd, s * .07, .32, .08); l.rotation.x = .3; C(l, WH, .18, .035, .025, .006); E(l, PK, 0, -.2, .01, .035, .025, .04, .005); P(rig, 'arm', l, s, i); var b = grp(bd, s * .08, .3, -.16); b.rotation.x = 1.1; C(b, WH, .14, .04, .025, .006); P(rig, 'leg', b, s, i); });
+    var hd = grp(bd, 0, .66, .08); rig.head = hd; var H = E(hd, WH, 0, .06, 0, .19, .17, .17); rig.H = H;
+    E(hd, WH, 0, .0, .13, .07, .05, .05, 0); E(hd, PK, 0, .03, .175, .02, .015, .012, .003);
+    var gm = E(hd, GEM, 0, .17, .14, .028, .036, .015, .004); P(rig, 'blink', gm, 1);
+    [-1, 1].forEach(function (s) { var e = grp(hd, s * .12, .18, -.03); e.rotation.set(-.4, 0, -s * .5); E(e, WH, 0, .1, 0, .045, .13, .02, .007); E(e, PK, 0, .1, .012, .03, .1, .01, 0); var rb = grp(e, 0, .2, 0); chain(rig, rb, 6, .07, .018, .01, VI, 'ant', [1.2, 0, -s * .3], .004, .4); P(rig, 'ear', e, s, 0, { long: 1 }); });
+    var crn = grp(hd, 0, .21, -.02); for (var q = 0; q < 5; q++) cone(crn, VI, .015, .05 + (q === 2 ? .04 : 0), (q - 2) * .03, 0, -Math.abs(q - 2) * .01, 0, -(q - 2) * .25, .003);
+    var hl = new T.Mesh(G('halo', function () { return new T.TorusGeometry(1, .07, 8, 40); }), HAL); hl.rotation.x = Math.PI / 2 - .3; hl.scale.setScalar(.15); hl.position.set(0, .34, -.06); hd.add(hl); P(rig, 'cap', hl, 1);
+    var WUP = [[0, 0], [.12, .4, .42, .5], [.5, .25, .12, .02]], WLO = [[0, 0], [.32, -.04, .36, -.26], [.14, -.3, 0, 0]];
+    function wp(x, P2) { P2.path(); x.save(); x.clip(); var o = P2.M(0, 0), g = x.createRadialGradient(o[0], o[1], 2, o[0], o[1], P2.W * 1.1); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.5, 'rgba(248,170,220,.85)'); g.addColorStop(1, 'rgba(180,110,240,.9)'); x.fillStyle = g; x.fillRect(0, 0, P2.W, P2.H); x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 3; for (var v = 6; v < P2.poly.length - 4; v += 6) { x.beginPath(); x.moveTo(o[0], o[1]); x.lineTo(P2.poly[v][0], P2.poly[v][1]); x.stroke(); } x.lineWidth = 8; x.strokeStyle = 'rgba(200,120,250,.9)'; P2.path(); x.stroke(); x.restore(); }
+    var WMU = toon('#ffffff', { map: shapeTex('mwu', WUP, wp) }), WML = toon('#ffffff', { map: shapeTex('mwl', WLO, wp) }); [WMU, WML].forEach(function (m) { m.bumpMap = null; m.transparent = true; m.opacity = .85; m.side = T.DoubleSide; m.emissive = new T.Color('#401860'); m.emissiveIntensity = .4; m.userData.em0 = m.emissive.clone(); m.userData.ei0 = .4; });
+    [-1, 1].forEach(function (s) { var w = grp(bd, s * .06, .48, -.1); w.rotation.set(-.15, s * -.5, s * .1); var inn = grp(w, 0, 0, 0); inn.scale.set(s, 1, 1); var u = flat(inn, WMU, 'mwu', WUP, .006, .005); u.material = WMU; u.scale.setScalar(1.25); var lo = flat(inn, WML, 'mwl', WLO, .006, .005); lo.material = WML; lo.scale.setScalar(1.1); lo.position.z = -.008; P(rig, 'wing', w, s, 0, { kind: 'fairy', fq: 1.8 }); });
+    var tl = grp(bd, 0, .3, -.24); rig.tail = chain(rig, tl, 9, .07, .04, .012, WH, 'tail', [2.3, 0, 0], .006); var tp = grp(rig.tail[8], 0, -.05, 0); var cres = flat(tp, VI, 'moon', (function () { var p = []; for (var i = 0; i <= 16; i++) { var a = -1.9 + i / 16 * 3.8; p.push([Math.cos(a) * .07, Math.sin(a) * .07]); } for (var j = 16; j >= 0; j--) { var a2 = -1.6 + j / 16 * 3.2; p.push([Math.cos(a2) * .055 + .03, Math.sin(a2) * .055]); } return p; })(), .01, .004); cres.scale.setScalar(1.3);
+    for (var z = 0; z < 7; z++) { var st = grp(bd, Math.cos(z * .9) * .38, .25 + (z % 4) * .13, Math.sin(z * .9) * .3); flat(st, toon('#fff0fc', { em: '#ff90e0', ei: .9 }), 'spk', starPts(.03, .012), .005, 0); P(rig, 'blink', st, 1, z); }
+    return { head: H, body: B, ey: .12, gap: .4, es: .27, st: 'soft', iris: '#a050e0', mouth: 'small', my: -.4 };
+  }
+  // ---- OMNISTRO : petit créateur cosmique (corps galaxie, cornes de lumière, 3e œil, anneaux, ailes d'éclats, couronne de cristaux)
+  function galTex() { if (TX.gal) return TX.gal; var c = cv(512, 256), x = c.getContext('2d'), r = mulb(60); x.fillStyle = '#0c0a1c'; x.fillRect(0, 0, 512, 256); [['#f040c0', 120, 90], ['#40f0ff', 340, 150], ['#8040ff', 250, 60], ['#f040c0', 430, 200]].forEach(function (n) { var g = x.createRadialGradient(n[1], n[2], 4, n[1], n[2], 110); g.addColorStop(0, n[0] + 'aa'); g.addColorStop(1, n[0] + '00'); x.fillStyle = g; x.fillRect(0, 0, 512, 256); }); for (var i = 0; i < 380; i++) { x.fillStyle = 'rgba(255,255,255,' + (.4 + r() * .6) + ')'; x.beginPath(); x.arc(r() * 512, r() * 256, r() < .08 ? 2.2 : .9, 0, 7); x.fill(); } return (TX.gal = tex(c)); }
+  function cosmicX(rig, root, id, c) { var bd = grp(root, 0, .2, 0); rig.body = bd; rig.fly = 1.2;
+    var GAL = toon('#ffffff', { map: galTex() }); GAL.bumpMap = null; GAL.emissive = new T.Color('#ffffff'); GAL.emissiveMap = GAL.map; GAL.emissiveIntensity = .45; GAL.userData.em0 = GAL.emissive.clone(); GAL.userData.ei0 = .45;
+    var MG = toon('#f040c0', { em: '#f040c0', ei: 1 }), CY = toon('#40f0ff', { em: '#40f0ff', ei: 1 });
+    var B = E(bd, GAL, 0, .22, -.02, .14, .15, .14); rig.B = B;
+    [-1, 1].forEach(function (s, i) { var a = grp(bd, s * .12, .28, .03); a.rotation.z = s * .6; C(a, GAL, .09, .03, .022, .005); E(a, CY, 0, -.1, 0, .025, .025, .025, .004); P(rig, 'arm', a, s, i); var l = grp(bd, s * .07, .1, .02); C(l, GAL, .07, .035, .028, .005); P(rig, 'leg', l, s, i); });
+    var hd = grp(bd, 0, .48, .03); rig.head = hd; var H = E(hd, GAL, 0, .04, 0, .22, .2, .2); rig.H = H;
+    [-1, 1].forEach(function (s) { horn(hd, MG, s * .12, .18, -.04, .22, .03, s, 1.4); horn(hd, CY, s * .19, .08, -.06, .12, .02, s, .9); });
+    var ey3 = E(hd, CY, 0, .16, .17, .03, .04, .015, .004); P(rig, 'blink', ey3, 1); var er = new T.Mesh(G('crr', function () { return new T.TorusGeometry(1, .15, 6, 24); }), MG); er.scale.setScalar(.05); er.position.set(0, .16, .175); hd.add(er);
+    var crw = grp(hd, 0, .3, 0); crw.rotation.x = Math.PI / 2; for (var q = 0; q < 6; q++) { var a2 = q / 6 * 6.283, m = new T.Mesh(G('crys', function () { var g = new T.OctahedronGeometry(1, 0); g.scale(.4, 1, .4); return g; }), q % 2 ? MG : CY); m.position.set(Math.cos(a2) * .16, Math.sin(a2) * .16, 0); m.rotation.x = -Math.PI / 2; m.scale.setScalar(.045); crw.add(m); outline(m, .004); } P(rig, 'spin', crw, 1);
+    [-1, 1].forEach(function (s) { var w = grp(bd, s * .1, .32, -.08); w.rotation.set(0, s * -.4, s * .2); var inn = grp(w, 0, 0, 0); inn.scale.set(s, 1, 1); for (var f = 0; f < 3; f++) { var fg = grp(inn, 0, 0, 0); fg.rotation.z = -.4 - f * .45; flat(fg, f % 2 ? CY : MG, 'shard', [[0, 0], [.05, .1], [0, .34], [-.05, .1]], .01, .004).scale.setScalar(1 - f * .15); } P(rig, 'wing', w, s, 0, { kind: 'fairy', fq: 2.5 }); });
+    [['#f040c0', 1.4, .15], ['#40f0ff', 1.75, -.2]].forEach(function (rr, i) { var rg = new T.Mesh(G('ringb', function () { return new T.TorusGeometry(1, .05, 8, 40); }), toon(rr[0], { em: rr[0], ei: 1 })); rg.scale.setScalar(.3); rg.position.y = .22; rg.rotation.set(rr[1], rr[2], 0); bd.add(rg); P(rig, 'spin', rg, i ? -1 : 1); });
+    var tl = grp(bd, 0, .16, -.12); rig.tail = chain(rig, tl, 5, .06, .04, .015, GAL, 'tail', [2.2, 0, 0], .005); flat(grp(rig.tail[4], 0, -.05, 0), CY, 'spk', starPts(.05, .02), .01, .004);
+    return { head: H, body: B, ey: .02, gap: .42, es: .3, st: 'big', iris: '#40f0ff', mouth: 'small', my: -.38, blush: false };
+  }
+  // ---- KRAKANOX : kraken-dragon contaminé (tête de dragon, 8 tentacules à ventouses, ailes en lambeaux, veines toxiques)
+  function krakenX(rig, root, id, c) { var bd = grp(root, 0, .55, 0); rig.body = bd; rig.fly = .5;
+    var SC = toon('#ffffff', { map: bodyTex('#14221a', '#243a24', 'scale', null, false), bump: .1 }), GL = toon('#b0ff40', { em: '#80ff20', ei: 1 }), PU = toon('#a040f0', { em: '#6020a0', ei: .5 }), TEN = toon('#ffffff', { map: ringTex('#1e3020'), bump: .2 }), MEM = toon('#4a2a6a'); MEM.side = T.DoubleSide; MEM.transparent = true; MEM.opacity = .9;
+    var B = E(bd, SC, 0, .55, 0, .3, .33, .28); rig.B = B; decal(B, [0, -.1, 1], .6, .6, toxTex());
+    for (var v = 0; v < 6; v++) { var a = v * 1.05; tube(bd, GL, [[Math.cos(a) * .2, .75, Math.sin(a) * .18], [Math.cos(a) * .29, .55, Math.sin(a) * .26], [Math.cos(a) * .25, .35, Math.sin(a) * .22]], .01, .006, 0); }
+    var hd = grp(bd, 0, .88, .26); rig.head = hd; hd.scale.setScalar(1.3); var H = E(hd, SC, 0, .04, 0, .2, .16, .2); rig.H = H;
+    E(hd, SC, 0, -.02, .17, .13, .08, .13, .008); [-1, 1].forEach(function (s) { cone(hd, toon('#e8f0d0'), .016, .06, s * .06, -.07, .27, Math.PI, 0, .003); E(hd, GL, s * .045, .02, .29, .012, .008, .008, 0); horn(hd, PU, s * .13, .16, -.06, .3, .035, s, 2.2); horn(hd, toon('#1a2a1a'), s * .18, .06, -.1, .14, .02, s, 1); });
+    for (var q = 0; q < 7; q++) { var u = q / 6, sp = cone(bd, GL, .03, .12 - u * .04, 0, .88 - u * .1, -.05 - u * .26, -.4 - u * .9, 0, .004); }
+    for (var t = 0; t < 8; t++) { var a2 = t / 8 * 6.283, g = grp(bd, Math.cos(a2) * .2, .32, Math.sin(a2) * .2); g.rotation.y = Math.atan2(-Math.cos(a2), -Math.sin(a2)); var tb = chain(rig, g, 7, .1, .07, .018, TEN, 'tent', [.75, 0, 0], .008); for (var j = 2; j < 7; j++) tb[j].rotation.x = -.18; E(tb[6], GL, 0, -.1, 0, .02, .025, .02, 0); }
+    batWing(rig, bd, .25, .75, -.15, 1.2, toon('#1a2a1a'), MEM);
+    for (var d = 0; d < 6; d++) { var dr = E(bd, GL, Math.cos(d * 1.1) * .28, .3 + (d % 3) * .08, Math.sin(d * 1.1) * .26, .02, .03, .02, 0); P(rig, 'blink', dr, 1, d); }
+    return { head: H, body: B, ey: .22, gap: .44, es: .22, st: 'fierce', iris: '#b0ff40', mouth: 'fang', my: -.35, blush: false };
+  }
+  CUSB[56] = thunderX; CUSB[57] = iceLion; CUSB[58] = chaosX; CUSB[59] = graceX; CUSB[60] = cosmicX; CUSB[75] = krakenX;
   function build(id, shiny) {
     var d = (SP[id] && SP[id][7]) || {}, c = pal(id, shiny), f = d.f || [], root = new T.Group(), rig = { id: id, parts: [], eyes: [], mouths: [], hands: [], mats: [], fly: 0, hop: 0, M: null };
     CUR = rig; rig.M = mats(c, d.tx ? f.concat([d.tx]) : f, d.b);
