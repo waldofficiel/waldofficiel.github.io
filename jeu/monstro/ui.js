@@ -46,7 +46,7 @@ var UI = (function () {
   function push(L) { layers.push(L); return L; }
   function remove(L) { var i = layers.indexOf(L); if (i >= 0) layers.splice(i, 1); }
   function top() { return layers[layers.length - 1]; }
-  function draw(dt) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 854, 480); x.setTransform(1, 0, 0, 1, 107, 0); layers.forEach(function (L) { if (L.draw) L.draw(x, dt); }); }
+  function draw(dt) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 854, 480); x.setTransform(1, 0, 0, 1, 107, 0); layers.forEach(function (L) { if (!L.draw) return; x.save(); try { L.draw(x, dt); } catch (e) { L.err = (L.err || 0) + 1; if (L.err < 3) console.warn('calque', e); } x.restore(); }); }
   function input() { var b; while ((b = pop())) { var L = top(); if (L && L.key) L.key(b); else return b; } return null; }
 
   // dialogue : texte qui s'écrit, 2 lignes, ▼ pour continuer

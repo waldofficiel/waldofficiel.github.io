@@ -229,7 +229,9 @@ async function legendEvent(n) {
 }
 // ------------------------------------------------------------ boucle principale
 var cvGL, cvUI;
-function frame(now) {
+var FERR = 0;
+function frame(now) { try { frame0(now); } catch (e) { if (FERR++ < 5) console.warn('image', e); } requestAnimationFrame(frame); }
+function frame0(now) {
   var dt = Math.min(.05, (now - LASTT) / 1000 || .016); LASTT = now;
   UI.tickRepeat(dt);
   if (STATE === 'world') {
@@ -243,5 +245,4 @@ function frame(now) {
   UI.draw(dt);
   var fv = GFX.flashV(); if (fv > .01) { var cx = UI.ctx(); cx.fillStyle = 'rgba(255,255,255,' + Math.min(1, fv) + ')'; cx.fillRect(-107, 0, 854, 480); }
   if (STATE === 'world' && NAMET > 0 && !BB) { NAMET -= dt; var c = UI.ctx(); c.globalAlpha = Math.min(1, NAMET); UI.box(-95, 12, MAP.name.length * 15 + 40, 44, 'dark'); UI.txt(MAP.name, -75, 26, '#ffd0f0', 14); c.globalAlpha = 1; }
-  requestAnimationFrame(frame);
 }

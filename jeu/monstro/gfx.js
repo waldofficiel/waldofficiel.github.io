@@ -687,7 +687,8 @@ var GFX = (function () {
     function plat(x, z, r) { var g = new T.Group(); var d = new T.Mesh(new T.CylinderGeometry(r, r * 1.04, .18, 40), std(0x8ad070)); d.receiveShadow = true; g.add(d); var rim = new T.Mesh(new T.TorusGeometry(r * 1.02, .06, 6, 40), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35 })); rim.rotation.x = Math.PI / 2; rim.position.y = .1; g.add(rim); g.position.set(x, .09, z); battle.add(g); return g; }
     B.pFoe = plat(3.1, -4.6, 1.8); B.pMe = plat(-2.3, .9, 1.9);
     function spr(w) { var m = new T.Group(); m.scale.set(w, w, w); battle.add(m); var s = blob(); s.scale.set(w * .9, w * .9, 1); battle.add(s); m.userData.sh = s; return m; }
-    B.foe = spr(3.0); B.me = spr(3.7);
+    B.foe = spr(3.0); B.me = spr(3.7); B.foe2 = spr(3.0); B.me2 = spr(3.7); B.foe.userData.slot = B.me.userData.slot = 0; B.foe2.userData.slot = B.me2.userData.slot = 1; B.foe2.visible = B.me2.visible = false; B.foe2.userData.sh.visible = B.me2.userData.sh.visible = false;
+    B.pFoe2 = plat(2.7, -4.7, 1.4); B.pMe2 = plat(-.6, 1.7, 1.5); B.pFoe2.visible = B.pMe2.visible = false;
     B.trainer = new T.Mesh(new T.PlaneGeometry(1.6, 2.4), new T.MeshBasicMaterial({ transparent: true, alphaTest: .5 })); battle.add(B.trainer); B.trainer.visible = false;
     // balle
     B.ball = ball3d(.2); B.ball.visible = false; battle.add(B.ball);
@@ -742,10 +743,11 @@ var GFX = (function () {
     if (kind === 'gym' && GYMTH[MAP && MAP.id]) gc = new T.Color(GYMTH[MAP.id][0]).lerp(new T.Color(0x6a6050), .65).getHex();
     B.ground.material.color.set(gc);
     var pc = new T.Color(gc).offsetHSL(0, 0, .12);
-    [B.pFoe, B.pMe].forEach(function (p) { p.children[0].material.color.copy(pc); });
+    [B.pFoe, B.pMe, B.pFoe2, B.pMe2].forEach(function (p) { p.children[0].material.color.copy(pc); });
     B.light.intensity = kind === 'cave' || kind === 'tower' || kind === 'legend' ? .6 : .95;
     battle.fog = new T.Fog(new T.Color(gc).offsetHSL(0, 0, -.1), 18, 40);
     battle.background = new T.Color(0x000000);
+    dslot('foe', 0); dslot('me', 0); duo(false); [B.foe2, B.me2].forEach(function (q) { q.visible = false; q.userData.sh.visible = false; });
     mode = 'battle';
     B.foe.visible = B.me.visible = false; B.foe.userData.sh.visible = B.me.userData.sh.visible = false;
     bcam.position.set(6, 4, 10); bcam.lookAt(1.4, 1, -2.5); B.camK = 0;
@@ -757,12 +759,18 @@ var GFX = (function () {
     var mdl = MON3D.build(id, shiny), rig = mdl.userData.rig; s.add(mdl); s.userData.model = mdl; s.userData.rig = rig; s.userData.opNow = 1;
     var leg = (isLegend(id) && id !== 60) || id === 75; s.userData.leg = leg || id === 60; s.userData.id = id; s.userData.side = side;
     s.userData.an = { s: 1, fly: rig.fly, hop: rig.hop, sq: .5 }; s.userData.ph = Math.random() * 6;
-    var w = side === 'foe' ? 3.5 : 2.9; if (leg) w *= 1.15;
+    var w = side === 'foe' ? 3.5 : 2.9; if (leg) w *= 1.15; if (B.duo) w *= .78;
     s.scale.set(w, w, w); s.userData.w = w;
     s.userData.yaw = side === 'foe' ? -.55 : 2.4;
-    if (side === 'foe') placeSpr(s, 3.1, -4.6, w); else placeSpr(s, -2.3, .9, w);
+    if (B.duo) { var dp = DPOS[side][s.userData.slot || 0]; placeSpr(s, dp[0], dp[1], w); } else if (side === 'foe') placeSpr(s, 3.1, -4.6, w); else placeSpr(s, -2.3, .9, w);
     s.visible = false; s.userData.sh.visible = false; // caché : enter()/arrive() le montrent avec leur animation
   }
+  // COMBATS DOUBLES : 2 emplacements par camp ; dslot() choisit quel emplacement les animations utilisent
+  var DPOS = { foe: [[-.3, -5.6], [2.7, -4.7]], me: [[-3.9, .4], [-.6, 1.7]] };
+  function dslot(side, k) { var a = side === 'foe' ? 'foe' : 'me', o = B[a], q = B[a + '2']; if (o && q && (o.userData.slot || 0) !== k) { B[a] = q; B[a + '2'] = o; } }
+  function duo(on) { B.duo = !!on; B.pFoe2.visible = B.pMe2.visible = !!on;
+    if (on) { B.pFoe.position.set(DPOS.foe[0][0], .09, DPOS.foe[0][1]); B.pMe.position.set(DPOS.me[0][0], .09, DPOS.me[0][1]); B.pFoe.scale.setScalar(.78); B.pMe.scale.setScalar(.78); B.pFoe2.scale.setScalar(1); B.pMe2.scale.setScalar(1); }
+    else { B.pFoe.position.set(3.1, .09, -4.6); B.pMe.position.set(-2.3, .09, .9); B.pFoe.scale.setScalar(1); B.pMe.scale.setScalar(1); } }
   function hideMon(side) { var s = side === 'foe' ? B.foe : B.me; s.visible = false; s.userData.sh.visible = false; }
   var PORT = {};
   function portrait3d(name) { // le dresseur 3D photographié pour l'intro des combats (fond transparent)
@@ -941,6 +949,97 @@ var GFX = (function () {
       });
   }
   function ballHide() { B.ball.visible = false; }
+  // ---------- CINÉMATIQUES 3D DES ATTAQUES LÉGENDAIRES (3 à 5 s, caméra qui bouge, décor qui s'assombrit) ----------
+  var LGEO = {};
+  function lg(k, f) { return LGEO[k] || (LGEO[k] = f()); }
+  function addM(geo, col, o) { o = o || {}; var m = new T.Mesh(geo, o.std ? new T.MeshStandardMaterial({ color: col, roughness: o.r === undefined ? .8 : o.r, metalness: o.mt || 0, flatShading: !!o.flat, emissive: o.em || 0 }) : new T.MeshBasicMaterial({ color: col, transparent: true, opacity: o.op === undefined ? 1 : o.op, blending: o.norm ? T.NormalBlending : T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); battle.add(m); return m; }
+  function camAt(px, py, pz, lx, ly, lz) { bcam.position.set(px, py, pz); bcam.lookAt(lx, ly, lz); }
+  function lerp3(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+  function ease(k) { return k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
+  function dimScene(v) { var c = 1 - v; B.bg.material.color.setRGB(c, c * (1 - v * .15), c); if (battle.fog) { if (!B.fog0 || v === 0) B.fog0 = B.fog0 || battle.fog.color.clone(); battle.fog.color.copy(B.fog0).multiplyScalar(1 - v * .85); battle.fog.near = 18 + v * 6; if (v === 0) B.fog0 = null; } B.light.intensity = B.li0 * (1 - v * .6); }
+  var GALT = null; function galTex2() { if (GALT) return GALT; var c = ART.cv(256, 256), x = c.getContext('2d'); x.translate(128, 128);
+    var g = x.createRadialGradient(0, 0, 4, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.15, 'rgba(255,220,255,.9)'); g.addColorStop(.45, 'rgba(160,90,255,.45)'); g.addColorStop(1, 'rgba(20,0,60,0)'); x.fillStyle = g; x.fillRect(-128, -128, 256, 256);
+    for (var i = 0; i < 900; i++) { var a = i * .21, r = Math.pow(i / 900, .7) * 120, arm = (i % 3) * 2.094; x.fillStyle = ['#fff', '#ffd0ff', '#a0e0ff', '#ffe890'][i % 4]; x.globalAlpha = .4 + (i % 5) * .12; x.fillRect(Math.cos(a * .06 + arm + r * .045) * r, Math.sin(a * .06 + arm + r * .045) * r, 1.6, 1.6); }
+    return (GALT = tex(c)); }
+  function legendFx(kind, side) { try { return legendFx0(kind, side); } catch (e) { console.warn('cinématique', e); B.cin = false; B.bg.scale.set(1, 1, 1); try { dimScene(0); } catch (e2) { } return Promise.resolve(); } }
+  function legendFx0(kind, side) {
+    var a = sideSpr(side), d = sideSpr(side === 'foe' ? 'me' : 'foe'), ua = UA(a), ud = UA(d), ab = a.userData.base.clone(), db = d.userData.base.clone(), L = [], foeSide = side === 'foe';
+    var C0 = [bcam.position.x, bcam.position.y, bcam.position.z]; B.cin = true; B.li0 = B.light.intensity; B.fog0 = battle.fog ? battle.fog.color.clone() : null; B.bg.scale.set(2.6, 1.8, 1);
+    // caméra : derrière l'épaule de l'attaquant puis sur la cible
+    var near = [ab.x + (foeSide ? 3 : -3.2), ab.y + 1.8, ab.z + (foeSide ? 5 : 5.6)], wide = [-1.5, 5.5, 13], onT = [db.x + (foeSide ? 2.5 : -2.5), db.y + 1.3, db.z + 4.5];
+    function done() { fxGone(L); dimScene(0); B.cin = false; B.bg.scale.set(1, 1, 1); resetUA(a); resetUA(d); B.beam.visible = false; }
+    function recoil(big) { emit(db.x, db.y, db.z + .5, 0xffffff, 120, 7, .5, 0, .6); postMat.uniforms.uFlash.value = .8; camShake = big ? .5 : .3;
+      return tw(.6, function (k) { ud.ox = Math.sin(k * 45) * .18 * (1 - k); ud.rz = (foeSide ? -1 : 1) * .3 * (1 - k) * Math.cos(k * 12); ud.glowC = 0xffffff; ud.glow = Math.sin(k * 30) > 0 && k < .7 ? .8 : 0; postMat.uniforms.uFlash.value *= .9; }); }
+    var p;
+    if (kind === 'chaos') { // MASTRO : orbe de chaos rouge et noir qui grossit, éclairs, puis s'écrase sur la cible
+      var orb = addM(lg('sph', function () { return new T.SphereGeometry(1, 28, 20); }), 0x200008, { std: 1, em: 0x500010, r: .3 }), hal = addM(lg('sph', 0), 0xff1030, { op: .5 }), core = addM(lg('sph', 0), 0xff5060, { op: .9 }); L.push(orb, hal, core);
+      var rg = []; for (var i = 0; i < 3; i++) { var r = addM(lg('tor', function () { return new T.TorusGeometry(1.6, .05, 8, 60); }), i ? 0xff2040 : 0xffd040, { op: .8 }); r.rotation.set(i * 1.1, i * .7, 0); rg.push(r); L.push(r); }
+      var top = new T.Vector3(ab.x + (foeSide ? -.5 : .5), ab.y + 2.8, ab.z - 1.2), pos = new T.Vector3();
+      p = tw(1.6, function (k) { var e = ease(k); dimScene(e * .75); var c = lerp3(C0, near, e); camAt(c[0], c[1], c[2], ab.x, ab.y + 1.6 * e, ab.z); var s = .1 + e * .75 + Math.sin(k * 40) * .03;
+          [orb, core, hal].forEach(function (m) { m.position.copy(top); }); orb.scale.setScalar(s); core.scale.setScalar(s * .45); hal.scale.setScalar(s * 1.5); hal.material.opacity = .35 + Math.sin(k * 30) * .15;
+          rg.forEach(function (r, j) { r.position.copy(top); r.scale.setScalar(s * (1 + j * .2)); r.rotation.y += .08 + j * .03; r.rotation.x += .05; });
+          ua.glowC = 0xff2040; ua.glow = e * .6; ua.sy = 1 + Math.sin(k * 25) * .03;
+          if (Math.random() < .8) { var an = Math.random() * 6.28, rr = 4 - e * 2.5; emit(top.x + Math.cos(an) * rr, top.y + Math.sin(an) * rr * .6, top.z + Math.sin(an * 1.3), Math.random() < .3 ? 0xffd040 : 0xff2040, 2, .4, .5, 0, 0); }
+          if (Math.random() < .12) { B.beam.visible = true; B.beam.material.color.set(0xff3050); B.beam.position.set(top.x + (Math.random() - .5) * 3, top.y + 4, top.z - 1); B.beam.scale.set(.6, 8, .6); camShake = .1; } else B.beam.visible = false; })
+        .then(function () { B.beam.visible = false; SND.thunder && SND.thunder(); return tw(.55, function (k) { var e = k * k; pos.lerpVectors(top, db, e); pos.y += Math.sin(k * 3.14) * 1.5; [orb, core, hal].forEach(function (m) { m.position.copy(pos); }); rg.forEach(function (r) { r.position.copy(pos); r.rotation.z += .3; });
+          var c = lerp3(near, wide, ease(k)); camAt(c[0], c[1], c[2], pos.x, pos.y, pos.z); emit(pos.x, pos.y, pos.z, 0xff2040, 6, 1, .5, 0, .4); }); })
+        .then(function () { var bo = addM(lg('sph', 0), 0xff1030, { op: .9 }), bk = addM(lg('sph', 0), 0x100005, { norm: 1, op: .9 }); L.push(bo, bk); bo.position.copy(db); bk.position.copy(db); [orb, core, hal].forEach(function (m) { m.visible = false; }); rg.forEach(function (r) { r.visible = false; });
+          ring(db.x, db.y, db.z + .7, 0xff2040, 10); ring(db.x, .3, db.z, 0xffd040, 12); emit(db.x, db.y, db.z, 0xff2040, 300, 9, 1.2, 0, 1.5); emit(db.x, db.y, db.z, 0x200010, 120, 5, 1.4, -1, 1); SND.slam && SND.slam();
+          var rc = recoil(true); return Promise.all([rc, tw(1.1, function (k) { bo.scale.setScalar(.5 + k * 5); bo.material.opacity = .9 * (1 - k); bk.scale.setScalar(.3 + k * 3.6); bk.material.opacity = .85 * (1 - k * k); var c = lerp3(wide, onT, ease(k)); camAt(c[0], c[1], c[2], db.x, db.y, db.z); dimScene(.75 * (1 - k)); })]); });
+    } else if (kind === 'harmony') { // MISTRO : piliers de lumière, pluie de cœurs et de pétales, halo doré sous la cible, rayon céleste
+      var pil = []; for (var i2 = 0; i2 < 6; i2++) { var pm = addM(lg('cyl', function () { return new T.CylinderGeometry(.35, .35, 14, 16, 1, true); }), i2 % 2 ? 0xffb0f0 : 0xfff0a0, { op: 0 }); pil.push(pm); L.push(pm); }
+      var halo = addM(lg('ringb', function () { return new T.RingGeometry(1.4, 1.9, 64); }), 0xffe080, { op: 0 }); halo.rotation.x = -Math.PI / 2; halo.position.set(db.x, .25, db.z); L.push(halo);
+      var sp = []; for (var j = 0; j < 46; j++) { var s2 = fxSpr(j % 3 ? 'heart' : 'star', j % 2 ? 0xff90d0 : 0xfff0b0, ab.x, ab.y, ab.z, .35); s2.userData.a = j / 46 * 6.283; s2.userData.h = j * .13; sp.push(s2); L.push(s2); }
+      p = tw(1.7, function (k) { var e = ease(k); dimScene(e * .45); var orbit = k * 2.2, R0 = 7.5; camAt(ab.x + Math.sin(orbit) * R0 * .6 + (foeSide ? 1 : -1), ab.y + 1.5 + e * 1.5, ab.z + Math.cos(orbit) * R0 * .5 + 3, ab.x, ab.y + 1, ab.z);
+          pil.forEach(function (m, i) { var an = i / 6 * 6.283 + k * 2; m.position.set(ab.x + Math.cos(an) * 2.2, 7, ab.z + Math.sin(an) * 2.2); m.material.opacity = Math.min(.55, k * 1.2) * (.7 + Math.sin(k * 20 + i) * .3); m.scale.set(1, .2 + e, 1); });
+          sp.forEach(function (s) { var u = s.userData, an = u.a + k * 5, r = 1.6 + Math.sin(k * 6 + u.h) * .4; s.position.set(ab.x + Math.cos(an) * r, ab.y - 1 + ((u.h + k * 4) % 4), ab.z + Math.sin(an) * r); s.material.rotation = k * 3 + u.h; });
+          ua.glowC = 0xffd0f0; ua.glow = e * .6; ua.oy = Math.sin(k * 3.14) * .5; })
+        .then(function () { SND.whoosh && SND.whoosh(); return tw(1.1, function (k) { var e = ease(k); var c = lerp3([ab.x + (foeSide ? 1 : -1), ab.y + 3, ab.z + 5], onT, e); camAt(c[0], c[1], c[2], db.x, db.y, db.z);
+          sp.forEach(function (s, i) { var u = s.userData, t = Math.max(0, Math.min(1, e * 1.6 - i / 46 * .6)); s.position.set(ab.x + (db.x - ab.x) * t + Math.cos(u.a + k * 9) * (1 - t) * 1.6, ab.y + 2 + (db.y - ab.y - 2) * t + Math.sin(t * 3.14) * 2, ab.z + (db.z - ab.z) * t + Math.sin(u.a + k * 9) * (1 - t) * 1.6); s.visible = t < 1; });
+          pil.forEach(function (m) { m.material.opacity *= .92; }); halo.material.opacity = e * .9; halo.scale.setScalar(.5 + e * 1.3); halo.rotation.z += .05;
+          if (k > .5) { B.beam.visible = true; B.beam.material.color.set(0xfff0c0); B.beam.position.set(db.x, 7, db.z); B.beam.scale.set(10 * (k - .5) * 2, 15, 10 * (k - .5) * 2); } }); })
+        .then(function () { ring(db.x, db.y, db.z + .7, 0xffb0f0, 9); emit(db.x, db.y, db.z, 0xffd0f0, 260, 7, 1.3, -1, 1.4); emit(ab.x, ab.y - .8, ab.z + .3, 0x90ffb0, 80, 1.5, 1.4, -2.5, 1.2); SND.chime && SND.chime();
+          return Promise.all([recoil(false), tw(.9, function (k) { B.beam.material.opacity = .8 * (1 - k); halo.material.opacity = .9 * (1 - k); dimScene(.45 * (1 - k)); })]).then(function () { B.beam.material.opacity = .8; }); });
+    } else if (kind === 'omni') { // OMNISTRO : galaxie qui tourne derrière lui, étoiles aspirées, rayon arc-en-ciel géant
+      var gal = addM(lg('pl', function () { return new T.PlaneGeometry(1, 1); }), 0xffffff, { op: 0 }); gal.material.map = galTex2(); gal.material.needsUpdate = true; L.push(gal);
+      var beam = addM(lg('bm', function () { var g = new T.CylinderGeometry(1, 1, 1, 24, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, .5); return g; }), 0xffffff, { op: 0 }), bcore = addM(lg('bm', 0), 0xffffff, { op: 0 }); L.push(beam, bcore);
+      var gpos = new T.Vector3(ab.x, ab.y + .8, ab.z - 1.6), col = new T.Color();
+      p = tw(1.7, function (k) { var e = ease(k); dimScene(e * .9); var c = lerp3(C0, wide, e); camAt(c[0], c[1] + e * 1.5, c[2] + e * 3, (ab.x + db.x) / 2, 1.2, (ab.z + db.z) / 2);
+          gal.position.copy(gpos); gal.quaternion.copy(bcam.quaternion); gal.rotateZ(k * 4); gal.scale.setScalar(1 + e * 9); gal.material.opacity = e;
+          for (var i = 0; i < 3; i++) { var an = Math.random() * 6.28, r = 8 * (1 - Math.random() * .3); col.setHSL(Math.random(), 1, .7); emit(gpos.x + Math.cos(an) * r, gpos.y + Math.sin(an) * r * .7, gpos.z + 1, col.getHex(), 1, .3, .7, 0, 0); }
+          ua.glowC = col.setHSL(k * 3 % 1, 1, .7).getHex(); ua.glow = e * .7; ua.oy = e * .6; })
+        .then(function () { SND.roar && SND.roar(a.userData.id); var dirv = new T.Vector3().subVectors(db, ab), len = dirv.length(); beam.position.copy(ab); beam.position.y += .6; beam.lookAt(db); bcore.position.copy(beam.position); bcore.quaternion.copy(beam.quaternion);
+          return tw(1.4, function (k) { var g2 = Math.min(1, k * 4), w = (k < .8 ? g2 : (1 - k) * 5) * 1.1; beam.scale.set(w * (1 + Math.sin(k * 60) * .08), w * (1 + Math.sin(k * 60) * .08), len * g2); bcore.scale.set(w * .4, w * .4, len * g2);
+            beam.material.color.setHSL(k * 4 % 1, 1, .6); beam.material.opacity = .75; bcore.material.opacity = .95; camShake = .35 * w; gal.rotateZ(.1); gal.material.opacity = 1 - k;
+            var c = lerp3(wide.map(function (v, i) { return v + [0, 1.5, 3][i]; }), onT, ease(k)); camAt(c[0], c[1], c[2], db.x, db.y, db.z);
+            if (g2 >= 1) { col.setHSL(Math.random(), 1, .7); emit(db.x, db.y, db.z + .4, col.getHex(), 14, 6, .8, 0, .6); } postMat.uniforms.uFlash.value = .15 + Math.random() * .15; }); })
+        .then(function () { ring(db.x, db.y, db.z + .7, 0xffffff, 12); emit(db.x, db.y, db.z, 0xffffff, 300, 10, 1.1, 0, 1.5); return Promise.all([recoil(true), tw(.8, function (k) { dimScene(.9 * (1 - k)); })]); });
+    } else if (kind === 'plume') { // QUETZALDRAK : tourbillon de vent et plumes dorées sacrées qui pleuvent en vagues sur la cible
+      var fs = []; for (var f = 0; f < 60; f++) { var fe = fxSpr('leaf', f % 4 ? 0xffd040 : (f % 2 ? 0x40e0a0 : 0xff5060), ab.x, ab.y, ab.z, .5); fe.userData.a = f * 2.399; fe.userData.h = (f % 12) * .3; fe.userData.d = f / 60; fs.push(fe); L.push(fe); }
+      var tor = addM(lg('cone', function () { var g = new T.CylinderGeometry(2.4, .5, 5, 24, 6, true); g.translate(0, 2.5, 0); return g; }), 0xc0fff0, { op: 0 }); tor.position.set(ab.x, 0, ab.z); L.push(tor);
+      p = tw(1.4, function (k) { var e = ease(k); dimScene(e * .4); var c = lerp3(C0, near, e); camAt(c[0], c[1] + e, c[2], ab.x, ab.y + 1, ab.z); tor.material.opacity = Math.sin(k * 3.14) * .25; tor.rotation.y += .25;
+          fs.forEach(function (s) { var u = s.userData, an = u.a + k * 10, r = .6 + (u.h + k * 3) % 2.2; s.position.set(ab.x + Math.cos(an) * r, (u.h + k * 4) % 4.5, ab.z + Math.sin(an) * r); s.material.rotation = an; s.scale.setScalar(.35 + e * .25); });
+          ua.glowC = 0xffd040; ua.glow = e * .5; ua.oy = e * .4; })
+        .then(function () { SND.whoosh && SND.whoosh(); var p0 = fs.map(function (s) { return s.position.clone(); }); var hits = 0;
+          return tw(1.3, function (k) { var c = lerp3(near, onT, ease(k)); camAt(c[0], c[1], c[2], db.x, db.y, db.z); tor.material.opacity *= .9;
+            fs.forEach(function (s, i) { var u = s.userData, t = Math.max(0, Math.min(1, k * 2 - u.d)); s.position.set(p0[i].x + (db.x - p0[i].x) * t + Math.cos(u.a) * (1 - t) * .8, p0[i].y + (db.y - p0[i].y) * t + Math.sin(t * 3.14) * 2.5, p0[i].z + (db.z - p0[i].z) * t); s.material.rotation = Math.atan2(db.y - p0[i].y, db.x - p0[i].x) + 1.57; s.visible = t < 1;
+              if (t >= 1 && !u.hit) { u.hit = 1; hits++; emit(db.x, db.y, db.z + .4, 0xffd040, 5, 3, .4, 0, .4); if (hits % 8 === 0) { ud.ox = (Math.random() - .5) * .3; camShake = .12; } } }); }); })
+        .then(function () { ring(db.x, db.y, db.z + .7, 0xffd040, 8); emit(db.x, db.y, db.z, 0xffe080, 200, 7, 1, -1, 1.2); return Promise.all([recoil(false), tw(.7, function (k) { dimScene(.4 * (1 - k)); })]); });
+    } else { // TITANOLMEC : le sol se fend, une tête de pierre colossale tombe du ciel sur la cible
+      var rock = new T.Mesh(lg('ico', function () { var g = new T.IcosahedronGeometry(1, 1), pp = g.attributes.position; for (var i = 0; i < pp.count; i++) { var x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), n = 1 + Math.sin(x * 5 + y * 3) * .08 + Math.cos(z * 4) * .06; pp.setXYZ(i, x * n * 1.05, y * n * 1.15, z * n * .95); } g.computeVertexNormals(); return g; }), new T.MeshStandardMaterial({ color: 0x8a7a60, roughness: .95, flatShading: true })); battle.add(rock); L.push(rock);
+      var face = []; [[-.38, .25, .9, .17], [.38, .25, .9, .17], [0, -.05, 1, .2], [0, -.45, .86, .3]].forEach(function (q, i) { var m = new T.Mesh(lg('box', function () { return new T.BoxGeometry(1, 1, 1); }), new T.MeshStandardMaterial({ color: i < 2 ? 0x3a3020 : 0x6a5a44, roughness: 1, flatShading: true })); m.position.set(q[0], q[1], q[2]); m.scale.set(i === 3 ? q[3] * 2.4 : q[3] * 1.6, i === 2 ? q[3] * 1.8 : q[3], .25); rock.add(m); });
+      var band = new T.Mesh(lg('band', function () { return new T.TorusGeometry(1.02, .12, 6, 20, Math.PI); }), new T.MeshStandardMaterial({ color: 0x5a8a50, roughness: .9, flatShading: true })); band.rotation.x = -.35; band.position.y = .5; rock.add(band);
+      var crack = addM(lg('ringb', function () { return new T.RingGeometry(1.4, 1.9, 64); }), 0x1a0e04, { norm: 1, op: 0 }); crack.rotation.x = -Math.PI / 2; crack.position.set(db.x, .24, db.z); L.push(crack);
+      var sky = new T.Vector3(db.x + (foeSide ? -2 : 2), 11, db.z - 2), low = [db.x + (foeSide ? 4.5 : -4.5), 1.7, db.z + 6.5];
+      rock.scale.setScalar(2.2); rock.position.copy(sky); rock.rotation.y = foeSide ? .6 : -.6;
+      p = tw(1.2, function (k) { var e = ease(k); dimScene(e * .5); var c = lerp3(C0, low, e); camAt(c[0], c[1], c[2], db.x, 1.5 + e * 1.4, db.z); camShake = .12 * e; crack.material.opacity = e * .8; crack.scale.setScalar(.3 + e * 1.6);
+          ua.glowC = 0xd0a050; ua.glow = Math.sin(k * 20) > 0 ? .5 : .1; ua.sy = 1 - Math.sin(k * 3.14) * .1; if (Math.random() < .6) emit(db.x + (Math.random() - .5) * 5, .3, db.z + (Math.random() - .5) * 3, 0xb09a70, 3, 1.5, .6, -3, .3); })
+        .then(function () { SND.whoosh && SND.whoosh(); return tw(.7, function (k) { var e = k * k * k; rock.position.set(sky.x + (db.x - sky.x) * e, sky.y + (db.y + .6 - sky.y) * e, sky.z + (db.z - sky.z) * e); rock.rotation.x = k * .4; camAt(low[0], low[1] + k * 1.5, low[2], rock.position.x, Math.min(3.2, rock.position.y * .5 + db.y * .5), rock.position.z); emit(rock.position.x, rock.position.y + 2, rock.position.z, 0xffd080, 3, .6, .4, 0, 1); }); })
+        .then(function () { ring(db.x, .3, db.z, 0xd0a050, 14); ring(db.x, db.y, db.z + .7, 0xffffff, 8); emit(db.x, .4, db.z, 0xb09a70, 280, 8, 1.3, -6, 2); emit(db.x, 1, db.z, 0x6a5a44, 80, 6, 1.2, -9, 1.5); SND.slam && SND.slam(); camShake = .8;
+          return Promise.all([recoil(true), tw(1.2, function (k) { rock.position.y = db.y + .6 + Math.sin(k * 3.14 * 3) * .15 * (1 - k); crack.scale.setScalar(1.9 + k * .6); var c = lerp3(low, onT, ease(k)); camAt(c[0], c[1], c[2], db.x, db.y, db.z); dimScene(.5 * (1 - k)); if (k > .6) { rock.material.transparent = true; rock.material.opacity = 1 - (k - .6) / .4; rock.children.forEach(function (m) { m.material.transparent = true; m.material.opacity = rock.material.opacity; }); } })]); });
+    }
+    return p.then(function () { return tw(.35, function (k) { var c = lerp3([bcam.position.x, bcam.position.y, bcam.position.z], [CAM0.x, CAM0.y, CAM0.z], ease(k)); camAt(c[0], c[1], c[2], .4, .55, -1.6); }); }).then(done, function (e) { done(); console.warn(e); });
+  }
   var CAM0 = new T.Vector3(-.2, 2.8, 9.4);
   function battleIntro() { return tw(1.1, function (k) { var e = 1 - Math.pow(1 - k, 3); bcam.position.set(6 - 6.2 * e, 4 - 1.2 * e, 10 - .6 * e); bcam.lookAt(1.4 - 1.0 * e, 1.1 - .55 * e, -2.5 + .9 * e); }); }
   function trainerOut() { var t = B.trainer; if (!t.visible) return Promise.resolve(); return tw(.45, function (k) { t.position.x = 2.6 + k * 6; }).then(function () { t.visible = false; }); }
@@ -951,16 +1050,16 @@ var GFX = (function () {
   // ---------------------------------------------------------------- BOUCLE
   function render(dt) {
     clock += dt;
-    for (var i = tweens.length - 1; i >= 0; i--) { var t = tweens[i]; t.t += dt; var k = Math.min(1, t.t / t.d); t.f(k); if (k >= 1) { tweens.splice(i, 1); if (t.done) t.done(); } }
+    for (var i = tweens.length - 1; i >= 0; i--) { var t = tweens[i]; t.t += dt; var k = Math.min(1, t.t / t.d); try { t.f(k); } catch (e) { console.warn('anim', e); k = 1; } if (k >= 1) { tweens.splice(i, 1); if (t.done) t.done(); } }
     waterMats.forEach(function (m) { m.uniforms.t.value = clock; });
     fires.forEach(function (f, i) { var k = 1 + Math.sin(clock * 13 + i * 2.1) * .15 + Math.sin(clock * 7.3 + i) * .1; f.scale.set(k, 1 + (k - 1) * 2, k); });
     postMat.uniforms.uT.value = clock;
-    if (postMat.uniforms.uFlash.value > .001 && !tweens.length) postMat.uniforms.uFlash.value *= .85;
+    if (postMat.uniforms.uFlash.value > .001 && (!tweens.length || B.cin)) postMat.uniforms.uFlash.value *= .85;
     var scene, camera;
     if (mode === 'battle') {
       scene = battle; camera = bcam;
       // respiration des monstros + balancement de caméra
-      [B.foe, B.me].forEach(function (s, j) {
+      [B.foe, B.me, B.foe2, B.me2].forEach(function (s, j) {
         if (!s.userData.base || !s.userData.rig) return; var u = UA(s), w = s.userData.w, b = s.userData.base, rig = s.userData.rig, leg = s.userData.leg;
         s.scale.set(w * u.sx * u.k, w * u.sy * u.k, w * u.k);
         s.position.set(b.x + u.ox, b.y - s.userData.hh * u.k + u.oy + (leg ? Math.sin(clock * 1.6 + j) * .18 + .3 : 0), b.z + u.oz);
@@ -975,7 +1074,7 @@ var GFX = (function () {
       });
       if (B.scenAnim) for (var sa = 0; sa < B.scenAnim.length; sa++) B.scenAnim[sa]();
       for (var ri2 = rings.length - 1; ri2 >= 0; ri2--) { var rg = rings[ri2]; rg.t += dt * 2.2; rg.m.scale.setScalar(.3 + rg.t * rg.s); rg.m.material.opacity = Math.max(0, 1 - rg.t); if (rg.t >= 1) { battle.remove(rg.m); rings.splice(ri2, 1); } }
-      if (!camShake && B.camK !== undefined) { var cx = CAM0.x + Math.sin(clock * .35) * .25, cy = CAM0.y + Math.sin(clock * .5) * .06; if (!tweens.some(function (q) { return q.d === 1.1; })) { bcam.position.set(cx, cy, CAM0.z); bcam.lookAt(.4, .55, -1.6); } }
+      if (!camShake && B.camK !== undefined && !B.cin) { var cx = CAM0.x + Math.sin(clock * .35) * .25, cy = CAM0.y + Math.sin(clock * .5) * .06; if (!tweens.some(function (q) { return q.d === 1.1; })) { bcam.position.set(cx, cy, CAM0.z); bcam.lookAt(.4, .55, -1.6); } }
       if (camShake > 0) { bcam.position.x += (Math.random() - .5) * camShake; bcam.position.y += (Math.random() - .5) * camShake; camShake *= .85; if (camShake < .01) camShake = 0; }
       if (B.camK !== undefined && !B.intro) { }
       // particules
@@ -1004,5 +1103,5 @@ var GFX = (function () {
   return { flashV: flashV, init: init, resize: resize, loadMap: loadMap, makeChar: makeChar, setChar: setChar, hideChar: hideChar, follow: follow, render: render, removeAt: removeAt, setMode: setMode,
     _focus: function () { return FOCUS ? FOCUS.t : -1; },
     roar: function (cid) { var c = chars[cid]; if (c) { c.userData.roarT = 2.6; FOCUS = { c: c, t: 5.5 }; } wShake = .35; }, mystic: function () { },
-    chibi: chibi, portrait3d: portrait3d, monPic: monPic, monLive: monLive, monSil: monSil, battleSetup: battleSetup, arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
+    chibi: chibi, portrait3d: portrait3d, monPic: monPic, monLive: monLive, monSil: monSil, battleSetup: battleSetup, legendFx: legendFx, dslot: dslot, duo: duo,  arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
 })();

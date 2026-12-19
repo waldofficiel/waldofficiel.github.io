@@ -89,7 +89,7 @@ var XB = (function () {
   function types(b) { return b.ty || SP[b.m.id][1]; }
   function wx() { return BB && BB.wx ? BB.wx.k : ''; }
   function pop(b, txt) { // bandeau de talent qui glisse depuis le côté, avec halo
-    var side = b.side, t = 0, L = UI.push({ draw: function (c, dt) { t += dt; var k = Math.min(1, t * 5), out = t > 1.5 ? Math.min(1, (t - 1.5) * 5) : 0, x = side === 'foe' ? -107 + 300 * (k - out) - 300 : 747 - 300 * (k - out), y = side === 'foe' ? 112 : 184;
+    var side = b.side, t = 0, L = UI.push({ draw: function (c, dt) { t += dt; var k = Math.min(1, t * 5), out = t > 1.5 ? Math.min(1, (t - 1.5) * 5) : 0, x = side === 'foe' ? -107 + 300 * (k - out) - 300 : 747 - 300 * (k - out), y = side === 'foe' ? (BB && BB.dbl ? 128 : 112) : (BB && BB.dbl ? 176 : 184);
       c.save(); c.globalAlpha = 1 - out; var g = c.createLinearGradient(x, 0, x + 300, 0); g.addColorStop(0, side === 'foe' ? '#ff3f8e' : '#7038f8'); g.addColorStop(1, side === 'foe' ? '#7038f8' : '#ff3f8e');
       c.shadowColor = '#ff9ad8'; c.shadowBlur = 20; c.fillStyle = g; c.beginPath(); c.moveTo(x + 14, y); c.lineTo(x + 300, y); c.lineTo(x + 286, y + 46); c.lineTo(x, y + 46); c.closePath(); c.fill(); c.shadowBlur = 0;
       c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(x + 20 + ((t * 600) % 280), y + 2, 12, 42);

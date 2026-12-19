@@ -6,7 +6,7 @@ function bg(c, a, b) { var g = c.createLinearGradient(0, 0, 640, 480); g.addColo
 function gameLogo(c, x, y, sc, t) { t = t || 0; c.save(); c.translate(x, y); c.scale(sc, sc); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   c.font = '80px "LG", "PS", sans-serif'; var lg = c.createLinearGradient(0, -66, 0, 6); lg.addColorStop(0, '#fff6ff'); lg.addColorStop(.5, '#ff9ad8'); lg.addColorStop(1, '#b040ff');
   c.lineWidth = 13; c.strokeStyle = '#1a0630'; c.strokeText('MONSTRO', 0, 0); c.shadowColor = '#ff4fa8'; c.shadowBlur = 26; c.fillStyle = lg; c.fillText('MONSTRO', 0, 0); c.shadowBlur = 0;
-  c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(-150 + ((t * 160) % 300), -62, 6, 66);
+  var ph = (t % 4) / 1.1; if (ph < 1) { var sx = -190 + ph * 380; c.save(); c.globalCompositeOperation = 'lighter'; var sg = c.createLinearGradient(sx - 30, 0, sx + 30, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,230,250,.38)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sg; c.beginPath(); c.moveTo(sx - 18, -64); c.lineTo(sx + 30, -64); c.lineTo(sx + 18, 8); c.lineTo(sx - 30, 8); c.fill(); c.restore(); }
   [[-112, 'MISTRO', 1], [112, 'MASTRO', -1]].forEach(function (q) { var X = q[0], L = q[2] > 0; c.save(); c.translate(X, 46);
     // emblème : soleil rayonnant pour Mistro, lune rouge entourée de flammes noires pour Mastro
     c.save(); c.translate(0, -6); c.rotate(L ? t * .4 : -t * .3);

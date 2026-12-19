@@ -231,7 +231,7 @@ async function useMove(A, D, mv, first) {
     if (r.eff === 0) { await bmsg('Ça n\'affecte pas ' + nm(D) + '…'); return; }
     await GFX.attack(A.side, mv); SND.hit(r.eff > 1 ? 1 : 0);
     var sv = XB.survive(D, r.dmg); if (sv) r.dmg = D.m.hp - 1;
-    D.m.hp = Math.max(0, D.m.hp - r.dmg); total += r.dmg; n++;
+    var dd = Math.min(D.m.hp, r.dmg); D.m.hp -= dd; total += dd; n++;
     await waitHP(D);
     if (sv === 'ab') { await XB.popAb(D); await bmsg(nm(D) + ' tient bon !'); } else if (sv === 'it') { D.m.item = null; await bmsg(nm(D) + ' tient bon grâce à sa Ceinture Force !'); }
     if (r.crit) await bmsg(e.acrit && mv.indexOf('dent') >= 0 ? 'UNE SEULE DENT… et c\'est un coup critique !' : 'Coup critique !');

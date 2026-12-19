@@ -230,7 +230,7 @@ var TILEACT = {
   };
   // intro « VS » des champions, du Conseil, du rival et des boss
   function vsIntro(tr, short) { var TO = short ? 1.15 : 2.25;
-    var ty = ARTY[MAP.id] || (/Dylan/.test(tr.name) ? 'rival' : /Masque|Brouill/.test(tr.name) ? 'nox' : tr.boss ? 'boss' : 'dresseur'), col = TYCOL[ty] || (ty === 'rival' ? '#3a7ae0' : ty === 'nox' ? '#9a40ff' : '#ff3f8e');
+    var ty = ARTY[MAP.id] || (/Dylan/.test(tr.name) ? 'rival' : /Masque|Brouill/.test(tr.name) ? 'nox' : tr.boss ? 'boss' : 'dresseur'), col = TYCOL[ty] || (ty === 'rival' ? '#3a7ae0' : ty === 'nox' ? '#9a40ff' : ty === 'dresseur' ? ((ZPAL[zoneKind()] || ZPAL.route)[0]) : '#ff3f8e');
     var me = GFX.portrait3d('hero'), him = GFX.portrait3d(tr.look), t = 0, hit = 0, lab = TYN[ty] || (ty === 'rival' ? 'RIVAL' : ty === 'nox' ? 'BROUILLEURS' : ty === 'dresseur' ? 'DRESSEUR' : 'BOSS');
     SND.whoosh && SND.whoosh();
     return new Promise(function (res) { var L = UI.push({ draw: function (c, dt) { t += dt; var X0 = -107, W = 854, H = 480, k = Math.min(1, t * 3.2), e = 1 - Math.pow(1 - k, 3), out = t > TO ? Math.min(1, (t - TO) * 4) : 0;
@@ -244,14 +244,48 @@ var TILEACT = {
       if (out) { c.fillStyle = 'rgba(255,255,255,' + out + ')'; c.fillRect(X0, 0, W, H); }
       c.restore(); if (t > TO + .25) { UI.remove(L); res(); } } }); });
   }
+
+  // intro des combats sauvages : couleurs et formes selon la zone (feuilles, vagues, sable, flocons, éclats de roche)
+  var ZPAL = { route: ['#3fae4a', '#0e2a12', '#c8ff8a', 'leaf'], forest: ['#2f8a3a', '#08200c', '#9cff6a', 'leaf'], water: ['#2a7ae0', '#061c3a', '#bfe8ff', 'wave'], beach: ['#20b8c8', '#05283a', '#fff0b0', 'wave'], desert: ['#e09a30', '#3a1c06', '#fff0a0', 'sand'], snow: ['#9ad8ff', '#16304a', '#ffffff', 'snow'], cave: ['#8a6a50', '#140c08', '#ffd8a0', 'rock'], ash: ['#c05030', '#1a0806', '#ffb060', 'rock'], nox: ['#9a40ff', '#12041e', '#c0ff60', 'rock'], tower: ['#7a50d0', '#0c061a', '#e0d0ff', 'rock'] };
+  function zoneKind() { var b = MAP.biome, id = MAP.id || ''; if (P.surf) return 'water'; if (/grotte|mine/.test(id)) return 'cave'; if (/cendre|volcan/.test(id) || b === 'volcan') return 'ash'; if (/terres|nox/.test(id)) return 'nox'; if (/tour/.test(id)) return 'tower'; return b === 'desert' ? 'desert' : (MAP.ground === 'n' || /ville7|route7/.test(id)) ? 'snow' : b === 'jungle' || b === 'pine' ? 'forest' : (/route4|ville4|lagune/.test(id) ? 'beach' : 'route'); }
+  function shape(c, k, s, t) { c.beginPath();
+    if (k === 'leaf') { c.moveTo(-s, 0); c.quadraticCurveTo(0, -s * .7, s, 0); c.quadraticCurveTo(0, s * .7, -s, 0); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-s * .9, 0); c.lineTo(s * .9, 0); c.stroke(); }
+    else if (k === 'snow') { c.lineWidth = s * .18; c.lineCap = 'round'; c.strokeStyle = c.fillStyle; for (var i = 0; i < 6; i++) { var a = i * 1.047; c.moveTo(0, 0); c.lineTo(Math.cos(a) * s, Math.sin(a) * s); c.moveTo(Math.cos(a) * s * .55, Math.sin(a) * s * .55); c.lineTo(Math.cos(a + .5) * s * .8, Math.sin(a + .5) * s * .8); } c.stroke(); }
+    else if (k === 'sand') { c.ellipse(0, 0, s * 1.4, s * .22, 0, 0, 7); c.fill(); }
+    else if (k === 'wave') { c.arc(0, 0, s * .55, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(-s * .18, -s * .18, s * .16, 0, 7); c.fill(); }
+    else { c.moveTo(0, -s); c.lineTo(s * .7, -s * .2); c.lineTo(s * .4, s * .8); c.lineTo(-s * .6, s * .6); c.lineTo(-s * .8, -s * .3); c.closePath(); c.fill(); } }
+  function wildIntro() { var z = ZPAL[zoneKind()] || ZPAL.route, col = z[0], dark = z[1], lite = z[2], sk = z[3], t = 0, P0 = [];
+    for (var i = 0; i < 70; i++) P0.push({ a: Math.random() * 6.283, r: 420 + Math.random() * 300, s: 10 + Math.random() * 20, sp: .8 + Math.random() * .6, rot: Math.random() * 6 });
+    SND.whoosh && SND.whoosh();
+    return new Promise(function (res) { var L = UI.push({ draw: function (c, dt) { t += dt; var X0 = -107, W = 854, H = 480, i;
+      c.save();
+      if (t < .42) { var on = Math.sin(t * 24) > 0; c.fillStyle = on ? lite : col; c.globalAlpha = on ? .85 : .45; c.fillRect(X0, 0, W, H); c.globalAlpha = 1; }
+      else {
+        var k = Math.min(1, (t - .42) / .62), e = k * k * (3 - 2 * k);
+        // bandes de couleur de la zone qui balaient l'écran en biais
+        c.save(); c.translate(320, 240); c.rotate(sk === 'wave' ? 0 : -.35);
+        for (i = 0; i < 14; i++) { var y = -360 + i * 52, dir = i % 2 ? 1 : -1, w = 1300 * Math.min(1, e * 1.3 - i * .02);
+          var g = c.createLinearGradient(-650, 0, 650, 0); g.addColorStop(0, dark); g.addColorStop(.5, i % 3 ? dark : col); g.addColorStop(1, dark); c.fillStyle = g;
+          if (sk === 'wave') { c.beginPath(); var x0 = dir > 0 ? -650 : 650 - w; c.moveTo(x0, y); for (var xx = 0; xx <= w; xx += 26) c.lineTo(x0 + xx, y + Math.sin((x0 + xx) * .03 + t * 9) * 8); c.lineTo(x0 + w, y + 54); c.lineTo(x0, y + 54); c.fill(); }
+          else c.fillRect(dir > 0 ? -650 : 650 - w, y, w, 54);
+          c.fillStyle = lite; c.globalAlpha = .55; c.fillRect(dir > 0 ? -650 + w - 5 : 650 - w, y, 5, 54); c.globalAlpha = 1; }
+        c.restore();
+        // formes de la zone aspirées en spirale vers le centre
+        c.fillStyle = lite; for (i = 0; i < P0.length; i++) { var q = P0[i], r = q.r * (1 - Math.min(1, e * q.sp)), a = q.a + e * 3; if (r < 8) continue; c.save(); c.translate(320 + Math.cos(a) * r, 240 + Math.sin(a) * r * .8); c.rotate(q.rot + t * 5); c.globalAlpha = .9; c.fillStyle = i % 4 ? lite : col; shape(c, sk, q.s, t); c.restore(); }
+        // iris qui se referme + lueur au centre
+        var rr = Math.max(0, 560 * (1 - e)); c.fillStyle = dark; c.beginPath(); c.rect(X0, 0, W, H); c.arc(320, 240, rr, 0, 7, true); c.globalAlpha = Math.min(1, e * 1.4); c.fill('evenodd'); c.globalAlpha = 1;
+        c.strokeStyle = lite; c.lineWidth = 6; c.shadowColor = lite; c.shadowBlur = 20; c.beginPath(); c.arc(320, 240, rr + 2, 0, 7); c.stroke(); c.shadowBlur = 0;
+        if (k >= 1) { c.fillStyle = dark; c.fillRect(X0, 0, W, H); var g2 = c.createRadialGradient(320, 240, 0, 320, 240, 200); g2.addColorStop(0, lite); g2.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = Math.max(0, 1 - (t - 1.04) * 5); c.fillStyle = g2; c.fillRect(X0, 0, W, H); c.globalAlpha = 1; }
+      }
+      c.restore(); if (t > 1.2) { UI.remove(L); res(); } } }); }); }
   var tr0 = transition;
-  transition = function (kind) { if (kind === 'trainer' && BB && BB.tr) return vsIntro(BB.tr, !BB.tr.boss); return tr0(kind); };
+  transition = function (kind) { try { if (kind === 'trainer' && BB && BB.tr) return vsIntro(BB.tr, !BB.tr.boss); if (!kind || kind === 'wild') return wildIntro(); } catch (e) { console.warn(e); } return tr0(kind); };
   // cinématique des attaques signatures / très puissantes
   var SIG = { pyrolunettes: 1, moustachefouet: 1, dentunique: 1, dentdor: 1, chaosmonstro: 2, harmonie: 2, omnirayon: 2, plumesacree: 2, teteolmec: 2, calin: 1, luchador: 1, coulee: 1, dracometeore: 1, raidrats: 1, chantancetres: 1, afrosplash: 1, regardceleste: 1 };
   var TCOL = { normal: '#d8d0c0', feu: '#ff6a20', eau: '#3a90ff', plante: '#50d040', elec: '#ffd820', glace: '#90e8ff', combat: '#e03a2a', poison: '#b040e0', sol: '#d0a050', vol: '#a0b0ff', psy: '#ff50b0', insecte: '#a0c020', roche: '#b09a60', spectre: '#7a50d0', dragon: '#7038f8', tenebres: '#5a4060', acier: '#c0c8d8', fee: '#ff90d0' };
   function cutIn(side, mv, lvl) {
     var M = MOVES[mv], b = side === 'me' ? BB.P : BB.F, col = TCOL[M[1]] || '#ff3f8e', pic = GFX.monPic(b.m.id, false, b.m.shiny), t = 0, dur = lvl === 2 ? 1.7 : 1.15;
-    SND.whoosh && SND.whoosh(); if (lvl === 2 && SND.roar) SND.roar();
+    SND.whoosh && SND.whoosh(); if (lvl === 2 && SND.roar) SND.roar(b.m.id);
     return new Promise(function (res) { var L = UI.push({ draw: function (c, dt) { t += dt; var X0 = -107, W = 854, k = Math.min(1, t * 5), out = t > dur - .2 ? Math.min(1, (t - dur + .2) * 5) : 0, e = 1 - Math.pow(1 - k, 3);
       c.save(); c.globalAlpha = 1 - out; c.fillStyle = 'rgba(5,0,12,' + (.55 * e) + ')'; c.fillRect(X0, 0, W, 480);
       c.translate(320, 230); c.rotate(-.12); var bw = W * 1.4 * e; var g = c.createLinearGradient(-bw / 2, 0, bw / 2, 0); g.addColorStop(0, '#120418'); g.addColorStop(.5, col); g.addColorStop(1, '#120418'); c.fillStyle = g; c.fillRect(-bw / 2, -78, bw, 156);
@@ -263,11 +297,13 @@ var TILEACT = {
       c.restore(); if (t > dur) { UI.remove(L); res(); } } }); });
   }
   function aura(col, dur) { var t = 0, L = UI.push({ draw: function (c, dt) { t += dt; var a = Math.sin(Math.min(1, t / dur) * Math.PI); c.save(); var g = c.createRadialGradient(320, 240, 80, 320, 240, 520); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, col); c.globalAlpha = .55 * a; c.fillStyle = g; c.fillRect(-107, 0, 854, 480); c.restore(); if (t > dur) UI.remove(L); } }); }
+  var LCIN = { chaosmonstro: 'chaos', harmonie: 'harmony', omnirayon: 'omni', plumesacree: 'plume', teteolmec: 'olmec' };
   var at0 = GFX.attack;
   GFX.attack = async function (side, mv) {
     var M = MOVES[mv]; if (!M || !BB || !BB.P || !BB.F) return at0(side, mv);
     var lvl = SIG[mv] || (M[3] >= 100 ? 1 : 0);
     if (lvl && !(BB.cin && BB.cin[side + mv] > 2)) { BB.cin = BB.cin || {}; BB.cin[side + mv] = (BB.cin[side + mv] || 0) + 1; await cutIn(side, mv, lvl); if (lvl === 2) { aura(TCOL[M[1]] || '#ff3f8e', 2.2); GFX.flash(.4); } }
+    var lk = LCIN[mv]; if (lk && GFX.legendFx) { try { return await GFX.legendFx(lk, side); } catch (e) { console.warn(e); } }
     return at0(side, mv);
   };
 })();
