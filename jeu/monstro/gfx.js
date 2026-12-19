@@ -17,19 +17,26 @@ var GFX = (function () {
     rt = new T.WebGLRenderTarget(2, 2, { minFilter: T.LinearFilter, magFilter: T.LinearFilter });
     postScene = new T.Scene(); postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     postMat = new T.ShaderMaterial({
-      uniforms: { tD: { value: rt.texture }, uR: { value: new T.Vector2(640, 480) }, uTilt: { value: 1 }, uTint: { value: new T.Vector3(1, 1, 1) }, uFlash: { value: 0 }, uT: { value: 0 } },
+      uniforms: { tD: { value: rt.texture }, uR: { value: new T.Vector2(640, 480) }, uTilt: { value: 1 }, uTint: { value: new T.Vector3(1, 1, 1) }, uFlash: { value: 0 }, uT: { value: 0 }, uSun: { value: new T.Vector2(.18, 1.25) }, uRay: { value: 1 }, uBloom: { value: 1 } },
       vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: [
-        'uniform sampler2D tD;uniform vec2 uR;uniform float uTilt,uFlash,uT;uniform vec3 uTint;varying vec2 v;',
+        'uniform sampler2D tD;uniform vec2 uR,uSun;uniform float uTilt,uFlash,uT,uRay,uBloom;uniform vec3 uTint;varying vec2 v;',
+        'vec3 S(vec2 p){return pow(max(texture2D(tD,p).rgb,vec3(0.)),vec3(.4545));}',
         'void main(){',
-        ' float d=abs(v.y-.46); float b=smoothstep(.18,.5,d)*uTilt*2.2;',
-        ' vec3 c=texture2D(tD,v).rgb; if(b>.01){ vec3 s=c; float w=1.;',
-        '  for(int i=0;i<8;i++){float a=float(i)*.785+uT*0.; vec2 o=vec2(cos(a),sin(a))*b/uR; s+=texture2D(tD,v+o).rgb+texture2D(tD,v+o*2.).rgb; w+=2.;}',
+        ' float d=abs(v.y-.46); float b=smoothstep(.24,.56,d)*uTilt*1.8;',
+        ' vec3 c=S(v); if(b>.01){ vec3 s=c; float w=1.;',
+        '  for(int i=0;i<8;i++){float a=float(i)*.785; vec2 o=vec2(cos(a),sin(a))*b/uR; s+=S(v+o)+S(v+o*2.); w+=2.;}',
         '  c=s/w; }',
-        ' vec3 gl=vec3(0.); for(int j=0;j<10;j++){float a2=float(j)*.628; vec2 o2=vec2(cos(a2),sin(a2))*7./uR; vec3 q=texture2D(tD,v+o2).rgb+texture2D(tD,v+o2*2.2).rgb*.6; gl+=max(q-vec3(.72),vec3(0.));} c+=gl*.11;',
-        ' float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.18); c=(c-.5)*1.06+.52; c*=uTint;',
-        ' float vg=smoothstep(.95,.35,length(v-.5)); c*=mix(.72,1.,vg);',
-        ' c=mix(c,vec3(1.),uFlash); gl_FragColor=vec4(c,1.);}'].join('\n'),
+        // halo lumineux doux (bloom) sur 2 anneaux
+        ' vec3 gl=vec3(0.); for(int j=0;j<8;j++){float a2=float(j)*.785+.39; vec2 o2=vec2(cos(a2),sin(a2))/uR; gl+=max(S(v+o2*6.)-vec3(.84),vec3(0.))+max(S(v+o2*15.)-vec3(.8),vec3(0.))*.7;} c+=gl*.1*uBloom;',
+        // rayons de lumière qui descendent du soleil
+        ' if(uRay>.01){ vec2 dv=(uSun-v)/14.; vec2 p=v; float il=1., ry=0.; for(int k=0;k<14;k++){ p+=dv; vec3 q=S(p); ry+=max(dot(q,vec3(.3,.59,.11))-.8,0.)*il; il*=.9;} c+=vec3(1.,.9,.72)*ry*.16*uRay*smoothstep(1.4,.2,length(v-uSun)); }',
+        // étalonnage : ombres légèrement violettes, lumières chaudes, couleurs plus vives
+        ' float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,1.16); c+=vec3(.025,.0,.045)*(1.-smoothstep(0.,.45,l)); c*=mix(vec3(1.),vec3(1.04,1.,.94),smoothstep(.5,1.,l));',
+        ' c=(c-.5)*1.07+.515; c*=uTint;',
+        ' float vg=smoothstep(.95,.32,length((v-.5)*vec2(1.,.9))); c*=mix(.68,1.,vg);',
+        ' c+=(fract(sin(dot(v*uR+uT,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;',
+        ' gl_FragColor=vec4(c,1.);}'].join('\n'),
       depthTest: false, depthWrite: false
     });
     postScene.add(new T.Mesh(new T.PlaneGeometry(2, 2), postMat));
@@ -764,7 +771,28 @@ var GFX = (function () {
     s.userData.yaw = side === 'foe' ? -.55 : 2.4;
     if (B.duo) { var dp = DPOS[side][s.userData.slot || 0]; placeSpr(s, dp[0], dp[1], w); } else if (side === 'foe') placeSpr(s, 3.1, -4.6, w); else placeSpr(s, -2.3, .9, w);
     s.visible = false; s.userData.sh.visible = false; // caché : enter()/arrive() le montrent avec leur animation
+    if (s.userData.aura) { battle.remove(s.userData.aura); s.userData.aura = null; }
+    var LGC = { 56: 0xffd840, 57: 0x90e8ff, 58: 0xff2848, 59: 0xffa8f0, 60: 0xc890ff, 75: 0x90ff50, 87: 0x40d8ff, 90: 0xffb050, 93: 0x40ffb0 }[id];
+    if (LGC) s.userData.aura = legAura(s, LGC, w);
   }
+  // aura des légendaires en combat : halo qui respire, cercle de runes au sol, colonne de lumière, étincelles qui tournent
+  var AURT = {};
+  function auraTex(kind) { if (AURT[kind]) return AURT[kind]; var c = ART.cv(256, 256), x = c.getContext('2d'); x.translate(128, 128); x.strokeStyle = x.fillStyle = '#fff';
+    if (kind === 'ring') { x.lineWidth = 6; x.beginPath(); x.arc(0, 0, 118, 0, 7); x.stroke(); x.lineWidth = 2.5; x.beginPath(); x.arc(0, 0, 98, 0, 7); x.stroke(); x.beginPath(); x.arc(0, 0, 70, 0, 7); x.stroke();
+      for (var i = 0; i < 16; i++) { x.save(); x.rotate(i / 16 * 6.283); x.fillRect(-3, -114, 6, 14); x.beginPath(); x.moveTo(0, -94); x.lineTo(7, -84); x.lineTo(0, -74); x.lineTo(-7, -84); x.fill(); x.restore(); }
+      for (var j = 0; j < 6; j++) { x.save(); x.rotate(j / 6 * 6.283); x.beginPath(); x.moveTo(0, -70); x.lineTo(60, 35); x.stroke(); x.restore(); } }
+    else if (kind === 'beam') { var g = x.createLinearGradient(-128, 0, 128, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-128, -128, 256, 256); var g2 = x.createLinearGradient(0, -128, 0, 128); g2.addColorStop(0, 'rgba(0,0,0,1)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = g2; x.fillRect(-128, -128, 256, 256); }
+    else { var gr = x.createRadialGradient(0, 0, 4, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(-128, -128, 256, 256); }
+    return (AURT[kind] = tex(c)); }
+  function legAura(s, col, w) { var g = new T.Group(), b = s.userData.base, add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: col };
+    var ring = new T.Mesh(G('auraPl', function () { return new T.PlaneGeometry(1, 1); }), new T.MeshBasicMaterial(Object.assign({ map: auraTex('ring'), side: T.DoubleSide }, add))); ring.rotation.x = -Math.PI / 2; ring.position.set(b.x, .22, b.z); ring.scale.setScalar(w * .95); g.add(ring);
+    var ring2 = ring.clone(); ring2.material = ring.material.clone(); ring2.scale.setScalar(w * .6); ring2.position.y = .24; g.add(ring2);
+    var halo = new T.Sprite(new T.SpriteMaterial(Object.assign({ map: auraTex('glow') }, add))); halo.position.set(b.x, b.y, b.z - .6); halo.scale.setScalar(w * 1.15); g.add(halo);
+    var beam = new T.Mesh(G('auraBm', function () { var q = new T.CylinderGeometry(1, 1, 1, 24, 1, true); q.translate(0, .5, 0); return q; }), new T.MeshBasicMaterial(Object.assign({ map: auraTex('beam'), side: T.DoubleSide, opacity: .45 }, add))); beam.position.set(b.x, .2, b.z); beam.scale.set(w * .32, w * 2.2, w * .32); g.add(beam);
+    battle.add(g); g.userData = { ring: ring, ring2: ring2, halo: halo, beam: beam, col: col, b: b, w: w, me: s.userData.side === 'me' }; return g; }
+  function auraTick(s, dt) { var A = s.userData.aura; if (!A) return; A.visible = s.visible; if (!s.visible) return; var u = A.userData, k = Math.sin(clock * 2.2);
+    u.ring.rotation.z += dt * .5; u.ring2.rotation.z -= dt * .9; u.ring.material.opacity = .75 + k * .2; u.halo.material.opacity = (u.me ? .22 : .42) + k * .14; u.halo.scale.setScalar(u.w * (1.1 + k * .08)); u.beam.material.opacity = (u.me ? .14 : .26) + Math.sin(clock * 3.1) * .08; u.beam.rotation.y += dt * .6;
+    if (Math.random() < .7) { var an = Math.random() * 6.28, r = u.w * .45; emit(u.b.x + Math.cos(an) * r, .3, u.b.z + Math.sin(an) * r, u.col, 1, .25, 1.6, -2.2, .05); } }
   // COMBATS DOUBLES : 2 emplacements par camp ; dslot() choisit quel emplacement les animations utilisent
   var DPOS = { foe: [[-.3, -5.6], [2.7, -4.7]], me: [[-3.9, .4], [-.6, 1.7]] };
   function dslot(side, k) { var a = side === 'foe' ? 'foe' : 'me', o = B[a], q = B[a + '2']; if (o && q && (o.userData.slot || 0) !== k) { B[a] = q; B[a + '2'] = o; } }
@@ -1045,7 +1073,7 @@ var GFX = (function () {
   function trainerOut() { var t = B.trainer; if (!t.visible) return Promise.resolve(); return tw(.45, function (k) { t.position.x = 2.6 + k * 6; }).then(function () { t.visible = false; }); }
   function flash(v) { postMat.uniforms.uFlash.value = v; }
   function shake(side, n) { var s = sideSpr(side), u = UA(s); return tw(.4, function (k) { u.ox = Math.sin(k * 50) * .1 * (1 - k); }).then(function () { resetUA(s); }); }
-  var camShake = 0;
+  var camShake = 0, POSTON = !/[?&]nopost/.test(location.search);
 
   // ---------------------------------------------------------------- BOUCLE
   function render(dt) {
@@ -1060,7 +1088,7 @@ var GFX = (function () {
       scene = battle; camera = bcam;
       // respiration des monstros + balancement de caméra
       [B.foe, B.me, B.foe2, B.me2].forEach(function (s, j) {
-        if (!s.userData.base || !s.userData.rig) return; var u = UA(s), w = s.userData.w, b = s.userData.base, rig = s.userData.rig, leg = s.userData.leg;
+        if (!s.userData.base || !s.userData.rig) return; auraTick(s, dt); var u = UA(s), w = s.userData.w, b = s.userData.base, rig = s.userData.rig, leg = s.userData.leg;
         s.scale.set(w * u.sx * u.k, w * u.sy * u.k, w * u.k);
         s.position.set(b.x + u.ox, b.y - s.userData.hh * u.k + u.oy + (leg ? Math.sin(clock * 1.6 + j) * .18 + .3 : 0), b.z + u.oz);
         s.rotation.set(0, s.userData.yaw + u.ry + Math.sin(clock * .8 + j * 2) * .12, u.rz);
@@ -1081,7 +1109,7 @@ var GFX = (function () {
       for (var p = 0; p < B.pv.length; p++) { var q = B.pv[p]; if (q.l > 0) { q.l -= dt; q.vy -= q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vx *= .97; q.vz *= .97; } B.pp[p * 3] = q.x; B.pp[p * 3 + 1] = q.l > 0 ? q.y : -99; B.pp[p * 3 + 2] = q.z; B.pc[p * 3] = q.r || 1; B.pc[p * 3 + 1] = q.gg || 1; B.pc[p * 3 + 2] = q.b || 1; }
       B.parts.geometry.attributes.position.needsUpdate = true; B.parts.geometry.attributes.color.needsUpdate = true;
       B.trainer.quaternion.copy(bcam.quaternion);
-      postMat.uniforms.uTilt.value = .35;
+      postMat.uniforms.uTilt.value = .35; postMat.uniforms.uRay.value = .6; postMat.uniforms.uSun.value.set(.2, 1.2);
     } else {
       scene = world; camera = cam;
       mats.forEach(function (m) { m.uniforms.uT.value = clock; m.uniforms.uBlink.value = (clock % 3.7) < .16 ? Math.sin((clock % 3.7) / .16 * 3.14) : 0; });
@@ -1091,8 +1119,9 @@ var GFX = (function () {
           if (ud3.rune) ud3.rune.rotation.z -= dt * .4;
           if (c3.userData.aura2) { var pk2 = 1 + Math.sin(clock * 3) * .12; c3.userData.aura2.scale.set(pk2, pk2, pk2); c3.userData.aura2.rotation.z += dt; } } if (c3.userData.ball) c3.userData.ball.rotation.y += dt * .8; }
       for (var k2 in chars) { var c = chars[k2]; if (c.visible && c.userData.sp) c.userData.sp.quaternion.copy(cam.quaternion); if (c.userData.aura) { var pk = 1 + Math.sin(clock * 3) * .12; c.userData.aura.scale.set(pk, pk, pk); c.userData.aura.rotation.z += dt; c.userData.sp.scale.set(1 + Math.sin(clock * 2) * .03, 1 - Math.sin(clock * 2) * .03, 1); } }
-      postMat.uniforms.uTilt.value = 1;
+      postMat.uniforms.uTilt.value = 1; postMat.uniforms.uRay.value = (MAP && (MAP.inside || MAP.biome === 'cave')) ? .25 : 1; postMat.uniforms.uSun.value.set(.18, 1.25);
     }
+    if (POSTON) { try { R3.setRenderTarget(rt); R3.render(scene, camera); R3.setRenderTarget(null); R3.render(postScene, postCam); return; } catch (e) { POSTON = false; console.warn('post', e); } }
     R3.setRenderTarget(null); R3.render(scene, camera);
   }
   function monPic(id, back, shiny) { if (!R3 || !SP[id]) return ART.mon(id, back, shiny); try { return MON3D.pic(R3, id, back, shiny, 320); } catch (e) { return ART.mon(id, back, shiny); } }

@@ -373,7 +373,7 @@ function openingLayer() {
     if (T < 3.2) { var a1 = fade(.3, 1.2, T) * (1 - fade(2.5, 3.1, T)); text('Il existe une région', 210, a1, 16); text('que le monde a oubliée…', 245, a1, 16); }
     // aube sur le désert
     if (T > 2.8 && T < 6.6) { var a2 = fade(2.8, 3.8, T) * (1 - fade(5.9, 6.6, T)); c.globalAlpha = a2; var g = c.createLinearGradient(0, 150, 0, 480); g.addColorStop(0, 'rgba(60,10,80,0)'); g.addColorStop(.6, '#a02a6a'); g.addColorStop(1, '#ff9a5a'); c.fillStyle = g; c.fillRect(-107, 150, 854, 330);
-      c.fillStyle = '#ffd27a'; c.beginPath(); c.arc(320, 420 - fade(2.8, 6, T) * 60, 70, 0, 7); c.fill();
+      rays(c, T, 320, 420 - fade(2.8, 6, T) * 60, a2, 'rgba(255,190,120,');       c.fillStyle = '#ffd27a'; c.beginPath(); c.arc(320, 420 - fade(2.8, 6, T) * 60, 70, 0, 7); c.fill(); flare(c, 320, 420 - fade(2.8, 6, T) * 60, a2 * .8); motes(c, T, a2);
       c.fillStyle = '#12050f'; c.beginPath(); c.moveTo(-107, 400); for (var k = 0; k <= 22; k++) c.lineTo(-107 + k * 40, 384 + Math.sin(k * 1.7) * 14); c.lineTo(747, 480); c.lineTo(-107, 480); c.fill();
       [[40, 400, 1.3], [580, 396, 1], [470, 412, .7], [160, 408, .6]].forEach(function (q) { c.save(); c.translate(q[0], q[1]); c.scale(q[2], q[2]); c.fillRect(-9, -90, 18, 90); c.fillRect(-36, -60, 10, 30); c.fillRect(-36, -38, 30, 10); c.fillRect(26, -72, 10, 34); c.fillRect(6, -46, 30, 10); c.restore(); });
       c.globalAlpha = 1; text('MISTRO', 170, a2, 34, '#ff9a5a'); }
@@ -398,26 +398,35 @@ function openingLayer() {
     // le logo qui claque
     if (T > 15) { once('slam', function () { SND.slam(); }); var k3 = T - 15, sc = 1 + Math.max(0, 1 - k3 * 4) * 2.2;
       if (k3 < .25) { c.fillStyle = 'rgba(255,255,255,' + (1 - k3 * 4) + ')'; c.fillRect(-107, 0, 854, 480); }
-      gameLogo(c, 320, 210, sc * 1.05, k3);
+      rays(c, T, 320, 200, Math.min(1, k3 * 2), 'rgba(255,140,220,', 18); motes(c, T, Math.min(1, k3));       gameLogo(c, 320, 210, sc * 1.05, k3);
       for (var sp = 0; sp < 14; sp++) { var an = sp * .45 + k3 * 2, rd = 60 + k3 * 260; c.fillStyle = sp % 2 ? '#ffe0f4' : '#9ae8ff'; c.globalAlpha = Math.max(0, 1 - k3 * .8); c.fillRect(320 + Math.cos(an) * rd * 1.6, 230 + Math.sin(an) * rd * .7, 4, 4); } c.globalAlpha = 1;
       if (k3 > 1.6 && !done) { done = true; setTimeout(function () { UI.press('start'); UI.release('start'); }, 0); } }
     if (sh) { /* tremblement */ }
   }, function (bt) { if (bt === 'a' || bt === 'start') return 1; if (done) return 1; });
 }
+// ---- LUMIÈRE des écrans d'ouverture : rayons qui tournent, reflets d'objectif, poussières lumineuses
+var LMOTES = []; for (var lm = 0; lm < 60; lm++) LMOTES.push([Math.random() * 854 - 107, Math.random() * 480, Math.random() * 6.28, .4 + Math.random() * 1.4, Math.random()]);
+function rays(c, t, x, y, a, col, n) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(x, y); c.rotate(t * .08); n = n || 14;
+  for (var i = 0; i < n; i++) { c.rotate(6.283 / n); var w = .045 + .03 * Math.sin(t * 1.3 + i * 2.1), al = a * (.10 + .07 * Math.sin(t * 1.7 + i)); var g = c.createLinearGradient(0, 0, 0, -620); g.addColorStop(0, col + al + ')'); g.addColorStop(1, col + '0)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.tan(w) * -620, -620); c.lineTo(Math.tan(w) * 620, -620); c.fill(); }
+  var gl = c.createRadialGradient(0, 0, 0, 0, 0, 220); gl.addColorStop(0, col + (a * .35) + ')'); gl.addColorStop(1, col + '0)'); c.fillStyle = gl; c.fillRect(-220, -220, 440, 440); c.restore(); }
+function flare(c, x, y, a) { c.save(); c.globalCompositeOperation = 'lighter'; var dx = 320 - x, dy = 240 - y;
+  [[.4, 26, 'rgba(255,150,220,'], [.8, 14, 'rgba(150,220,255,'], [1.25, 40, 'rgba(255,220,140,'], [1.7, 18, 'rgba(200,140,255,']].forEach(function (f) { var px = x + dx * f[0] * 2, py = y + dy * f[0] * 2, g = c.createRadialGradient(px, py, 0, px, py, f[1]); g.addColorStop(0, f[2] + (a * .35) + ')'); g.addColorStop(.7, f[2] + (a * .12) + ')'); g.addColorStop(1, f[2] + '0)'); c.fillStyle = g; c.beginPath(); c.arc(px, py, f[1], 0, 7); c.fill(); });
+  c.fillStyle = 'rgba(255,240,230,' + a * .25 + ')'; c.fillRect(x - 260, y - 1, 520, 2); c.restore(); }
+function motes(c, t, a) { c.save(); c.globalCompositeOperation = 'lighter'; LMOTES.forEach(function (m, i) { var x = m[0] + Math.sin(t * .4 + m[2]) * 20, y = (m[1] - t * 14 * m[3]) % 480; if (y < 0) y += 480; var r = .6 + m[3] * .8, al = a * (.18 + .4 * Math.abs(Math.sin(t * 1.2 + m[2]))), g = c.createRadialGradient(x, y, 0, x, y, r * 3); g.addColorStop(0, i % 3 ? 'rgba(255,220,180,' + al + ')' : 'rgba(255,140,220,' + al + ')'); g.addColorStop(1, 'rgba(255,200,200,0)'); c.fillStyle = g; c.fillRect(x - r * 3, y - r * 3, r * 6, r * 6); }); c.restore(); }
 function titleLayer() {
   var sel = 0, has = !!loadGame();
   return layerP(function (c, dt) {
     TT += dt || 0;
     var g = c.createLinearGradient(0, 0, 0, 480); g.addColorStop(0, '#1a0630'); g.addColorStop(.6, '#6a1a5a'); g.addColorStop(1, '#ff6a6a'); c.fillStyle = g; c.fillRect(-107, 0, 854, 480);
     // soleil couchant et cactus (région inspirée du Mexique)
-    c.fillStyle = 'rgba(255,200,120,.9)'; c.beginPath(); c.arc(320, 360, 120, 3.14, 6.29); c.fill();
+    rays(c, TT, 320, 340, 1, 'rgba(255,210,150,');     c.fillStyle = 'rgba(255,200,120,.9)'; c.beginPath(); c.arc(320, 360, 120, 3.14, 6.29); c.fill();
     for (var i = 0; i < 6; i++) { c.fillStyle = 'rgba(255,120,160,' + (.25 - i * .03) + ')'; c.fillRect(-107, 300 + i * 14, 854, 6); }
     c.fillStyle = '#1a0a20'; c.beginPath(); c.moveTo(-107, 400); for (var k = 0; k <= 22; k++) c.lineTo(-107 + k * 40, 380 + Math.sin(k * 1.7) * 16); c.lineTo(747, 480); c.lineTo(-107, 480); c.fill();
     [[70, 400, 1.2], [560, 396, 1], [470, 410, .7]].forEach(function (q) { c.save(); c.translate(q[0], q[1]); c.scale(q[2], q[2]); c.fillStyle = '#1a0a20'; c.fillRect(-9, -90, 18, 90); c.fillRect(-36, -60, 10, 30); c.fillRect(-36, -38, 30, 10); c.fillRect(26, -72, 10, 34); c.fillRect(6, -46, 30, 10); c.restore(); });
     // monstros du titre
     var b = Math.sin(TT * 2) * 6;
     c.save(); c.globalAlpha = .9; c.drawImage(silh(59, '#7ae0ff'), 0, 110 + b, 230, 230); c.drawImage(silh(58, '#ff2050'), 410, 110 - b, 230, 230); c.restore();
-    UI.img(GFX.monPic(1), 160, 250 - b * .5, 130, 130, true); UI.img(GFX.monPic(7), 260, 262 + b * .5, 120, 120, true); UI.img(GFX.monPic(4), 350, 250 - b * .5, 130, 130, true);
+    UI.img(GFX.monPic(1), 160, 250 - b * .5, 130, 130, true); UI.img(GFX.monPic(7), 260, 262 + b * .5, 120, 120, true); UI.img(GFX.monPic(4), 350, 250 - b * .5, 130, 130, true); motes(c, TT, 1); flare(c, 320, 300, .55 + .2 * Math.sin(TT * 1.5));
     // logo
     gameLogo(c, 320, 96, .92, Date.now() / 1000);
     var opts = has ? ['CONTINUER', 'NOUVELLE PARTIE'] : ['NOUVELLE PARTIE'];
