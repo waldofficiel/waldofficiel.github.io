@@ -622,7 +622,7 @@ var GFX = (function () {
     s.scale.set(w, w, w); s.userData.w = w;
     s.userData.yaw = side === 'foe' ? -.55 : 2.4;
     if (side === 'foe') placeSpr(s, 3.1, -4.6, w); else placeSpr(s, -2.3, .9, w);
-    s.visible = true; s.userData.sh.visible = true;
+    s.visible = false; s.userData.sh.visible = false; // caché : enter()/arrive() le montrent avec leur animation
   }
   function hideMon(side) { var s = side === 'foe' ? B.foe : B.me; s.visible = false; s.userData.sh.visible = false; }
   var PORT = {};
@@ -691,16 +691,36 @@ var GFX = (function () {
   function statFx(side, up) { var s = sideSpr(side), u = UA(s), b = s.userData.base; u.glowC = up ? 0xff6060 : 0x6080ff; for (var i = 0; i < 8; i++) emit(b.x + (Math.random() - .5) * 1.6, b.y + (up ? -1 : 1), b.z + .4, up ? 0xff6060 : 0x6080ff, 6, .5, 1, up ? -3 : 3, .2); return tw(.7, function (k) { u.glow = Math.sin(k * 3.14) * .35; u.sy = 1 + (up ? 1 : -1) * Math.sin(k * 3.14) * .08; }).then(function () { resetUA(s); }); }
   function faint(side) { var s = sideSpr(side), u = UA(s); return tw(.7, function (k) { u.rz = (side === 'foe' ? 1 : -1) * k * .5; u.oy = -k * k * 2.4; u.op = 1 - k; u.sy = 1 - k * .3; }).then(function () { s.visible = false; s.userData.sh.visible = false; resetUA(s); }); }
   function enter(side) {
-    var s = sideSpr(side), u = UA(s), b = s.userData.base; s.visible = true; s.userData.sh.visible = true; resetUA(s);
+    var s = sideSpr(side), u = UA(s), b = s.userData.base; resetUA(s); u.k = .15; u.glow = 1; u.glowC = 0xffffff; s.visible = true; s.userData.sh.visible = true;
     emit(b.x, b.y, b.z + .3, 0xffffff, 70, 3.5, .6, 0, 1); ring(b.x, b.y, b.z + .4, 0xffffff, 3.5);
     return tw(.3, function (k) { u.k = .15 + k * .85; u.glow = 1 - k; u.glowC = 0xffffff; })
       .then(function () { return tw(.45, function (k) { u.sy = 1 - Math.sin(k * 3.14 * 2) * .12 * (1 - k); u.sx = 1 + Math.sin(k * 3.14 * 2) * .1 * (1 - k); u.oy = Math.abs(Math.sin(k * 3.14 * 2)) * .3 * (1 - k); }); })
       .then(function () { resetUA(s); });
   }
-  function arrive(side) { // monstre sauvage : il arrive en sautillant depuis le côté
-    var s = sideSpr(side), u = UA(s); s.visible = true; s.userData.sh.visible = true; resetUA(s);
-    return tw(.75, function (k) { var e = 1 - Math.pow(1 - k, 2); u.ox = (1 - e) * 5; u.oy = Math.abs(Math.sin(k * 9)) * .35 * (1 - k); u.ry = (1 - e) * .6; }).then(function () { return tw(.3, function (k) { u.sy = 1 - Math.sin(k * 3.14) * .12; u.sx = 1 + Math.sin(k * 3.14) * .08; }); }).then(function () { resetUA(s); });
+  // apparition d'un monstre sauvage : l'herbe haute bouge, s'écarte, et le monstre surgit (eau : éclaboussure ; grotte : poussière)
+  var BLADEG = null;
+  function bladeGeo() { if (BLADEG) return BLADEG; var g = new T.PlaneGeometry(1, 1, 1, 4); g.translate(0, .5, 0); var p = g.attributes.position; for (var i = 0; i < p.count; i++) { var y = p.getY(i); p.setX(i, p.getX(i) * (1 - y * .92)); p.setZ(i, y * y * .25); } g.computeVertexNormals(); return (BLADEG = g); }
+  function grassClump(b, w) { var g = new T.Group(), cols = [0x4fa83c, 0x63bf48, 0x3f9032, 0x78cc52]; g.position.set(b.x, 0, b.z); var rr = .55 * w;
+    for (var i = 0; i < 90; i++) { var a = i * 2.399, r = Math.sqrt((i + .5) / 90) * rr, m = new T.Mesh(bladeGeo(), new T.MeshLambertMaterial({ color: cols[i % 4], side: T.DoubleSide })); m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r + .2); var h = (.55 + (i * 37 % 10) / 22) * w * .45; m.scale.set(.1 * w * (.8 + (i % 3) * .2), h * 1.3, 1); m.rotation.y = a + Math.PI / 2; m.userData.a = a; m.userData.r = r; m.userData.h = h; g.add(m); }
+    battle.add(g); return g; }
+  function arrive(side) {
+    var s = sideSpr(side), u = UA(s), b = s.userData.base, w = s.userData.w || 3, hh = s.userData.hh || 1, kind = BGK, water = kind === 'water', dusty = kind === 'cave' || kind === 'ash' || kind === 'tower' || kind === 'legend';
+    resetUA(s); u.oy = -hh * 2.4 - 1; s.visible = true; s.userData.sh.visible = false;
+    var gc = (!water && !dusty) ? grassClump(b, w) : null, bl = gc ? gc.children : [], t0 = 0;
+    // 1) l'herbe (ou l'eau / la poussière) s'agite
+    return tw(.9, function (k) { t0 += .016; if (gc) bl.forEach(function (m, i) { m.rotation.z = Math.sin(k * 26 + i) * .22 * Math.min(1, k * 2); m.rotation.x = Math.sin(k * 19 + i * .7) * .12 * Math.min(1, k * 2); });
+        if (Math.random() < .5) emit(b.x + (Math.random() - .5) * 1.8, .4, b.z + .3, water ? 0x9ad8ff : dusty ? 0xb8a890 : 0x6cc058, 2, 1.2, .5, water ? -4 : -2, .2);
+        u.oy = -hh * 2.4 - 1 + Math.sin(k * 3.14) * .15; })
+    // 2) ça s'écarte et le monstre surgit
+      .then(function () { emit(b.x, .4, b.z + .3, water ? 0x9ad8ff : dusty ? 0xc8b8a0 : 0x7ad060, water ? 140 : 90, water ? 5 : 3.5, .9, water ? -6 : -3, 1.2); if (water) ring(b.x, .15, b.z + .2, 0xbfe8ff, 4); ring(b.x, b.y, b.z + .4, 0xffffff, 3);
+        var y0 = u.oy; return tw(.55, function (k) { var e = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2); u.oy = y0 * (1 - e); u.sy = 1 + Math.sin(k * 3.14) * .18; u.sx = 1 - Math.sin(k * 3.14) * .08;
+          if (gc) bl.forEach(function (m) { var d = m.userData; m.position.x = Math.cos(d.a) * (d.r + k * 1.6 * w * .3); m.position.z = Math.sin(d.a) * (d.r + k * 1.6 * w * .3) + .2; m.rotation.z = 0; m.rotation.x = 0; m.rotateOnWorldAxis(new T.Vector3(-Math.sin(d.a), 0, Math.cos(d.a)), 0); m.rotation.order = 'YXZ'; m.rotation.set(-k * 1.25, d.a + Math.PI / 2, 0); m.scale.y = d.h * (1 - k * .5); m.material.transparent = true; m.material.opacity = 1 - Math.max(0, k - .55) / .45; }); }); })
+      .then(function () { if (gc) { battle.remove(gc); gc.children.forEach(function (m) { m.material.dispose(); }); } s.userData.sh.visible = true; return tw(.3, function (k) { u.sy = 1 - Math.sin(k * 3.14) * .12; u.sx = 1 + Math.sin(k * 3.14) * .08; }); })
+      .then(function () { resetUA(s); });
   }
+  function levelFx(side) { var s = sideSpr(side), u = UA(s), b = s.userData.base; u.glowC = 0xffd040; ring(b.x, b.y - .8, b.z + .3, 0xffe060, 3.5); ring(b.x, b.y, b.z + .4, 0xffffff, 2.5);
+    for (var i = 0; i < 12; i++) emit(b.x + (Math.random() - .5) * 1.8, b.y - 1, b.z + .4, i % 3 ? 0xffd040 : 0xffffff, 6, .6, 1.3, -3.5, .3);
+    return tw(1.1, function (k) { u.glow = Math.sin(k * 3.14) * .6; u.oy = Math.abs(Math.sin(k * 3.14 * 2)) * .35 * (1 - k); u.sy = 1 + Math.sin(k * 3.14 * 2) * .1 * (1 - k); if (Math.random() < .6) emit(b.x + (Math.random() - .5) * 1.6, b.y - .9, b.z + .4, 0xffe080, 1, .3, 1, -4, .2); }).then(function () { resetUA(s); }); }
   function heal(side) { var s = sideSpr(side), u = UA(s), b = s.userData.base; u.glowC = 0x80ff90; emit(b.x, b.y - 1, b.z + .3, 0x80ff90, 60, 1.2, 1.1, -2, 1.5); return tw(.7, function (k) { u.glow = Math.sin(k * 3.14) * .35; }).then(function () { resetUA(s); }); }
   function throwBall(shakes, caught) {
     var b = B.foe.userData.base, st = new T.Vector3(-1.5, 1.4, 3), u = UA(B.foe);
@@ -776,5 +796,5 @@ var GFX = (function () {
   return { flashV: flashV, init: init, resize: resize, loadMap: loadMap, makeChar: makeChar, setChar: setChar, hideChar: hideChar, follow: follow, render: render, removeAt: removeAt, setMode: setMode,
     _focus: function () { return FOCUS ? FOCUS.t : -1; },
     roar: function (cid) { var c = chars[cid]; if (c) { c.userData.roarT = 2.6; FOCUS = { c: c, t: 5.5 }; } wShake = .35; }, mystic: function () { },
-    chibi: chibi, portrait3d: portrait3d, monPic: monPic, monSil: monSil, battleSetup: battleSetup, arrive: arrive, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
+    chibi: chibi, portrait3d: portrait3d, monPic: monPic, monSil: monSil, battleSetup: battleSetup, arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
 })();

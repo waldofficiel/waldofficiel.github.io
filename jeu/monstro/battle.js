@@ -22,8 +22,10 @@ function hudLayer() {
         if (m.st) { c.fillStyle = STN[m.st][1]; UI.rr(bx + 18, by + 58, 52, 16, 4); c.fill(); UI.txt(STN[m.st][0], bx + 44, by + 61, '#fff', 10, 'center'); }
         if (side === 'me') {
           UI.txt(Math.max(0, Math.round(b.dhp)) + ' / ' + m.s[0], bx + w - 18, by + 62, '#2a1a3a', 13, 'right');
-          var e0 = expFor(m.id, m.lvl), e1 = expFor(m.id, m.lvl + 1), f = m.lvl >= 100 ? 0 : (m.exp - e0) / (e1 - e0);
-          c.fillStyle = '#3a2a4a'; c.fillRect(bx + 58, by + 86, w - 90, 6); c.fillStyle = '#40b8f8'; c.fillRect(bx + 58, by + 86, (w - 90) * Math.max(0, Math.min(1, f)), 6);
+          if (b.dexp === undefined || b.dexp > m.exp) b.dexp = m.exp; var e0 = expFor(m.id, m.lvl), e1 = expFor(m.id, m.lvl + 1), f = m.lvl >= 100 ? 0 : (b.dexp - e0) / (e1 - e0); f = Math.max(0, Math.min(1, f));
+          c.fillStyle = '#3a2a4a'; c.fillRect(bx + 58, by + 86, w - 90, 6); var eg = c.createLinearGradient(bx + 58, 0, bx + w - 32, 0); eg.addColorStop(0, '#40b8f8'); eg.addColorStop(1, '#a0f0ff'); c.fillStyle = eg; c.fillRect(bx + 58, by + 86, (w - 90) * f, 6);
+          if (b.efill) { c.fillStyle = 'rgba(255,255,255,' + (.5 + .5 * Math.sin(Date.now() / 60)) * .7 + ')'; c.fillRect(bx + 58 + (w - 90) * f - 6, by + 84, 8, 10); }
+          if (b.lvlF > 0) { b.lvlF -= dt; var a = Math.min(1, b.lvlF * 2); c.save(); c.globalAlpha = a; c.shadowColor = '#ffe060'; c.shadowBlur = 18; c.strokeStyle = '#ffe060'; c.lineWidth = 3; UI.rr(bx - 2, by - 2, w + 4, h + 4, 12); c.stroke(); c.restore(); var yy = by - 8 - (1.6 - b.lvlF) * 26; c.save(); c.globalAlpha = a; UI.txt('NIVEAU ' + m.lvl + ' !', bx + w / 2, yy, '#ffd040', 20, 'center'); c.restore(); }
           UI.txt('EXP', bx + 18, by + 82, '#4080c0', 10);
         }
       });
@@ -298,12 +300,17 @@ async function giveExp(foe) {
     var m = S.party[i], g = Math.max(1, Math.floor(base / ids.length));
     if (m.lvl >= 100) continue;
     gainEV(m, foe.id);
+    var act = BB.P && BB.P.m === m ? BB.P : null; if (act) act.dexp = m.exp;
     m.exp += g; await bmsg(monName(m).toUpperCase() + ' gagne ' + g + ' points d\'EXP !');
-    while (m.lvl < 100 && m.exp >= expFor(m.id, m.lvl + 1)) await levelUp(m, i);
+    if (!act) { while (m.lvl < 100 && m.exp >= expFor(m.id, m.lvl + 1)) await levelUp(m, i); continue; }
+    // la barre d'EXP se remplit petit à petit ; à chaque niveau : animation, puis elle repart de zéro
+    while (true) { var cap = m.lvl < 100 ? expFor(m.id, m.lvl + 1) : m.exp, tgt = Math.min(m.exp, cap), from = act.dexp, e0 = expFor(m.id, m.lvl), span = Math.max(1, cap - e0), d = .35 + Math.min(1, (tgt - from) / span) * 1.1;
+      act.efill = 1; var tk = 0; await GFX.tw(d, function (k) { act.dexp = from + (tgt - from) * (1 - Math.pow(1 - k, 2)); if (k - tk > .12) { tk = k; SND.tick && SND.tick(); } }); act.efill = 0; act.dexp = tgt;
+      if (m.lvl < 100 && m.exp >= cap) { await levelUp(m, i); act.dexp = expFor(m.id, m.lvl); } else break; }
   }
 }
 async function levelUp(m, idx) {
-  var old = m.s.slice(); m.lvl++; refresh(m); SND.level();
+  var old = m.s.slice(); m.lvl++; refresh(m); SND.level(); if (BB && BB.P && BB.P.m === m) { BB.P.lvlF = 1.6; if (GFX.levelFx) GFX.levelFx('me'); }
   await UI.say(monName(m).toUpperCase() + ' monte au niveau ' + m.lvl + ' !');
   var L = UI.push({ draw: function () { UI.box(485, 40, 250, 300, 'light'); STATN.forEach(function (n, k) { UI.txt(n, 503, 62 + k * 44, '#2a1a3a', 12); UI.txt(String(m.s[k]), 717, 62 + k * 44, '#2a1a3a', 13, 'right'); UI.txt('+' + (m.s[k] - old[k]), 717, 80 + k * 44, '#e0307a', 11, 'right'); }); } });
   await UI.say('Ses statistiques augmentent !');
