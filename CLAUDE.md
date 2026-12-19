@@ -731,7 +731,7 @@ cd /home/claude/wo && (python3 -m http.server 8765 >/dev/null 2>&1 &); sleep 1
 - [x] Fées forestières non humaines, kangourous détaillés, lien Cactoupi → Cactorro, plumes des oiseaux (v201)
 - [x] Fantômes en vrai drap, yéti, requin, baleine, Noxirat/Noxiboss différents (v203)
 - [ ] Lot 9 : dragons 37/38/39/72, champignons 40/41/74, Braisou/Volcanos, robots 44/45/68, chenille/chrysalide/Papillum, Cactorro/Nopalou/Nopalazo, Pupuce 65, Vasegueule/Corrompix, serpents et olmèques 86-93, Glouglou, Sardinou, taupes, hamsters, Flocon, Méduzz, Scorpix, Tortulit, axolotls (membres tubeR, poils, aucune forme primitive visible)
-- [ ] Lot 10 : légendaires 56-60 + Krakanox 75 avec vrais membres
+- [x] Lot 10 : légendaires avec vrais membres (v205 : Tempestor `thunderQ`, Glacior `iceLionQ` sur `quad` + jambières, Monstro `chaosQ` titan 2 paires d'ailes, Mistro pattes fines + crinière ; Omnistro validé par l'utilisateur ; Krakanox tentacules OK)
 - [ ] Chaque monstre UNIQUE (corps, pattes, une particularité) : vérification côte à côte des 93
 - [ ] Visages visibles sur les 93 ; aucune partie qui rentre dans le corps pendant les animations (Chacha compris)
 - [ ] Centre, Boutique, Arènes : forme UNIQUE, identique dans toutes les villes
@@ -742,3 +742,4 @@ cd /home/claude/wo && (python3 -m http.server 8765 >/dev/null 2>&1 &); sleep 1
 - [ ] Évolutions à des niveaux logiques (insectes tôt, starters plus tard)
 - [ ] Contrôle final + RAPPORT complet à l'utilisateur (fait / état du jeu / ce qui manque)
 - v204 (Monstro-Mistro) : lot 9 (1re partie). DRAGONS `dragonQ` : Dragouille bébé assis dans sa coquille d'œuf cassée (bout de coquille sur la tête, petites ailes, bulles), Dragonnet quadrupède (`quad`, long cou, crête d'épines, queue en flèche, petites ailes), Dracomistro / Fumaréon debout (cuisses massives, pieds griffus, bras griffus, cou, plaques de ventre `bellyPlates`, épines, grandes ailes, flamme / cheminées qui fument). SERPENTS `serpQ` = corps continus `tubeR` sur une courbe, 4 silhouettes : Serpluma spirale au sol, Quetzalito en S (collerette de plumes `featherCollar`, petites ailes en plumes `layeredWing`), Quetzaldrak qui ondule dans les airs (grandes ailes, coiffe, anneaux d'or, disques d'oreilles, queue en éventail), Maréviathan à bosses (crête de nageoires, barbillons, cornes). NOPALOU / NOPALAZO en vraies RAQUETTES plates (`padGeo`, `nopal` avec aréoles et épines des deux côtés, figues rouges). Champichou/Champiroi : pieds + spores.
+- v205 (Monstro-Mistro) : légendaires refaits avec vrais membres (voir la liste de contrôle).
