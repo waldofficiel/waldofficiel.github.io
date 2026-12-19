@@ -58,7 +58,7 @@ M('bourg', { name: 'Bourg-Mistro', music: 'town', biome: 'tropical', rows: [
     { id: 'omnistro', x: 11, y: 21, dir: 0, mon: 60, lvl: 70, legend: 1, showIf: 'quatre', hideIf: 'got60' }]
 });
 M('maisonB', { name: 'Maison', inside: 1, floor: '_', wall: 'house', music: 'town', rows: ['wwwwwwwwww', 'wBB___TT_w', 'w______TPw', 'w________w', 'w__TT____w', 'w__TT____w', 'w________w', 'wwwwOwwwww'], exitTo: ['bourg', 5, 13],
-  npcs: [{ id: 'mamie', x: 6, y: 3, dir: 0, look: 'old', text: 'Mon petit-fils dit que les monstres de départ\nfinissent à moitié humains. Ha ! Quelle époque…' }] });
+  npcs: [{ id: 'mamie', x: 6, y: 3, dir: 0, look: 'old', text: 'Mon petit-fils dit que les monstros de départ\nfinissent à moitié humains. Ha ! Quelle époque…' }] });
 M('maisonC', { name: 'Maison', inside: 1, floor: '_', wall: 'house', music: 'town', rows: ['wwwwwwwwww', 'wBB___TT_w', 'w______TPw', 'w________w', 'w__TT____w', 'w__TT____w', 'w________w', 'wwwwOwwwww'], exitTo: ['bourg', 16, 13],
   npcs: [{ id: 'rivalmaison', x: 3, y: 2, dir: 0, look: 'girl', text: 'Mon frère Dylan est parti s\'entraîner.\nIl veut devenir plus fort que toi !' }] });
 
@@ -154,23 +154,23 @@ M('ville1', { name: 'Ville Frisette', music: 'town', biome: 'tropical', rows: [
   signs: { '17,15': 'VILLE FRISETTE\nLa ville où les cheveux frisent avec le vent.' },
   npcs: [
     { id: 'garde1', x: 27, y: 14, dir: 2, look: 'grunt', talk: 'garde1', hideIf: 'badge1' },
-    { id: 'v1a', x: 14, y: 16, dir: 0, look: 'old', walk: 1, text: 'Le champion Rocco utilise des monstres Roche.\nL\'Eau et la Plante les font fondre !' },
+    { id: 'v1a', x: 14, y: 16, dir: 0, look: 'old', walk: 1, text: 'Le champion Rocco utilise des monstros Roche.\nL\'Eau et la Plante les font fondre !' },
     { id: 'v1b', x: 9, y: 7, dir: 3, look: 'girl', text: 'Tu as vu ? Des types en violet traînent vers la Route 2.\nIls disent qu\'ils sont… les Brouilleurs.' }]
 });
 M('maisonV1', { name: 'Maison', inside: 1, floor: '_', wall: 'house', music: 'town', rows: ['wwwwwwwwww', 'wBB___TT_w', 'w______TPw', 'w________w', 'w__TT____w', 'w__TT____w', 'w________w', 'wwwwOwwwww'], exitTo: ['ville1', 5, 6],
   npcs: [{ id: 'cadeau1', x: 5, y: 3, dir: 0, look: 'old', talk: 'cadeauEvolix' }] });
 M('maisonV1b', { name: 'Maison', inside: 1, floor: '_', wall: 'house', music: 'town', rows: ['wwwwwwwwww', 'wBB___TT_w', 'w______TPw', 'w________w', 'w__TT____w', 'w__TT____w', 'w________w', 'wwwwOwwwww'], exitTo: ['ville1', 19, 13],
-  npcs: [{ id: 'v1c', x: 3, y: 3, dir: 3, look: 'kid', text: 'Les CT apprennent des attaques à tes monstres.\nLes CS servent aussi en dehors des combats !' }] });
+  npcs: [{ id: 'v1c', x: 3, y: 3, dir: 3, look: 'kid', text: 'Les CT apprennent des attaques à tes monstros.\nLes CS servent aussi en dehors des combats !' }] });
 
 // Centre Monstro (soins + boutique + PC) : même intérieur pour toutes les villes
 M('boutique', { name: 'Boutique', inside: 1, floor: 't', wall: 'shop', music: 'center', rows: [
   'wwwwwwwwwww',
-  'wQQQ___QQQw',
+  'w@@@___%%&w',
   'w__TTTTT__w',
   'w_________w',
   'w_QQ___QQ_w',
-  'w_________w',
-  'wP_______Pw',
+  'w!________w',
+  'wP_^_____Pw',
   'wwwwwOwwwww'],
   npcs: [
     { id: 'vendeur2', x: 5, y: 1, dir: 0, look: 'clerk', talk: 'boutique', fixed: 1 },
@@ -183,8 +183,8 @@ M('centre', { name: 'Centre Monstro', inside: 1, floor: 't', wall: 'center', mus
   'w_M_________w',
   'w___________w',
   'wP___TT_____w',
-  'w___________w',
-  'w___________w',
+  'w!!________&w',
+  'w__________%w',
   'wwwwwwOwwwwww'],
   npcs: [
     { id: 'infirmiere', x: 6, y: 1, dir: 0, look: 'nurse', talk: 'soin', fixed: 1 },
@@ -241,7 +241,7 @@ M('route2', { name: 'Route 2 · Bois Murmure', music: 'jungle', biome: 'jungle',
   signs: { '3,3': 'ROUTE 2 · BOIS MURMURE\n→ Ville Lagune\nLes arbres murmurent quand on passe…' },
   npcs: [
     { id: 'r2a', x: 10, y: 9, dir: 3, look: 'kid', trainer: { name: 'Gamin Hugo', team: [[15, 8], [16, 9], [18, 10]], money: 160, sight: 4 }, text: 'J\'ai un Zappy, il fait des étincelles !', win: 'Il est tout déchargé…' },
-    { id: 'g1', x: 21, y: 7, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[66, 11], [23, 11]], money: 300, sight: 4, grunt: 1 }, text: 'Hé ! Ici c\'est le territoire des BROUILLEURS !\nTu as vu nos monstres contaminés ?', win: 'Grr… Le Masque va me tuer…', after: 'Le Masque savait exactement où le vieux rangeait l\'Orbe.\nComme s\'il avait la clé du labo… Oups, j\'ai rien dit !' },
+    { id: 'g1', x: 21, y: 7, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[66, 11], [23, 11]], money: 300, sight: 4, grunt: 1 }, text: 'Hé ! Ici c\'est le territoire des BROUILLEURS !\nTu as vu nos monstros contaminés ?', win: 'Grr… Le Masque va me tuer…', after: 'Le Masque savait exactement où le vieux rangeait l\'Orbe.\nComme s\'il avait la clé du labo… Oups, j\'ai rien dit !' },
     { id: 'g2', x: 31, y: 11, dir: 1, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[69, 12], [66, 12]], money: 300, sight: 3, grunt: 1 }, text: 'On empoisonne la forêt pour le Projet Brouillard !', win: 'Les arbres… ils murmurent encore…' },
     { id: 'r2b', x: 35, y: 4, dir: 2, look: 'girl', trainer: { name: 'Fille Lina', team: [[31, 12], [17, 12]], money: 180, sight: 3 }, text: 'Mon Lutinou sème des étoiles !', win: 'Plus d\'étoiles…' },
     { id: 'rival2', x: 38, y: 12, dir: 2, look: 'rival', talk: 'rival2', hideIf: 'rival2' }]
@@ -400,9 +400,9 @@ M('terres', { name: 'Terres Contaminées', music: 'nox', battleBg: 'nox', tox: 1
   signs: { '24,13': 'TERRES CONTAMINÉES\nAvant, c\'était la Prairie Dorée.\n→ Cendreville   ↑ Tour Mistro' },
   npcs: [
     { id: 'gardeTour', x: 14, y: 2, dir: 0, look: 'grunt', talk: 'gardeTour', hideIf: 'badge3' },
-    { id: 'g5', x: 6, y: 12, dir: 3, look: 'grunt', hideIf: 'fin', trainer: { name: 'Sbire Brouilleur', team: [[67, 26], [72, 26]], money: 600, sight: 4, grunt: 1 }, text: 'Respire la brume, petit. Elle rend les monstres PLUS FORTS.', win: 'Plus forts… mais plus méchants aussi…' },
-    { id: 'g6', x: 22, y: 9, dir: 2, look: 'grunt', hideIf: 'fin', trainer: { name: 'Sbire Brouilleur', team: [[73, 27], [74, 27]], money: 600, sight: 4, grunt: 1 }, text: 'Le Masque va réveiller Monstro. Et après, plus rien ne l\'arrêtera !', win: 'Tu… tu ne comprends rien…' },
-    { id: 'rescape', x: 26, y: 16, dir: 2, look: 'kid', text: 'Mon Pioupiou est devenu tout noir dans la brume…\nIl paraît que le Masque a créé un dragon avec une écaille de Monstro.' }]
+    { id: 'g5', x: 6, y: 12, dir: 3, look: 'grunt', hideIf: 'fin', trainer: { name: 'Sbire Brouilleur', team: [[67, 26], [72, 26]], money: 600, sight: 4, grunt: 1 }, text: 'Respire la brume, petit. Elle rend les monstros PLUS FORTS.', win: 'Plus forts… mais plus méchants aussi…' },
+    { id: 'g6', x: 22, y: 9, dir: 2, look: 'grunt', hideIf: 'fin', trainer: { name: 'Sbire Brouilleur', team: [[73, 27], [74, 27]], money: 600, sight: 4, grunt: 1 }, text: 'Le Masque va réveiller Mastro. Et après, plus rien ne l\'arrêtera !', win: 'Tu… tu ne comprends rien…' },
+    { id: 'rescape', x: 26, y: 16, dir: 2, look: 'kid', text: 'Mon Pioupiou est devenu tout noir dans la brume…\nIl paraît que le Masque a créé un dragon avec une écaille de Mastro.' }]
 });
 M('base', { name: 'QG des Brouilleurs', inside: 1, floor: 'v', wall: 'tower', music: 'nox', battleBg: 'nox', rows: [
   'wwwwwwwwwwwwwww',
@@ -449,7 +449,7 @@ M('ville3', { name: 'Cendreville', music: 'town3', biome: 'volcan', battleBg: 'a
   heal: 'centre', shop: 'ville3',
   signs: { '18,10': 'CENDREVILLE\nAu pied du volcan qui dort.' },
   npcs: [
-    { id: 'v3a', x: 12, y: 8, dir: 0, look: 'old', walk: 1, text: 'Braise, notre championne, est la plus forte des trois.\nPrends des monstres Eau ou Roche !' },
+    { id: 'v3a', x: 12, y: 8, dir: 0, look: 'old', walk: 1, text: 'Braise, notre championne, est la plus forte des trois.\nPrends des monstros Eau ou Roche !' },
     { id: 'v3b', x: 21, y: 9, dir: 2, look: 'girl', text: 'La Tour Mistro… elle brille en violet la nuit.\nLes Brouilleurs y sont tous montés.' }]
 });
 M('maisonV3', { name: 'Maison', inside: 1, floor: '_', wall: 'house', music: 'town3', rows: ['wwwwwwwwww', 'wBB___TT_w', 'w______TPw', 'w________w', 'w__TT____w', 'w__TT____w', 'w________w', 'wwwwOwwwww'], exitTo: ['ville3', 9, 12],
@@ -524,7 +524,7 @@ addN('route1', [
   { id: 'r1_danger', x: 5, y: 16, dir: 3, look: 'hiker', trainer: { name: 'Randonneur Ramón', team: [[10, 5], [61, 5]], money: 110, sight: 4 }, text: 'Les sapins d\'ici, ils bougent la nuit. Si si ! Bon… on se bat ?', win: 'Ma tente est par là, si tu veux te reposer.' }]);
 addN('ville1', [
   { id: 'v1_mariachi', x: 8, y: 16, dir: 0, look: 'hiker', text: '♪ Ay, ay, ay, ay… mi Chacha no tiene más que un diente ♪ … C\'est ma chanson. Elle a fait un carton en 1987.' },
-  { id: 'v1_tacos', x: 24, y: 13, dir: 2, look: 'old', text: 'Tacos al pastor ! Les monstres adorent. Sauf les Glouglou. Ça leur rappelle la famille.' },
+  { id: 'v1_tacos', x: 24, y: 13, dir: 2, look: 'old', text: 'Tacos al pastor ! Les monstros adorent. Sauf les Glouglou. Ça leur rappelle la famille.' },
   { id: 'v1_complot', x: 15, y: 1, dir: 0, look: 'kid', text: 'Les monstres de poche qui ont conquis le monde ? Ce sont nos cousins ! Mais nous, on est la branche cachée de la famille. Et leur nom… interdit de le dire ici. Règle n°1 de Mistro.' },
   { id: 'v1_lucha', x: 4, y: 7, dir: 3, look: 'costaud', text: 'Mon Cactorro porte un masque de luchador. Personne n\'a jamais vu son vrai visage. Même pas lui.' }]);
 addN('ville2', [
@@ -536,7 +536,7 @@ addN('ville3', [
   { id: 'v3_casquette', x: 20, y: 10, dir: 2, look: 'hiker', text: 'Un gamin en casquette rouge m\'a demandé où était le Centre. Il avait un rat jaune électrique sur l\'épaule. Je te JURE.' },
   { id: 'v3_renait', x: 6, y: 12, dir: 3, look: 'girl', showIf: 'fin', text: 'Regarde : on a repeint la place, planté des fleurs entre les carcasses. C\'est pauvre, c\'est cabossé… mais c\'est chez nous. Et c\'est beau.' }]);
 addN('route2', [
-  { id: 'r2_danger', x: 14, y: 13, dir: 3, look: 'hiker', text: 'Deux chemins : le bord du lac, tranquille… ou le Bois Murmure. Là-bas, les monstres sont bien plus forts. Toi tu choisis.' }]);
+  { id: 'r2_danger', x: 14, y: 13, dir: 3, look: 'hiker', text: 'Deux chemins : le bord du lac, tranquille… ou le Bois Murmure. Là-bas, les monstros sont bien plus forts. Toi tu choisis.' }]);
 addN('terres', [
   { id: 't_survivant', x: 2, y: 17, dir: 1, look: 'old', text: 'J\'ai vu les Brouilleurs vider des bidons violets dans la rivière. Le lendemain, les Ratouille étaient noirs… et leurs yeux brillaient vert.' },
   { id: 't_vie', x: 22, y: 16, dir: 2, look: 'kid', showIf: 'fin', text: 'La brume est partie ! On reconstruit tout. Ma mère dit que dans un an, il y aura un marché ici.' },
@@ -554,19 +554,19 @@ M('secret', { name: 'Salle secrète', inside: 1, floor: '_', wall: 'house', musi
   'wwwwOwwwww'],
   exitTo: ['maisonV1b', 8, 2],
   npcs: [
-    { id: 'tio', x: 4, y: 3, dir: 0, look: 'old', text: 'Chut ! Bienvenue dans ma salle secrète. Ici, je rassemble les PREUVES que nos monstres sont ceux des jeux de poche célèbres. Regarde partout.' },
+    { id: 'tio', x: 4, y: 3, dir: 0, look: 'old', text: 'Chut ! Bienvenue dans ma salle secrète. Ici, je rassemble les PREUVES que nos monstros sont ceux des jeux de poche célèbres. Regarde partout.' },
     { id: 'n1', x: 2, y: 1, obj: 'note', text: 'Un croquis au crayon : une souris jaune aux joues rouges… mais avec des oreilles de lapin et une queue en tire-bouchon. En dessous : « Raté n°47 ».' },
     { id: 'n2', x: 1, y: 3, obj: 'note', text: 'Un bocal avec une écaille rouge grande comme une assiette. Étiquette : « Serpent de mer géant. Né d\'un poisson qui ne servait à rien. PREUVE N°1. »' },
     { id: 'n3', x: 8, y: 3, obj: 'note', text: 'Sous une cloche de verre : une plume aux couleurs de l\'arc-en-ciel. « Tombée d\'un grand oiseau de feu, au-dessus d\'une tour. PREUVE N°2. »' },
     { id: 'n4', x: 7, y: 1, obj: 'note', text: 'Une carte du monde. Une île est entourée au marqueur rouge : « ILS NOUS ONT EFFACÉS ». À côté, une photo floue d\'un dragon bleu avec des fleurs sur le dos.' },
-    { id: 'n5', x: 4, y: 5, obj: 'note', text: 'Une lettre : « Chère grande entreprise japonaise de jeux vidéo, nos monstres existent. Merci de nous ajouter à la licence. Cordialement. » Réponse : aucune. Depuis 1998.' },
-    { id: 'n6', x: 5, y: 5, obj: 'note', text: 'Un dessin d\'enfant : un monstre rose tout rond qui chante, et tout le monde s\'endort autour. Signé « Pupuce, ma préférée ».' }]
+    { id: 'n5', x: 4, y: 5, obj: 'note', text: 'Une lettre : « Chère grande entreprise japonaise de jeux vidéo, nos monstros existent. Merci de nous ajouter à la licence. Cordialement. » Réponse : aucune. Depuis 1998.' },
+    { id: 'n6', x: 5, y: 5, obj: 'note', text: 'Un dessin d\'enfant : un monstro rose tout rond qui chante, et tout le monde s\'endort autour. Signé « Pupuce, ma préférée ».' }]
 });
 
 
 // ---------- ESPACER les villes : on insère des rangées entre les maisons (la porte se voit) ----------
 (function () {
-  function walkable(c) { return c && '#~FrKkXcHTBbPMwVSYLWRZJQ'.indexOf(c) < 0; }
+  function walkable(c) { return c && '#~FrKkXcHTBbPMwVSYLWRZJQ&%@!^'.indexOf(c) < 0; }
   function sideRows(mp, side) { var out = []; for (var y = 0; y < mp.rows.length; y++) { var c = mp.rows[y][side === 'e' ? mp.rows[y].length - 1 : 0]; if (walkable(c)) out.push(y); } return out; }
   function spread(id, at, n) {
     var mp = MAPS[id]; if (!mp) return;

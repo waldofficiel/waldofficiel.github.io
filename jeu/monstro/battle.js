@@ -55,6 +55,8 @@ async function runBattle(o) {
   else { await bmsg(tr.name + ' veut se battre !'); await GFX.trainerOut(); await bmsg(tr.name + ' envoie ' + SP[foeTeam[0].id][0].toUpperCase() + ' !'); BB.F.shown = true; GFX.setMon('foe', foeTeam[0].id, foeTeam[0].shiny); await GFX.enter('foe'); SND.cry(foeTeam[0].id); }
   var pi = firstAlive(S.party);
   await sendOut(pi);
+  if (GFX.weather) GFX.weather('');
+  var sp1 = effStat(BB.P, 'spe') >= effStat(BB.F, 'spe'); await XB.onEnter(sp1 ? BB.P : BB.F); await XB.onEnter(sp1 ? BB.F : BB.P);
   var res;
   while (!(res = BB.over)) {
     var act = await chooseAction();
@@ -66,7 +68,7 @@ async function runBattle(o) {
   if (res === 'win') {
     if (!wild) { SND.music('victory'); await UI.say(tr.name + ' a perdu !'); if (tr.win) await UI.say(tr.win, { who: tr.name }); S.money += tr.money; await UI.say('Tu gagnes ' + tr.money + ' P !'); }
   }
-  if (res === 'lose') { await UI.say('Tu n\'as plus de monstre en forme…'); var lost = Math.floor(S.money / 2); S.money -= lost; await UI.say('Tu perds ' + lost + ' P… et tout devient noir.'); }
+  if (res === 'lose') { await UI.say('Tu n\'as plus de monstro en forme…'); var lost = Math.floor(S.money / 2); S.money -= lost; await UI.say('Tu perds ' + lost + ' P… et tout devient noir.'); }
   // évolutions après le combat
   for (var k = 0; k < BB.evo.length; k++) { var m = S.party[BB.evo[k]]; var to = evoOf(m); if (to && m.hp > 0) await evolve(m, to); }
   var out = res; BB = null; GFX.setMode('world');
@@ -111,6 +113,7 @@ async function sendOut(i) {
   var m = S.party[i]; BB.P = fighter(m, 'me'); BB.P.idx = i; BB.part[i] = 1;
   await bmsg('Vas-y, ' + monName(m).toUpperCase() + ' !');
   GFX.setMon('me', m.id, m.shiny); BB.P.shown = true; SND.ball(); await GFX.enter('me'); SND.cry(m.id);
+  if (BB.F && BB.F.shown) await XB.onEnter(BB.P);
 }
 // ------------------------------------------------ choix du joueur
 function cmdMenu() {
@@ -209,11 +212,12 @@ async function useMove(A, D, mv, first) {
   if (e.splash) { await GFX.attack(A.side, mv); await bmsg('Mais rien ne se passe ! ' + nm(A) + ' saute… et retombe à plat.'); return; }
   if (e.protect) { A.prot = 1; await GFX.attack(A.side, mv); await bmsg(nm(A) + ' se protège !'); return; }
   if (D.prot && M[2] !== 'X' || D.prot && e.foe) { await bmsg(nm(D) + ' s\'est protégé !'); return; }
-  var acc = M[4] >= 999 ? 999 : M[4] * accStg(A.stg.acc);
+  var acc = M[4] >= 999 || XB.sureHit(A, mv, M) ? 999 : M[4] * accStg(A.stg.acc);
   if (acc < 999 && R() * 100 >= acc) { await bmsg('Mais l\'attaque rate !'); return; }
   if (M[2] === 'X') {
     await GFX.attack(A.side, mv);
     if (e.heal) { if (A.m.hp >= A.m.s[0]) { await bmsg('Mais ses PV sont déjà au max !'); return; } A.m.hp = Math.min(A.m.s[0], A.m.hp + Math.floor(A.m.s[0] * e.heal)); SND.heal(); await GFX.heal(A.side); await bmsg(nm(A) + ' récupère des PV !'); return; }
+    if (e.wx) { await XB.setWx(e.wx, 5, 1); return; }
     if (e.rest) { A.m.hp = A.m.s[0]; A.m.st = 'slp'; A.slp = 3; SND.heal(); await bmsg(nm(A) + ' fait une sieste et récupère tous ses PV !'); return; }
     if (e.st) { await applySt(D, e.st, true); }
     if (e.self) await stages(A, e.self);
@@ -223,10 +227,13 @@ async function useMove(A, D, mv, first) {
   var hits = e.multi ? ri(e.multi[0], e.multi[1]) : 1, total = 0, n = 0, last;
   for (var h = 0; h < hits && D.m.hp > 0; h++) {
     var r = calcDamage(A, D, mv); last = r;
+    if (r.absorb) { await GFX.attack(A.side, mv); await XB.absorb(A, D, r.absorb); return; }
     if (r.eff === 0) { await bmsg('Ça n\'affecte pas ' + nm(D) + '…'); return; }
     await GFX.attack(A.side, mv); SND.hit(r.eff > 1 ? 1 : 0);
+    var sv = XB.survive(D, r.dmg); if (sv) r.dmg = D.m.hp - 1;
     D.m.hp = Math.max(0, D.m.hp - r.dmg); total += r.dmg; n++;
     await waitHP(D);
+    if (sv === 'ab') { await XB.popAb(D); await bmsg(nm(D) + ' tient bon !'); } else if (sv === 'it') { D.m.item = null; await bmsg(nm(D) + ' tient bon grâce à sa Ceinture Force !'); }
     if (r.crit) await bmsg(e.acrit && mv.indexOf('dent') >= 0 ? 'UNE SEULE DENT… et c\'est un coup critique !' : 'Coup critique !');
   }
   if (hits > 1) await bmsg('Touché ' + n + ' fois !');
@@ -240,11 +247,13 @@ async function useMove(A, D, mv, first) {
     if (e.foe && R() * 100 < (e.ch || 100)) await stages(D, e.foe);
   }
   if (e.self && R() * 100 < (e.ch || 100) && A.m.hp > 0) await stages(A, e.self);
+  await XB.afterHit(A, D, mv, M, total);
 }
 function waitHP(b) { return new Promise(function (res) { var t = 0; var iv = setInterval(function () { t += 40; if (Math.abs(b.dhp - b.m.hp) < 1 || t > 1500) { clearInterval(iv); res(); } }, 40); }); }
 async function applySt(D, st, loud) {
   var ty = SP[D.m.id][1];
   var imm = (st === 'brn' && ty.indexOf('feu') >= 0) || (st === 'psn' && (ty.indexOf('poison') >= 0 || ty.indexOf('acier') >= 0)) || (st === 'par' && ty.indexOf('elec') >= 0) || (st === 'frz' && ty.indexOf('glace') >= 0);
+  if (!imm && XB.stImmune(D, st)) { if (loud) { await XB.popAb(D); await bmsg(nm(D) + ' n\'est pas affecté !'); } return; }
   if (D.m.st || imm) { if (loud) await bmsg('Mais ça ne marche pas sur ' + nm(D) + ' !'); return; }
   D.m.st = st; if (st === 'slp') D.slp = ri(2, 4);
   await GFX.hitStatus(D.side, { brn: 0xff6020, psn: 0xc040ff, par: 0xffe040, slp: 0xa0a0ff, frz: 0x90e0ff }[st]);
@@ -264,7 +273,7 @@ async function endTurn() {
     if (!b || b.m.hp <= 0) continue;
     if (b.m.st === 'brn' || b.m.st === 'psn') { b.m.hp = Math.max(0, b.m.hp - Math.max(1, Math.floor(b.m.s[0] / (b.m.st === 'brn' ? 16 : 8)))); await GFX.hitStatus(b.side, b.m.st === 'brn' ? 0xff6020 : 0xc040ff); await waitHP(b); await bmsg(nm(b) + (b.m.st === 'brn' ? ' souffre de sa brûlure !' : ' souffre du poison !')); }
   }
-  await checkFaint();
+  if (!await checkFaint() && !BB.over) { await XB.endTurn(); await checkFaint(); }
 }
 async function checkFaint() {
   var P = BB.P, F = BB.F, any = false;
@@ -278,10 +287,10 @@ async function checkFaint() {
       var nmn = BB.tr.team[ni];
       await bmsg(BB.tr.name + ' va envoyer ' + SP[nmn.id][0].toUpperCase() + '.');
       if (firstAlive(S.party, BB.P.idx) >= 0 && BB.P.m.hp > 0 && S.opt.switchAsk !== 0) {
-        if (await UI.yesno('Changer de monstre ?')) { var p = await partyScreen({ battle: 1 }); if (p >= 0 && p !== BB.P.idx) { await bmsg(monName(P.m) + ', reviens !'); await GFX.faint('me'); await sendOut(p); } }
+        if (await UI.yesno('Changer de monstro ?')) { var p = await partyScreen({ battle: 1 }); if (p >= 0 && p !== BB.P.idx) { await bmsg(monName(P.m) + ', reviens !'); await GFX.faint('me'); await sendOut(p); } }
       }
       BB.F = fighter(nmn, 'foe'); BB.part = {}; BB.part[BB.P.idx] = 1; S.seen[nmn.id] = 1;
-      GFX.setMon('foe', nmn.id, nmn.shiny); BB.F.shown = true; await GFX.enter('foe'); SND.cry(nmn.id); await bmsg(BB.tr.name + ' envoie ' + SP[nmn.id][0].toUpperCase() + ' !');
+      GFX.setMon('foe', nmn.id, nmn.shiny); BB.F.shown = true; await GFX.enter('foe'); SND.cry(nmn.id); await bmsg(BB.tr.name + ' envoie ' + SP[nmn.id][0].toUpperCase() + ' !'); await XB.onEnter(BB.F);
     } else { BB.over = 'win'; return true; }
   }
   if (BB.P.m.hp <= 0 && BB.P.shown) {
@@ -294,6 +303,7 @@ async function checkFaint() {
 }
 async function giveExp(foe) {
   var ids = Object.keys(BB.part).map(Number).filter(function (i) { return S.party[i] && S.party[i].hp > 0; });
+  S.party.forEach(function (m, i) { if (m.hp > 0 && m.item === 'multiexp' && ids.indexOf(i) < 0) ids.push(i); });
   if (!ids.length) return;
   var base = Math.floor(baseExp(foe.id) * foe.lvl / 7 * (BB.wild ? 1 : 1.5));
   for (var i of ids) {
@@ -344,7 +354,7 @@ async function evolve(m, to) {
       var g = c.createRadialGradient(320, 200, 10, 320, 200, 300); g.addColorStop(0, 'rgba(255,120,220,' + Math.min(.6, t * .15) + ')'); g.addColorStop(1, 'rgba(10,4,20,0)'); c.fillStyle = g; c.fillRect(-107, 0, 854, 480);
       // colonnes de lumière qui montent
       for (i = 0; i < 7; i++) { var px = 320 + (i - 3) * 70 + Math.sin(t * 1.3 + i) * 14, al = Math.max(0, Math.sin(t * 2 + i * 1.7)) * Math.min(1, t * .4) * .35; var lg = c.createLinearGradient(0, 480, 0, 0); lg.addColorStop(0, 'rgba(255,140,230,' + al + ')'); lg.addColorStop(1, 'rgba(160,100,255,0)'); c.fillStyle = lg; c.fillRect(px - 14, 0, 28, 480); }
-      // étincelles aspirées vers le monstre
+      // étincelles aspirées vers le monstro
       if (t < 4.4) for (i = 0; i < 3; i++) { var an = Math.random() * 6.283, rr = 260 + Math.random() * 80; P.push({ x: 320 + Math.cos(an) * rr, y: 200 + Math.sin(an) * rr, l: 1, c: Math.random() < .5 ? '#ff9ae0' : '#c8b0ff', in: 1 }); }
       if (t > 4.6 && !boom) { boom = 1; SND.slam(); for (i = 0; i < 90; i++) { var a2 = Math.random() * 6.283, v = 120 + Math.random() * 380; P.push({ x: 320, y: 200, vx: Math.cos(a2) * v, vy: Math.sin(a2) * v, l: 1.2, c: ['#fff', '#ffd040', '#ff4fa8', '#a070ff'][i % 4] }); } }
       c.save(); c.globalCompositeOperation = 'lighter';

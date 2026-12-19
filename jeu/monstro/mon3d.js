@@ -1,4 +1,4 @@
-// ===================== MONSTRO-MISTRO : MONSTRES EN VRAIE 3D (chibi, rendu cartoon lisse, parties animées) =====================
+// ===================== MONSTRO-MISTRO : MONSTROS EN VRAIE 3D (chibi, rendu cartoon lisse, parties animées) =====================
 // MON3D.build(id, shiny) → { g: groupe (pieds au sol, face vers +z), rig } ; MON3D.anim(rig, t, dt, ex) anime tout le corps.
 var MON3D = (function () {
   var T = THREE, GRAD = null, OUTM = {}, GEO = {}, TX = {};
@@ -10,7 +10,7 @@ var MON3D = (function () {
   function tex(c) { var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; }
   function grad() { if (GRAD) return GRAD; var d = new Uint8Array([105, 105, 115, 255, 150, 150, 158, 255, 196, 196, 200, 255, 232, 232, 232, 255, 255, 255, 255, 255]); GRAD = new T.DataTexture(d, 5, 1, T.RGBAFormat); GRAD.magFilter = GRAD.minFilter = T.NearestFilter; GRAD.generateMipmaps = false; GRAD.needsUpdate = true; return GRAD; }
   var CUR = null; // rig en construction (liste des matériaux pour la lueur / la transparence)
-  // liseré lumineux sur les bords (donne du volume, comme les jeux de monstres en 3D)
+  // liseré lumineux sur les bords (donne du volume, comme les jeux de monstros en 3D)
   function RIM(sh) { sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>', '#include <output_fragment>\n float rimK = 1. - clamp(dot(normalize(normal), normalize(vViewPosition)), 0., 1.);\n gl_FragColor.rgb += vec3(1., .96, .92) * pow(rimK, 3.) * .32 * diffuseColor.rgb + vec3(.06, .05, .08) * pow(rimK, 6.);'); }
   function toon(col, o) { o = o || {}; var p = { color: col, gradientMap: grad() }; if (o.map) { p.map = o.map; p.color = 0xffffff; } if (o.em) { p.emissive = new T.Color(o.em); p.emissiveIntensity = o.ei || .8; } if (o.map) { p.bumpMap = o.map; p.bumpScale = o.bump || .18; } var m = new T.MeshToonMaterial(p); m.onBeforeCompile = RIM; m.userData.em0 = m.emissive.clone(); m.userData.ei0 = m.emissiveIntensity; if (CUR) CUR.mats.push(m); return m; }
   function outline(m, w) { var s = m.scale, ww = w || .02, k = ww + '|' + s.x.toFixed(3) + '|' + s.y.toFixed(3) + '|' + s.z.toFixed(3), mat = OUTM[k];
@@ -355,7 +355,7 @@ var MON3D = (function () {
       var aR = grp(bd, -.16, .86, 0); aR.rotation.set(-.25, 0, -.12); C(aR, MFL, .27, .036, .032); var fb = grp(aR, 0, -.27, 0); fb.rotation.set(-.9, 0, 1.35); C(fb, MFL, .23, .032, .028); E(fb, SKN, 0, -.24, 0, .05, .055, .03); P(rig, 'arm', aR, -1, 1, { hold: 1 });
       // longue queue de singe enroulée, avec une petite nageoire au bout (il reste de type Eau)
       var tl2 = grp(bd, 0, .44, -.1); tl2.rotation.x = -2.2; rig.tail = chain(rig, tl2, 6, .09, .07, .02, MFL, 'tail', null, null, 1.6);
-      // touches bleues de monstre des mers : nageoire dorsale, nageoires aux avant-bras, bout de queue en nageoire, pieds palmés bleus
+      // touches bleues de monstro des mers : nageoire dorsale, nageoires aux avant-bras, bout de queue en nageoire, pieds palmés bleus
       var BF = toon('#ffffff', { map: bodyTex('#2f8fe8', '#9ad8ff', 'scale', null, false), bump: .6 });
       [.72, .6, .48].forEach(function (yy, k) { var dfn = grp(bd, 0, yy, -.15); flat(dfn, BF, 'ddf' + k, [[0, 0], [-.02, .12 - k * .02], [-.12, -.01]], .015).rotation.y = Math.PI / 2; });
       [fa, fb].forEach(function (g, k) { var ff = grp(g, (k ? -1 : 1) * .03, -.12, 0); ff.rotation.y = k ? Math.PI : 0; flat(ff, BF, 'armfin', [[0, 0], [.1, .04], [.02, -.12]], .012); });
@@ -484,7 +484,7 @@ var MON3D = (function () {
 
   // ================================================================== LÉGENDAIRES
 
-  // ================================================================== MONSTRES PUISSANTS (lignées « nul au début, monstre à la fin »)
+  // ================================================================== MONSTROS PUISSANTS (lignées « nul au début, monstro à la fin »)
   function featherFan(par, n, len, cols, spread, y0) { for (var i = 0; i < n; i++) { var g = grp(par, 0, y0 || 0, 0); var a = (i - (n - 1) / 2) * spread; g.rotation.set(-.3, 0, a); var fm = toon(cols[i % cols.length]); var m = flat(g, fm, 'feath' + len, [[0, 0], [.05 * len, .35 * len, 0, len], [-.05 * len, .35 * len, 0, 0]], .012); m.position.z = -.01 * i; } }
   function serpent(rig, root, id, c) { // serpent à plumes (Serpluma → Quetzalito → Quetzaldrak) et serpent des mers (Maréviathan)
     var M = rig.M, sea = id === 87, st = sea ? 2 : id - 91, big = [1, 1.25, 1.55][st];
@@ -549,7 +549,7 @@ var MON3D = (function () {
 
   // ================================================================== CONSTRUCTION
   var CACHE = {};
-  // ================================================================== MONSTRES SUR MESURE (silhouette et détails à eux)
+  // ================================================================== MONSTROS SUR MESURE (silhouette et détails à eux)
   function pawG(par, mat, y, z, sc, o) { o = o || {}; var pw = grp(par, 0, y, z); E(pw, mat, 0, 0, 0, .06 * sc, .038 * sc, .07 * sc, .008); var tm = o.toe || mat;
     for (var t = -1; t <= 1; t++) { E(pw, tm, t * .03 * sc, -.004, .052 * sc, .02 * sc, .02 * sc, .024 * sc, .005); if (o.claw) { var cl = cone(pw, o.claw, .008 * sc, .035 * sc, t * .03 * sc, -.006, .07 * sc, 1.45, 0, .003); } } return pw; }
   function whiskG(par, x, y, z, len, droop, n, mat) { [-1, 1].forEach(function (s) { for (var w = 0; w < (n || 3); w++) { var dy = (1 - w) * .014, L = len * (1 - w * .08); tube(par, mat || toon('#2a2230'), [[s * x, y + dy, z], [s * (x + L * .5), y + dy - droop * .3 + (1 - w) * .01, z - .02], [s * (x + L), y + dy - droop + (1 - w) * .02, z - .05]], .0045, .002, 0); } }); }
@@ -1094,7 +1094,7 @@ var MON3D = (function () {
   }
   CUSB[49] = mimicRock;
 
-  // ---- PIXELOR / CORROMPIX : petit monstre fait de VRAIS pixels (cubes)
+  // ---- PIXELOR / CORROMPIX : petit monstro fait de VRAIS pixels (cubes)
   function voxGeo(key, cells, s) { return G('vox' + key, function () { var pos = [], col = [], nor = [], idx = [], SET = {}; cells.forEach(function (q) { SET[q[0] + ',' + q[1] + ',' + q[2]] = 1; });
       var F = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
       cells.forEach(function (q) { var cc = new T.Color(q[3]); F.forEach(function (n) { if (SET[(q[0] + n[0]) + ',' + (q[1] + n[1]) + ',' + (q[2] + n[2])]) return; var ax = n[0] ? 0 : n[1] ? 1 : 2, u = (ax + 1) % 3, v = (ax + 2) % 3, b = pos.length / 3, sh = n[1] > 0 ? 1.08 : n[1] < 0 ? .7 : (n[2] ? 1 : .86), sg = n[0] + n[1] + n[2];
@@ -1972,7 +1972,7 @@ var MON3D = (function () {
   // lueur (attaque, soin…) et transparence
   function glow(rig, v, col) { var C2 = new T.Color(col || 0xffffff); rig.mats.forEach(function (m) { if (m.userData.decal) return; if (!m.emissive) return; if (v > .01) { m.emissive.copy(C2); m.emissiveIntensity = v; } else { m.emissive.copy(m.userData.em0); m.emissiveIntensity = m.userData.ei0; } }); }
   function opacity(g, rig, v) { rig.mats.forEach(function (m) { m.transparent = v < .99 || !!m.userData.decal; m.opacity = v; }); g.traverse(function (o) { if (o.userData.outline) o.visible = v > .98; }); }
-  // photo du monstre (menus, Monstrodex) : rendu 3D sur fond transparent
+  // photo du monstro (menus, Monstrodex) : rendu 3D sur fond transparent
   var PIC = {};
   function pic(R3, id, back, shiny, sz, sil) { var key = id + '|' + (back ? 1 : 0) + '|' + (shiny ? 1 : 0) + '|' + (sz || 256) + '|' + (sil || ''); if (PIC[key]) return PIC[key];
     var w = sz || 256, h = w, rt = new T.WebGLRenderTarget(w, h), sc = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 50);
@@ -1986,5 +1986,17 @@ var MON3D = (function () {
     for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { var s0 = ((h - 1 - yy) * w + xx) * 4, d0 = (yy * w + xx) * 4; for (var k = 0; k < 3; k++) { var v = px[s0 + k] / 255; im.data[d0 + k] = Math.round(255 * (v < .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055)); } im.data[d0 + 3] = px[s0 + 3]; }
     x.putImageData(im, 0, 0); g.traverse(function (o) { if (o.isMesh && o.material && o.material.dispose && !o.userData.outline) { } });
     return (PIC[key] = c); }
-  return { build: build, anim: anim, glow: glow, opacity: opacity, pic: pic };
+  var LIVE = null; // monstro animé pour les fiches (résumé, Monstrodex) : une seule scène réutilisée, rendue à chaque image
+  function live(R3, id, shiny, sz, t) { sz = sz || 256;
+    if (!LIVE || LIVE.key !== id + '|' + (shiny ? 1 : 0)) { if (LIVE) { LIVE.rt.dispose(); } var sc = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 50); sc.add(new T.HemisphereLight(0xffffff, 0x9090b0, .85)); var dl = new T.DirectionalLight(0xffffff, .95); dl.position.set(2, 4, 5); sc.add(dl);
+      var g = build(id, shiny), rig = g.userData.rig; sc.add(g); var hh = rig.h; cam.position.set(0, hh * .62, hh * 3.4 + .3); cam.lookAt(0, hh * .48, 0);
+      LIVE = { key: id + '|' + (shiny ? 1 : 0), sc: sc, cam: cam, g: g, rig: rig, rt: new T.WebGLRenderTarget(sz, sz), c: cv(sz, sz), px: new Uint8Array(sz * sz * 4), lt: t, sz: sz }; }
+    var L = LIVE, w = L.sz; anim(L.rig, t, Math.min(.1, Math.max(0, t - L.lt)), 0); L.lt = t; L.g.rotation.y = -.45 + Math.sin(t * .6) * .35;
+    var oc = R3.getClearColor(new T.Color()), oa = R3.getClearAlpha(); R3.setClearColor(0x000000, 0); R3.setRenderTarget(L.rt); R3.clear(); R3.render(L.sc, L.cam); R3.setRenderTarget(null); R3.setClearColor(oc, oa);
+    R3.readRenderTargetPixels(L.rt, 0, 0, w, w, L.px); var x = L.c.getContext('2d'), im = x.createImageData(w, w), px = L.px, d = im.data;
+    if (!GAM) { GAM = new Uint8Array(256); for (var i = 0; i < 256; i++) { var v = i / 255; GAM[i] = Math.round(255 * (v < .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055)); } }
+    for (var yy = 0; yy < w; yy++) { var r0 = (w - 1 - yy) * w * 4, r1 = yy * w * 4; for (var xx = 0; xx < w * 4; xx += 4) { d[r1 + xx] = GAM[px[r0 + xx]]; d[r1 + xx + 1] = GAM[px[r0 + xx + 1]]; d[r1 + xx + 2] = GAM[px[r0 + xx + 2]]; d[r1 + xx + 3] = px[r0 + xx + 3]; } }
+    x.putImageData(im, 0, 0); return L.c; }
+  var GAM = null;
+  return { build: build, anim: anim, glow: glow, opacity: opacity, pic: pic, live: live };
 })();

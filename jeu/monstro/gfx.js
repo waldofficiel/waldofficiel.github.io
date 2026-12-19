@@ -65,7 +65,13 @@ var GFX = (function () {
   // bâtiments à forme UNIQUE (la même dans toutes les villes) : Centre = rotonde à dôme en Monstro-Ball, Boutique = marché à grand auvent rayé, Arène = colisée à colonnes et drapeaux
   function specialBld(b, hW, wallC, front, side) { var g = new T.Group(); mapG.add(g); var cx = b.x + b.w / 2, D = b.h - .2, cz = b.y + D / 2, fz = b.y + D, R = Math.min(b.w, D) / 2 - .05;
     function mesh(geo, mat, x, y, z) { var m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; }
-    var fH = b.kind === 'shop' ? hW : hW * .78, fac = mesh(new T.BoxGeometry(b.w, fH, .5), [side, side, side, side, front, side], cx, fH / 2, fz - .25);
+    var fH = b.kind === 'shop' ? hW : hW * .72, fac;
+    if (b.kind === 'shop') fac = mesh(new T.BoxGeometry(b.w, fH, .5), [side, side, side, side, front, side], cx, fH / 2, fz - .25);
+    else { // porche d'entrée collé au bâtiment rond (plus de grand mur plat) : la porte + l'enseigne, un petit toit, deux colonnes
+      R = Math.min(b.w, D) / 2 + .15; var pw = Math.min(2.4, b.w * .45); cz = fz - R - .55;
+      fac = mesh(new T.BoxGeometry(pw, fH, 1.3), [side, side, side, side, front, side], cx, fH / 2, fz - .65);
+      var cap2 = mesh(new T.BoxGeometry(pw + .5, .16, 1.6), std(b.kind === 'center' ? 0xe8386e : 0xffd040), cx, fH + .08, fz - .55);
+      [-1, 1].forEach(function (q) { mesh(G('porchC', function () { return new T.CylinderGeometry(.09, .1, 1, 12); }), std(0xffffff), cx + q * (pw / 2 + .12), fH / 2, fz + .05).scale.y = fH; }); }
     if (b.kind === 'center') {
       mesh(G('rot', function () { return new T.CylinderGeometry(1, 1, 1, 40); }), std(0xfff0f6), cx, hW / 2, cz - .2).scale.set(R, hW, R);
       var band = mesh(G('rotb', function () { return new T.CylinderGeometry(1.01, 1.01, 1, 40, 1, true); }), std(0xe8386e), cx, hW - .12, cz - .2); band.scale.set(R, .24, R);
@@ -406,7 +412,7 @@ var GFX = (function () {
   function makeChar(id, sheet, isMon, look) {
     var g = new T.Group(), mat, sp;
     if (look && !isMon) { var ch = chibi(look); g.add(ch); g.add(blob()); g.userData = { chibi: ch, rig: ch.userData.rig }; world.add(g); chars[id] = g; return g; }
-    if (isMon) { // monstre posé sur la carte (légendaires) : vrai modèle 3D animé + aura
+    if (isMon) { // monstro posé sur la carte (légendaires) : vrai modèle 3D animé + aura
       var mid = typeof isMon === 'number' ? isMon : 1, mdl = MON3D.build(mid, false), lg = (isLegend(mid) || mid === 75), sc = lg ? 2.1 : 1.2; mdl.scale.setScalar(sc); g.add(mdl); g.add(blob());
       if (lg) { var aura = new T.Mesh(G('aura', function () { return new T.RingGeometry(.9, 1.25, 48); }), new T.MeshBasicMaterial({ color: mid === 58 ? 0xc02060 : mid === 57 ? 0x80e0ff : mid === 56 ? 0xffe060 : 0xffa0f0, transparent: true, opacity: .45, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); aura.rotation.x = -Math.PI / 2; aura.position.y = .05; g.add(aura); g.userData.aura2 = aura;
         // SANCTUAIRE MYSTIQUE : dalle gravée, cristaux qui brillent, particules qui montent
@@ -493,6 +499,35 @@ var GFX = (function () {
             if (kk === 0) { var bt = new T.Mesh(G('pot', function () { return new T.CylinderGeometry(.055, .065, .17, 10); }), std([0x9060ff, 0xff5a8a, 0x40c0ff][(it + y + rw) % 3])); bt.position.set(ix, sy + .085, iz); mapG.add(bt); var cap = new T.Mesh(G('potc', function () { return new T.CylinderGeometry(.03, .03, .04, 8); }), std(0xffffff)); cap.position.set(ix, sy + .19, iz); mapG.add(cap); }
             else if (kk === 1) { var bb = ball3d(.07); bb.position.set(ix, sy + .07, iz); mapG.add(bb); }
             else { var hb = new T.Mesh(G('herb', function () { return new T.IcosahedronGeometry(.085, 0); }), std(0x48b048, { flatShading: true })); hb.position.set(ix, sy + .08, iz); mapG.add(hb); } } }
+        else if (t === '@') { // étagère de pharmacie : grande vitrine blanche, flacons et boîtes, croix verte lumineuse
+          addBox(mapG, .96, 1.85, .55, std(0xf6f8fb), px, .925, pz - .2); addBox(mapG, .9, 1.7, .04, std(0xdfe8f2), px, .93, pz - .46, false);
+          var gl2 = new T.Mesh(new T.BoxGeometry(.92, 1.55, .02), new T.MeshPhongMaterial({ color: 0xcfefff, transparent: true, opacity: .1, shininess: 120 })); gl2.position.set(px, .98, pz + .08); mapG.add(gl2);
+          for (var sh = 0; sh < 4; sh++) { var shy = .3 + sh * .4; addBox(mapG, .9, .03, .5, std(0xe0e6ee), px, shy, pz - .2, false);
+            for (var pi = 0; pi < 5; pi++) { var bx2 = px - .34 + pi * .17, kind = (pi + sh + x) % 3, col3 = [0xff5a8a, 0x40c0ff, 0x9060ff, 0x60d070, 0xffc040][(pi * 3 + sh + y) % 5];
+              if (kind === 0) { var fl = new T.Mesh(G('flac', function () { return new T.CylinderGeometry(.045, .05, .16, 10); }), std(col3)); fl.position.set(bx2, shy + .1, pz - .15); mapG.add(fl); var fc = new T.Mesh(G('flacc', function () { return new T.CylinderGeometry(.03, .03, .04, 8); }), std(0xffffff)); fc.position.set(bx2, shy + .2, pz - .15); mapG.add(fc); }
+              else if (kind === 1) { addBox(mapG, .13, .2, .09, std(0xffffff), bx2, shy + .115, pz - .15, false); addBox(mapG, .135, .05, .095, std(col3), bx2, shy + .14, pz - .15, false); }
+              else { var pl3 = new T.Mesh(G('pill', function () { return new T.SphereGeometry(.05, 10, 8); }), std(col3)); pl3.scale.set(1, .7, 1.6); pl3.position.set(bx2, shy + .05, pz - .1); mapG.add(pl3); } } }
+          if (x === 2) { var crm = new T.MeshBasicMaterial({ color: 0x40ff90 }); addBox(mapG, .36, .12, .05, crm, px, 2.02, pz - .2, false); addBox(mapG, .12, .36, .05, crm, px, 2.02, pz - .2, false); var cpl = new T.PointLight(0x40ff90, .6, 3); cpl.position.set(px, 2, pz + .2); mapG.add(cpl); } }
+        else if (t === '%') { // frigo à boissons : porte vitrée, intérieur lumineux, canettes et bouteilles
+          addBox(mapG, .94, 1.9, .7, std(0x30343e), px, .95, pz - .1); var inn = addBox(mapG, .82, 1.6, .02, new T.MeshBasicMaterial({ color: 0xe8f6ff }), px, 1, pz + .2, false);
+          for (var fr = 0; fr < 4; fr++) for (var fc2 = 0; fc2 < 4; fc2++) { var cn = new T.Mesh(G('can', function () { return new T.CylinderGeometry(.05, .05, .15, 10); }), std([0xe03040, 0x30a0f0, 0xffc020, 0x40c060][(fr + fc2 + x) % 4])); cn.position.set(px - .27 + fc2 * .18, .36 + fr * .38, pz + .14); mapG.add(cn); }
+          var dr2 = new T.Mesh(new T.BoxGeometry(.88, 1.7, .02), new T.MeshPhongMaterial({ color: 0xbfe8ff, transparent: true, opacity: .22, shininess: 140 })); dr2.position.set(px, 1, pz + .26); mapG.add(dr2);
+          addBox(mapG, .9, .18, .03, new T.MeshBasicMaterial({ color: 0xff3f8e }), px, 1.8, pz + .26, false); addBox(mapG, .04, .5, .04, std(0xd0d0d8), px + .36, 1, pz + .29, false); }
+        else if (t === '&') { // machine à café sur un petit meuble, tasses, panneau CAFÉ
+          addBox(mapG, .9, .8, .6, std(0x7a4a2a), px, .4, pz - .1); addBox(mapG, .92, .04, .62, std(0xe8dcc8), px, .82, pz - .1, false);
+          addBox(mapG, .42, .62, .4, std(0xc02838), px - .1, 1.15, pz - .15); addBox(mapG, .38, .14, .36, std(0x2a2a30), px - .1, 1.53, pz - .15); addBox(mapG, .1, .06, .1, std(0xd8d8e0), px - .1, .98, pz + .05, false);
+          var cup = new T.Mesh(G('cup', function () { return new T.CylinderGeometry(.05, .04, .08, 12); }), std(0xffffff)); cup.position.set(px - .1, .88, pz + .05); mapG.add(cup);
+          for (var cs2 = 0; cs2 < 3; cs2++) { var cu2 = new T.Mesh(G('cup', function () { return new T.CylinderGeometry(.05, .04, .08, 12); }), std(0xffffff)); cu2.position.set(px + .28, .88 + cs2 * .07, pz - .05); mapG.add(cu2); }
+          addBox(mapG, .06, .06, .02, new T.MeshBasicMaterial({ color: 0x40ff60 }), px - .02, 1.3, pz + .06, false); addBox(mapG, .06, .06, .02, new T.MeshBasicMaterial({ color: 0xffd040 }), px - .18, 1.3, pz + .06, false);
+          var sg2 = addBox(mapG, .5, .22, .03, std(0xffffff, { map: signTex('CAFÉ ☕', '#7a4a2a') }), px, 1.85, pz - .38, false); }
+        else if (t === '!') { // canapé moelleux à coussins
+          var SOF = std(m.wall === 'center' ? 0xe85a8a : 0x5a6ad8), SOF2 = std(m.wall === 'center' ? 0xf8a0c0 : 0x9aa8f8);
+          addBox(mapG, .96, .32, .7, SOF, px, .26, pz); addBox(mapG, .96, .5, .18, SOF, px, .5, pz - .3); addBox(mapG, .8, .1, .5, SOF2, px, .47, pz + .05);
+          addBox(mapG, .3, .26, .1, SOF2, px - .2, .62, pz - .17, false); addBox(mapG, .3, .26, .1, std(0xffd060), px + .2, .62, pz - .17, false); }
+        else if (t === '^') { // distributeur à surprises (bulle remplie de Monstro-Balls)
+          addBox(mapG, .6, .7, .5, std(0xe8304a), px, .35, pz); var dome = new T.Mesh(G('gdome', function () { return new T.SphereGeometry(.3, 20, 14); }), new T.MeshPhongMaterial({ color: 0xdff4ff, transparent: true, opacity: .35, shininess: 120 })); dome.position.set(px, 1, pz); mapG.add(dome);
+          for (var gb = 0; gb < 7; gb++) { var bb2 = ball3d(.07); bb2.position.set(px + Math.cos(gb * 2.1) * .16, .82 + (gb % 3) * .1, pz + Math.sin(gb * 2.1) * .16); mapG.add(bb2); }
+          addBox(mapG, .14, .14, .04, std(0xffd040), px, .5, pz + .26, false); addBox(mapG, .5, .05, .52, std(0xffd040), px, .71, pz, false); }
         else if (t === 'B') { addBox(mapG, .95, 1.6, .5, std(0x8a5a34), px, .8, pz - .2); for (var bk = 0; bk < 3; bk++) addBox(mapG, .8, .08, .45, std([0xd04848, 0x4870c8, 0x58a048][bk]), px, .4 + bk * .45, pz - .15, false); }
         else if (t === 'b') { addBox(mapG, .9, .4, 1, std(0xf4f0f8), px, .2, pz); addBox(mapG, .9, .14, .5, std(0xe05878), px, .44, pz + .2); }
         else if (t === 'P') { addBox(mapG, .4, .35, .4, std(0xb06a40), px, .18, pz); var pl = new T.Mesh(G('plant', function () { return new T.IcosahedronGeometry(.36, 0); }), std(0x48a848, { flatShading: true })); pl.position.set(px, .62, pz); pl.castShadow = true; mapG.add(pl); }
@@ -594,9 +629,10 @@ var GFX = (function () {
 
   // ---------------------------------------------------------------- COMBAT
   var B = {};
-  function bgTex(kind) {
-    var c = ART.cv(512, 256), x = c.getContext('2d');
-    var pal = { route: ['#7ac8ff', '#d8f0ff', '#5cb848', '#3a8a34'], forest: ['#3a7a6a', '#a8d8b0', '#2f7a34', '#1f5a24'], cave: ['#1a1210', '#3a2a22', '#5a4a40', '#3a2e28'], nox: ['#2a1840', '#6a4a8a', '#4a3a58', '#2a2a30'], tower: ['#160a28', '#4a2a70', '#5a3a80', '#2a1a40'], ash: ['#e08a50', '#f8d0a0', '#8a7a74', '#5a4a44'], water: ['#60b8f0', '#e0f4ff', '#3a80d0', '#2a60b0'], gym: ['#3a2a60', '#9080c0', '#6a6050', '#4a4038'], legend: ['#0a0418', '#5a1a6a', '#30203a', '#120a18'] }[kind] || ['#7ac8ff', '#d8f0ff', '#5cb848', '#3a8a34'];
+  function bgTex(kind, v) {
+    var c = ART.cv(512, 256), x = c.getContext('2d'); v = v || 0;
+    var pal = { route: ['#7ac8ff', '#d8f0ff', '#5cb848', '#3a8a34'], forest: ['#3a7a6a', '#a8d8b0', '#2f7a34', '#1f5a24'], cave: ['#1a1210', '#3a2a22', '#5a4a40', '#3a2e28'], nox: ['#2a1840', '#6a4a8a', '#4a3a58', '#2a2a30'], tower: ['#160a28', '#4a2a70', '#5a3a80', '#2a1a40'], ash: ['#e08a50', '#f8d0a0', '#8a7a74', '#5a4a44'], water: ['#60b8f0', '#e0f4ff', '#3a80d0', '#2a60b0'], gym: ['#3a2a60', '#9080c0', '#6a6050', '#4a4038'], legend: ['#0a0418', '#5a1a6a', '#30203a', '#120a18'], desert: ['#f0a060', '#ffe0a0', '#d8a060', '#b07a40'], beach: ['#60c8ff', '#e0f8ff', '#40a0e0', '#e8d8a0'], snow: ['#a0c8f0', '#f0f8ff', '#e8f0f8', '#c8d8e8'], palais: ['#3a1a10', '#c08a30', '#8a6a3a', '#5a4020'] }[kind] || ['#7ac8ff', '#d8f0ff', '#5cb848', '#3a8a34'];
+    if (v === 1 && /route|forest|desert|beach|snow|water/.test(kind)) pal = [kind === 'snow' ? '#e080a0' : '#ff7a50', '#ffd0a0', pal[2], pal[3]]; else if (v === 2 && /route|forest|beach|water/.test(kind)) pal = ['#1a2050', '#7a70c0', pal[2], pal[3]];
     var gr = x.createLinearGradient(0, 0, 0, 170); gr.addColorStop(0, pal[0]); gr.addColorStop(1, pal[1]); x.fillStyle = gr; x.fillRect(0, 0, 512, 256);
     if (kind === 'route' || kind === 'water' || kind === 'ash') { x.fillStyle = 'rgba(255,255,255,.85)'; [[80, 40, 40], [300, 60, 54], [430, 30, 34]].forEach(function (q) { x.beginPath(); x.arc(q[0], q[1], q[2] * .5, 0, 7); x.arc(q[0] + q[2] * .5, q[1] + 6, q[2] * .4, 0, 7); x.arc(q[0] - q[2] * .5, q[1] + 8, q[2] * .35, 0, 7); x.fill(); }); }
     if (kind === 'tower' || kind === 'legend' || kind === 'nox' || kind === 'cave') { for (var i = 0; i < 60; i++) { x.fillStyle = kind === 'nox' ? 'rgba(180,255,90,.5)' : 'rgba(255,220,255,.6)'; x.fillRect((i * 97) % 512, (i * 53) % 160, 2, 2); } }
@@ -606,7 +642,7 @@ var GFX = (function () {
     return tex(c);
   }
 
-  // ---- monstres en RELIEF : une carte de hauteur calculée depuis le dessin bombe le sprite vers la caméra ----
+  // ---- monstros en RELIEF : une carte de hauteur calculée depuis le dessin bombe le sprite vers la caméra ----
   function heightMap(c) {
     var n = c.width, x = c.getContext('2d'), d = x.getImageData(0, 0, n, n).data, A = new Float32Array(n * n), B2 = new Float32Array(n * n);
     for (var i = 0; i < n * n; i++) A[i] = d[i * 4 + 3] > 40 ? 1 : 0;
@@ -663,9 +699,47 @@ var GFX = (function () {
     B.beam = new T.Mesh(new T.CylinderGeometry(.12, .12, 1, 10, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, blending: T.AdditiveBlending, depthWrite: false })); B.beam.visible = false; battle.add(B.beam);
   }
   var BGK = '';
+  // ---- DÉCORS DE COMBAT : plusieurs variantes par zone + arènes à thème (couleur du type du champion) ----
+  var GYMTH = { arene1: [0xb09060, 'roche'], arene2: [0x3a90e0, 'eau'], arene3: [0xff6020, 'feu'], arene4: [0xffd020, 'elec'], arene5: [0xc060f0, 'psy'], arene6: [0xe03030, 'combat'], arene7: [0x9ae0ff, 'glace'], arene8: [0x7038f8, 'dragon'], palais: [0xffd040, 'roi'] };
+  var BV = 0;
+  function battleScen(kind, v) {
+    if (B.scen) { battle.remove(B.scen); B.scen.traverse(function (o) { if (o.material && o.material.dispose && !o.userData.keep) o.material.dispose(); }); }
+    var g = new T.Group(); B.scen = g; battle.add(g); B.scenAnim = [];
+    function at(o, x, z, s, ry) { o.position.set(x, 0, z); if (s) o.scale.setScalar(s); o.rotation.y = ry || 0; g.add(o); return o; }
+    function rock(x, z, s, col) { var r = new T.Mesh(G('brock', function () { return new T.DodecahedronGeometry(.6, 0); }), std(col || 0x8a8a80, { flatShading: true })); r.position.set(x, .35 * s, z); r.scale.set(s, s * .7, s); r.rotation.y = x * 3 + z; r.castShadow = true; g.add(r); return r; }
+    var spots = [[-9, -9], [-6, -11], [-3, -12], [7, -10], [10, -8], [12, -11], [-11, -5], [11, -4], [-8, -13], [4, -13], [0, -13.5], [-12, -10]];
+    var GT = GYMTH[MAP && MAP.id] || null;
+    if (kind === 'gym' || kind === 'palais') { var col = GT ? GT[0] : 0x8070c0;
+      // gradins, colonnes, bannières du type, projecteurs, sol de terrain avec ligne centrale
+      for (var i = 0; i < 9; i++) { var cx = -12 + i * 3; var c = new T.Mesh(G('gcol', function () { return new T.CylinderGeometry(.35, .42, 5, 14); }), std(0xf0ecf8)); c.position.set(cx, 2.5, -11.5); c.castShadow = true; g.add(c);
+        var ban = new T.Mesh(G('gban', function () { return new T.PlaneGeometry(1.3, 2.4); }), new T.MeshLambertMaterial({ color: i % 2 ? col : 0xffffff, side: T.DoubleSide })); ban.position.set(cx + 1.5, 3.2, -11.6); g.add(ban); B.scenAnim.push(function (t, o) { return function () { o.rotation.y = Math.sin(t() * 1.5 + o.position.x) * .12; }; }(function () { return clock; }, ban)); }
+      for (var s2 = 0; s2 < 3; s2++) { var st = new T.Mesh(new T.BoxGeometry(34, .8, 1.6), std(s2 % 2 ? 0x4a3a60 : 0x5a4a74)); st.position.set(0, .4 + s2 * .8, -14 - s2 * 1.6); g.add(st); }
+      for (var p = 0; p < 40; p++) { var fan = new T.Mesh(G('gfan', function () { return new T.SphereGeometry(.22, 8, 6); }), std([col, 0xffffff, 0xff70b0, 0x70b0ff][p % 4])); fan.position.set(-15 + (p % 20) * 1.55, 1.1 + Math.floor(p / 20) * .8, -14.2 - Math.floor(p / 20) * 1.6); g.add(fan); B.scenAnim.push(function (o, k) { return function () { o.position.y = o.userData.y0 + Math.abs(Math.sin(clock * 4 + k)) * .18; }; }(fan, p)); fan.userData.y0 = fan.position.y; }
+      var line = new T.Mesh(new T.PlaneGeometry(.18, 30), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6 })); line.rotation.x = -Math.PI / 2; line.rotation.z = -.62; line.position.set(.4, .02, -1.8); g.add(line);
+      var ring = new T.Mesh(new T.RingGeometry(2.2, 2.4, 48), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .55 })); ring.rotation.x = -Math.PI / 2; ring.position.set(.4, .02, -1.8); g.add(ring);
+      if (GT && GT[1] === 'feu') for (var f = 0; f < 6; f++) { var br = new T.Mesh(G('gbrz', function () { return new T.CylinderGeometry(.3, .2, .8, 10); }), std(0x3a3030)); br.position.set(-10 + f * 4, .4, -9); g.add(br); var fl = new T.PointLight(0xff6020, .5, 5); fl.position.set(-10 + f * 4, 1.2, -9); g.add(fl); B.scenAnim.push(function (L) { return function () { L.intensity = .4 + Math.random() * .3; }; }(fl)); }
+      if (GT && GT[1] === 'eau') { var pool = new T.Mesh(new T.PlaneGeometry(30, 4), new T.MeshLambertMaterial({ color: 0x40a0f0, transparent: true, opacity: .8 })); pool.rotation.x = -Math.PI / 2; pool.position.set(0, .03, -9); g.add(pool); }
+      if (GT && GT[1] === 'glace') for (var q = 0; q < 8; q++) { var cr = new T.Mesh(G('gice', function () { var gg = new T.OctahedronGeometry(.6, 0); gg.scale(.5, 1.6, .5); return gg; }), new T.MeshPhongMaterial({ color: 0xbff0ff, transparent: true, opacity: .75, shininess: 120 })); cr.position.set(-11 + q * 3.2, .9, -9.5 + (q % 2)); g.add(cr); }
+      if (GT && GT[1] === 'elec') for (var e = 0; e < 5; e++) { var bl = new T.Mesh(G('gbulb', function () { return new T.SphereGeometry(.3, 10, 8); }), new T.MeshBasicMaterial({ color: 0xffff80 })); bl.position.set(-10 + e * 5, 4.8, -10); g.add(bl); B.scenAnim.push(function (o, k) { return function () { o.visible = Math.sin(clock * 9 + k * 2) > -.6; }; }(bl, e)); }
+      if (GT && (GT[1] === 'roche' || GT[1] === 'combat')) for (var r = 0; r < 6; r++) rock(-11 + r * 4.4, -8.6, .9 + (r % 2) * .5, GT[1] === 'roche' ? 0xa08a6a : 0x7a6a5a);
+      if (GT && GT[1] === 'dragon') for (var d = 0; d < 2; d++) { var st2 = new T.Mesh(G('gstat', function () { var gg = new T.ConeGeometry(.9, 4.5, 6); return gg; }), std(0x5038a8, { flatShading: true })); st2.position.set(d ? 9 : -9, 2.25, -9); g.add(st2); }
+      return; }
+    var V = v % 3;
+    if (kind === 'route' || kind === 'forest') { for (var k = 0; k < spots.length; k++) { var sp = spots[k]; if ((k + V) % 3 === 0 && kind === 'route') { rock(sp[0], sp[1], .8 + (k % 3) * .3); continue; } var tr = treeMesh(kind === 'forest' || (V === 2 && k % 2) ? 'pine' : 'round', kind === 'forest' ? 0x2f7a34 : [0x58b048, 0x6ac050, 0x48a040][(k + V) % 3]); at(tr, sp[0], sp[1], 2 + (k % 3) * .5); }
+      if (V === 1) for (var fl2 = 0; fl2 < 30; fl2++) { var fw = new T.Mesh(G('bflw', function () { return new T.SphereGeometry(.09, 6, 5); }), std([0xff6a9a, 0xffe060, 0xffffff, 0xa070ff][fl2 % 4])); fw.position.set(-10 + (fl2 * 7.3) % 20, .1, -2 - (fl2 * 3.7) % 8); g.add(fw); } }
+    else if (kind === 'desert') { for (var k2 = 0; k2 < 8; k2++) { var sp2 = spots[k2]; if (k2 % 2) at(cactus3d(k2 % 3), sp2[0], sp2[1], 1.8); else rock(sp2[0], sp2[1], 1 + V * .3, 0xc89060); } }
+    else if (kind === 'beach' || kind === 'water') { for (var k3 = 0; k3 < 7; k3++) { var sp3 = spots[k3]; at(palm3d(), sp3[0], sp3[1], 1.6 + (k3 % 2) * .4, k3); } }
+    else if (kind === 'snow') { for (var k4 = 0; k4 < spots.length; k4++) { var sp4 = spots[k4]; at(treeMesh('pine', 0xe8f4ff), sp4[0], sp4[1], 2 + (k4 % 3) * .4); } }
+    else if (kind === 'cave' || kind === 'nox' || kind === 'tower' || kind === 'legend' || kind === 'ash') {
+      var cc = kind === 'nox' ? 0x6a40a0 : kind === 'legend' ? 0xff60d0 : kind === 'ash' ? 0xff6020 : kind === 'tower' ? 0xb040ff : 0x60c0ff;
+      for (var k5 = 0; k5 < 9; k5++) { var sp5 = spots[k5]; rock(sp5[0], sp5[1], 1.2 + (k5 % 3) * .4, kind === 'ash' ? 0x5a4a44 : 0x4a3e3a);
+        if ((k5 + V) % 2 === 0) { var cry = new T.Mesh(G('bcry', function () { var gg = new T.OctahedronGeometry(.5, 0); gg.scale(.5, 1.5, .5); return gg; }), new T.MeshStandardMaterial({ color: cc, emissive: cc, emissiveIntensity: .7 })); cry.position.set(sp5[0] + .8, .8, sp5[1] + .5); cry.rotation.z = .3; g.add(cry); } } }
+  }
   function battleSetup(kind) {
-    if (kind !== BGK) { B.bg.material.map = bgTex(kind); B.bg.material.needsUpdate = true; BGK = kind; }
-    var gc = { route: 0x6cc058, forest: 0x3f8a40, cave: 0x5a4a40, nox: 0x4a3a58, tower: 0x4a3070, ash: 0x8a7a74, water: 0x4a90d8, gym: 0x6a6050, legend: 0x2a1a30 }[kind] || 0x6cc058;
+    var bk2 = kind + (MAP && GYMTH[MAP.id] ? MAP.id : '') + ((BV + 1) % 3); if (bk2 !== BGK) { B.bg.material.map = bgTex(kind, (BV + 1) % 3); B.bg.material.needsUpdate = true; BGK = bk2; }
+    var gc = { route: 0x6cc058, forest: 0x3f8a40, cave: 0x5a4a40, nox: 0x4a3a58, tower: 0x4a3070, ash: 0x8a7a74, water: 0x4a90d8, gym: 0x6a6050, legend: 0x2a1a30, desert: 0xd8b070, beach: 0xe8d8a0, snow: 0xeef4fa, palais: 0x8a7040 }[kind] || 0x6cc058;
+    BV = (BV + 1 + Math.floor(Math.random() * 2)) % 3; try { battleScen(kind, BV); } catch (e) { console.warn(e); }
+    if (kind === 'gym' && GYMTH[MAP && MAP.id]) gc = new T.Color(GYMTH[MAP.id][0]).lerp(new T.Color(0x6a6050), .65).getHex();
     B.ground.material.color.set(gc);
     var pc = new T.Color(gc).offsetHSL(0, 0, .12);
     [B.pFoe, B.pMe].forEach(function (p) { p.children[0].material.color.copy(pc); });
@@ -712,7 +786,7 @@ var GFX = (function () {
   }
   function sideSpr(side) { return side === 'foe' ? B.foe : B.me; }
   var TYPEFX = { feu: [0xff7a20, 'up'], eau: [0x50a8ff, 'drop'], plante: [0x60e040, 'leaf'], elec: [0xffe040, 'zap'], glace: [0xb0f0ff, 'snow'], combat: [0xff5030, 'hit'], poison: [0xc050ff, 'bubble'], sol: [0xc8a060, 'dust'], vol: [0xe0e8ff, 'wind'], psy: [0xff60c0, 'ring'], insecte: [0xb0d020, 'hit'], roche: [0xb0a070, 'dust'], spectre: [0x9060ff, 'ring'], dragon: [0x8050ff, 'up'], tenebres: [0x7a40a0, 'hit'], acier: [0xd0d8f0, 'hit'], fee: [0xffa0d8, 'ring'], normal: [0xffffff, 'hit'] };
-  // état d'animation de chaque monstre : décalages, écrasement, rotation, lueur (appliqués dans la boucle)
+  // état d'animation de chaque monstro : décalages, écrasement, rotation, lueur (appliqués dans la boucle)
   function UA(s) { return s.userData.ua || (s.userData.ua = { ox: 0, oy: 0, oz: 0, sx: 1, sy: 1, rz: 0, ry: 0, glow: 0, glowC: 0xffffff, tint: 1, op: 1, k: 1 }); }
   function resetUA(s) { var u = UA(s); u.ox = u.oy = u.oz = u.rz = u.ry = u.glow = 0; u.sx = u.sy = u.k = u.tint = u.op = 1; }
   var rings = [];
@@ -767,6 +841,7 @@ var GFX = (function () {
     if (f === 'psy') { var Rg = []; for (var i6 = 0; i6 < 3; i6++) { var rr = new T.Mesh(G('shock', function () { return new T.RingGeometry(.6, .78, 40); }), new T.MeshBasicMaterial({ color: col, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); rr.position.set(db.x, db.y, db.z + .6); rr.quaternion.copy(bcam.quaternion); rr.userData.t0 = i6 * .15; battle.add(rr); Rg.push(rr); L.push(rr); }
       var ud = UA(side === 'foe' ? B.me : B.foe);
       return ph(.8, function (k) { Rg.forEach(function (r) { var t = ((k - r.userData.t0) * 2) % 1; if (k < r.userData.t0) t = 0; r.scale.setScalar((2.6 - t * 2.2) * sz); r.material.opacity = t; }); ud.sx = 1 + Math.sin(k * 40) * .06; ud.sy = 1 - Math.sin(k * 40) * .06; ud.glowC = col; ud.glow = .3 + Math.sin(k * 20) * .2; }).then(function () { ud.sx = ud.sy = 1; ud.glow = 0; }); }
+    if (f === 'bubbles') return ph(.8, function (k) { for (var i = 0; i < 2; i++) { var t = ((k * 1.6 + i * .5) % 1); V.lerpVectors(ab, db, t); emit(V.x + Math.sin(t * 9 + i) * .25, V.y + Math.sin(t * 3.14) * .4, V.z + .5, col, 1, .1, .5, .3, .1); var bs = fxSpr('glow', col, V.x, V.y + .2, V.z + .5, .3 * sz); L.push(bs); } L.forEach(function (o) { o.material.opacity *= .9; }); if (k > .6 && R() < .5) emit(db.x, db.y, db.z + .5, 0xffffff, 6, 2, .3, 0, .4); });
     if (f === 'poison') return ph(.8, function (k) { if (R() < .8) emit(db.x + (R() - .5) * 1.6, db.y - .8, db.z + .4 + R() * .3, col, 2, .4 * sz, .9, -2.5, .2); if (R() < .25) { var sk = fxSpr('skull', col, db.x + (R() - .5), db.y + .3, db.z + .7, .4 * sz); L.push(sk); } L.forEach(function (o) { o.position.y += .02; o.material.opacity *= .97; }); });
     if (f === 'drain') return ph(.85, function (k) { for (var i = 0; i < 3; i++) { var t = ((k * 2 + i * .33) % 1); V.lerpVectors(db, ab, t); emit(V.x + Math.sin(t * 12 + i) * .3, V.y + Math.sin(t * 3.14) * .6, V.z + .5, col, 1, .1, .25, 0, 0); } UA(side === 'foe' ? B.foe : B.me).glow = Math.sin(k * 3.14) * .4; });
     if (f === 'powder') return ph(.85, function (k) { for (var i = 0; i < 3; i++) emit(db.x + (R() - .5) * 2 * sz, db.y + 1.4 - R() * .5, db.z + .5, col, 1, .2, 1.2, 1.2, .1); });
@@ -780,7 +855,7 @@ var GFX = (function () {
     if (f === 'spin') return ph(.6, function (k) { for (var i = 0; i < 3; i++) { var a = k * 25 + i * 2.1; emit(db.x + Math.cos(a) * 1.1 * sz, db.y + Math.sin(a) * .6, db.z + .5, col, 1, .3, .3, 0, 0); } });
     return Promise.resolve();
   }
-  var NOPROJ = { beam: 1, bolt: 1, boulder: 1, meteor: 1, quake: 1, wave: 1, blizzard: 1, tornado: 1, psy: 1, powder: 1, drain: 1, hearts: 1, sound: 1, shadow: 1, flames: 1, jet: 1, poison: 1, shards: 1, leaves: 1, stars: 1, notes: 1 };
+  var NOPROJ = { bubbles: 1, beam: 1, bolt: 1, boulder: 1, meteor: 1, quake: 1, wave: 1, blizzard: 1, tornado: 1, psy: 1, powder: 1, drain: 1, hearts: 1, sound: 1, shadow: 1, flames: 1, jet: 1, poison: 1, shards: 1, leaves: 1, stars: 1, notes: 1 };
   function mfx(id, M) { var x = (typeof MFX !== 'undefined' && MFX[id]) || null; if (x) return x; var t = M[1], c = (TYPEFX[t] || TYPEFX.normal)[0]; if (M[2] === 'X') return [M[6] && (M[6].self || M[6].heal) ? 'buff' : 'psy', c, 1]; return [M[2] === 'S' ? 'beam' : 'punch', c, 1]; }
   function attack(side, mvId) {
     var M = MOVES[mvId], a = sideSpr(side), d = sideSpr(side === 'foe' ? 'me' : 'foe'), fx = TYPEFX[M[1]] || TYPEFX.normal, e = M[6] || {};
@@ -828,7 +903,7 @@ var GFX = (function () {
       .then(function () { return tw(.45, function (k) { u.sy = 1 - Math.sin(k * 3.14 * 2) * .12 * (1 - k); u.sx = 1 + Math.sin(k * 3.14 * 2) * .1 * (1 - k); u.oy = Math.abs(Math.sin(k * 3.14 * 2)) * .3 * (1 - k); }); })
       .then(function () { resetUA(s); });
   }
-  // apparition d'un monstre sauvage : l'herbe haute bouge, s'écarte, et le monstre surgit (eau : éclaboussure ; grotte : poussière)
+  // apparition d'un monstro sauvage : l'herbe haute bouge, s'écarte, et le monstro surgit (eau : éclaboussure ; grotte : poussière)
   var BLADEG = null;
   function bladeGeo() { if (BLADEG) return BLADEG; var g = new T.PlaneGeometry(1, 1, 1, 4); g.translate(0, .5, 0); var p = g.attributes.position; for (var i = 0; i < p.count; i++) { var y = p.getY(i); p.setX(i, p.getX(i) * (1 - y * .92)); p.setZ(i, y * y * .25); } g.computeVertexNormals(); return (BLADEG = g); }
   function grassClump(b, w) { var g = new T.Group(), cols = [0x4fa83c, 0x63bf48, 0x3f9032, 0x78cc52]; g.position.set(b.x, 0, b.z); var rr = .55 * w;
@@ -842,7 +917,7 @@ var GFX = (function () {
     return tw(.9, function (k) { t0 += .016; if (gc) bl.forEach(function (m, i) { m.rotation.z = Math.sin(k * 26 + i) * .22 * Math.min(1, k * 2); m.rotation.x = Math.sin(k * 19 + i * .7) * .12 * Math.min(1, k * 2); });
         if (Math.random() < .5) emit(b.x + (Math.random() - .5) * 1.8, .4, b.z + .3, water ? 0x9ad8ff : dusty ? 0xb8a890 : 0x6cc058, 2, 1.2, .5, water ? -4 : -2, .2);
         u.oy = -hh * 2.4 - 1 + Math.sin(k * 3.14) * .15; })
-    // 2) ça s'écarte et le monstre surgit
+    // 2) ça s'écarte et le monstro surgit
       .then(function () { emit(b.x, .4, b.z + .3, water ? 0x9ad8ff : dusty ? 0xc8b8a0 : 0x7ad060, water ? 140 : 90, water ? 5 : 3.5, .9, water ? -6 : -3, 1.2); if (water) ring(b.x, .15, b.z + .2, 0xbfe8ff, 4); ring(b.x, b.y, b.z + .4, 0xffffff, 3);
         var y0 = u.oy; return tw(.55, function (k) { var e = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2); u.oy = y0 * (1 - e); u.sy = 1 + Math.sin(k * 3.14) * .18; u.sx = 1 - Math.sin(k * 3.14) * .08;
           if (gc) bl.forEach(function (m) { var d = m.userData; m.position.x = Math.cos(d.a) * (d.r + k * 1.6 * w * .3); m.position.z = Math.sin(d.a) * (d.r + k * 1.6 * w * .3) + .2; m.rotation.z = 0; m.rotation.x = 0; m.rotateOnWorldAxis(new T.Vector3(-Math.sin(d.a), 0, Math.cos(d.a)), 0); m.rotation.order = 'YXZ'; m.rotation.set(-k * 1.25, d.a + Math.PI / 2, 0); m.scale.y = d.h * (1 - k * .5); m.material.transparent = true; m.material.opacity = 1 - Math.max(0, k - .55) / .45; }); }); })
@@ -884,7 +959,7 @@ var GFX = (function () {
     var scene, camera;
     if (mode === 'battle') {
       scene = battle; camera = bcam;
-      // respiration des monstres + balancement de caméra
+      // respiration des monstros + balancement de caméra
       [B.foe, B.me].forEach(function (s, j) {
         if (!s.userData.base || !s.userData.rig) return; var u = UA(s), w = s.userData.w, b = s.userData.base, rig = s.userData.rig, leg = s.userData.leg;
         s.scale.set(w * u.sx * u.k, w * u.sy * u.k, w * u.k);
@@ -898,6 +973,7 @@ var GFX = (function () {
         s.userData.sh.scale.set(w * .5 * u.k * (1 - Math.min(.4, Math.max(0, u.oy) * .3)) * (1 - fly), w * .5 * u.k * (1 - fly), 1); s.userData.sh.position.x = b.x + u.ox; s.userData.sh.position.z = b.z + .1 + u.oz;
         if (leg && s.visible && Math.random() < .5) { var an = Math.random() * 6.28; emit(b.x + Math.cos(an) * w * .45, b.y + .6 + Math.random() * w * .6, b.z - .2, s.userData.id === 58 || s.userData.id === 75 ? 0xc02060 : s.userData.id === 57 ? 0xa0e8ff : s.userData.id === 56 ? 0xffe060 : 0xffb0f0, 1, .4, 1.2, -.6, .1); }
       });
+      if (B.scenAnim) for (var sa = 0; sa < B.scenAnim.length; sa++) B.scenAnim[sa]();
       for (var ri2 = rings.length - 1; ri2 >= 0; ri2--) { var rg = rings[ri2]; rg.t += dt * 2.2; rg.m.scale.setScalar(.3 + rg.t * rg.s); rg.m.material.opacity = Math.max(0, 1 - rg.t); if (rg.t >= 1) { battle.remove(rg.m); rings.splice(ri2, 1); } }
       if (!camShake && B.camK !== undefined) { var cx = CAM0.x + Math.sin(clock * .35) * .25, cy = CAM0.y + Math.sin(clock * .5) * .06; if (!tweens.some(function (q) { return q.d === 1.1; })) { bcam.position.set(cx, cy, CAM0.z); bcam.lookAt(.4, .55, -1.6); } }
       if (camShake > 0) { bcam.position.x += (Math.random() - .5) * camShake; bcam.position.y += (Math.random() - .5) * camShake; camShake *= .85; if (camShake < .01) camShake = 0; }
@@ -921,11 +997,12 @@ var GFX = (function () {
     R3.setRenderTarget(null); R3.render(scene, camera);
   }
   function monPic(id, back, shiny) { if (!R3 || !SP[id]) return ART.mon(id, back, shiny); try { return MON3D.pic(R3, id, back, shiny, 320); } catch (e) { return ART.mon(id, back, shiny); } }
+  function monLive(id, shiny) { if (!R3 || !SP[id] || !MON3D.live) return monPic(id, false, shiny); try { return MON3D.live(R3, id, shiny, 256, performance.now() / 1000); } catch (e) { return monPic(id, false, shiny); } }
   function monSil(id, col) { if (!R3) return ART.mon(id); return MON3D.pic(R3, id, false, false, 320, col); }
   function setMode(m) { mode = m; }
   function flashV() { return postMat.uniforms.uFlash.value; }
   return { flashV: flashV, init: init, resize: resize, loadMap: loadMap, makeChar: makeChar, setChar: setChar, hideChar: hideChar, follow: follow, render: render, removeAt: removeAt, setMode: setMode,
     _focus: function () { return FOCUS ? FOCUS.t : -1; },
     roar: function (cid) { var c = chars[cid]; if (c) { c.userData.roarT = 2.6; FOCUS = { c: c, t: 5.5 }; } wShake = .35; }, mystic: function () { },
-    chibi: chibi, portrait3d: portrait3d, monPic: monPic, monSil: monSil, battleSetup: battleSetup, arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
+    chibi: chibi, portrait3d: portrait3d, monPic: monPic, monLive: monLive, monSil: monSil, battleSetup: battleSetup, arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
 })();

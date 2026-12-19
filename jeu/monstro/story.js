@@ -20,62 +20,62 @@ function walkNpc(n, path) { // path : suite de directions
 }
 var TALK = {
   maman: async function () {
-    if (!F('starter')) { await UI.say('Ah, tu es enfin réveillé, ' + S.name + ' !', { who: 'MAMAN' }); await UI.say('Le Prof Pistache t\'attend à son labo. Aujourd\'hui, tu reçois ton premier monstre !', { who: 'MAMAN' }); await UI.say('Et ne crois pas tout ce que racontent les voisins. Les monstres de la télé, c\'est de la fiction… enfin… je crois.', { who: 'MAMAN' }); setF('mom'); return; }
+    if (!F('starter')) { await UI.say('Ah, tu es enfin réveillé, ' + S.name + ' !', { who: 'MAMAN' }); await UI.say('Le Prof Pistache t\'attend à son labo. Aujourd\'hui, tu reçois ton premier monstro !', { who: 'MAMAN' }); await UI.say('Et ne crois pas tout ce que racontent les voisins. Les monstros de la télé, c\'est de la fiction… enfin… je crois.', { who: 'MAMAN' }); setF('mom'); return; }
     S.party.forEach(healMon); SND.heal();
-    await UI.say('Tes monstres ont l\'air fatigués. Repose-toi un peu… Voilà, tout le monde est en pleine forme !', { who: 'MAMAN' });
+    await UI.say('Tes monstros ont l\'air fatigués. Repose-toi un peu… Voilà, tout le monde est en pleine forme !', { who: 'MAMAN' });
     if (F('fin')) await UI.say('Je suis tellement fière de toi. Tu as sauvé Mistro… Ton père aurait adoré voir ça.', { who: 'MAMAN' });
   },
-  garde0: async function () { await UI.say('Attends ! Tu ne vas pas aller dans les hautes herbes sans monstre ?! Va d\'abord voir le Prof Pistache au labo, le grand bâtiment bleu.', { who: 'LUCIA' }); },
+  garde0: async function () { await UI.say('Attends ! Tu ne vas pas aller dans les hautes herbes sans monstro ?! Va d\'abord voir le Prof Pistache au labo, le grand bâtiment bleu.', { who: 'LUCIA' }); },
   prof: async function (n) {
     if (!F('starter')) {
       await UI.say('Ah ! ' + S.name + ' ! Bienvenue dans mon labo.', { who: 'PROF PISTACHE' });
-      await UI.say('Tu vois tous les monstres de Mistro ? Moi, j\'en suis sûr : ils font partie de LA grande famille des monstres de poche. Celle que le monde entier connaît.', { who: 'PROF PISTACHE' });
+      await UI.say('Tu vois tous les monstros de Mistro ? Moi, j\'en suis sûr : ils font partie de LA grande famille des monstres de poche. Celle que le monde entier connaît.', { who: 'PROF PISTACHE' });
       await UI.say('Sauf que nous… on est les oubliés de la famille. Et attention : ici, on n\'a PAS le droit de dire LEUR nom. Jamais. Même pas en chuchotant.', { who: 'PROF PISTACHE' });
-      await UI.say('Sur la table, il y a trois monstres très spéciaux. Je les ai… euh… trouvés. Oui, TROUVÉS. Choisis-en un !', { who: 'PROF PISTACHE' });
+      await UI.say('Sur la table, il y a trois monstros très spéciaux. Je les ai… euh… trouvés. Oui, TROUVÉS. Choisis-en un !', { who: 'PROF PISTACHE' });
       setF('profTalk'); return;
     }
     if (!F('dex')) return;
-    await UI.say(F('badge1') ? 'Continue, ' + S.name + ' ! Remplis le Monstrodex, il y a ' + NDEX + ' monstres à découvrir !' : 'Va vers le nord, à Ville Frisette. Le champion Rocco t\'attend !', { who: 'PROF PISTACHE' });
+    await UI.say(F('badge1') ? 'Continue, ' + S.name + ' ! Remplis le Monstrodex, il y a ' + NDEX + ' monstros à découvrir !' : 'Va vers le nord, à Ville Frisette. Le champion Rocco t\'attend !', { who: 'PROF PISTACHE' });
   },
   rivalLab: async function () { await UI.say(F('starter') ? 'Allez, on se bat !' : 'Grouille-toi de choisir ! Moi, je prendrai celui qui bat le tien. Logique.', { who: rn() }); },
   aide: async function () {
     if (F('profgone')) { await UI.say('Le Prof est parti en pleine nuit avec une valise violette… Il a laissé ses pantoufles. Il ne part JAMAIS sans ses pantoufles.', { who: 'AIDE CARLOS' }); return; }
-    if (F('orbeVolee')) { await UI.say('L\'Orbe Monstro a disparu… La porte n\'a même pas été forcée. Bizarre, non ?', { who: 'AIDE CARLOS' }); return; }
-    await UI.say('Tu vois l\'orbe noire dans la vitrine ? C\'est l\'Orbe Monstro. Le Prof la regarde des heures… parfois il lui parle.', { who: 'AIDE CARLOS' });
+    if (F('orbeVolee')) { await UI.say('L\'Orbe Mastro a disparu… La porte n\'a même pas été forcée. Bizarre, non ?', { who: 'AIDE CARLOS' }); return; }
+    await UI.say('Tu vois l\'orbe noire dans la vitrine ? C\'est l\'Orbe Mastro. Le Prof la regarde des heures… parfois il lui parle.', { who: 'AIDE CARLOS' });
   },
   soin: async function () {
-    await UI.say('Bienvenue au Centre Monstro ! On soigne tes monstres gratuitement, mi amor.', { who: 'INFIRMIÈRE ROSA' });
-    if (!S.party.length) { await UI.say('Euh… tu n\'as aucun monstre, toi.', { who: 'INFIRMIÈRE ROSA' }); return; }
-    if (!await UI.yesno('On soigne tes monstres ?')) { await UI.say('À bientôt !', { who: 'INFIRMIÈRE ROSA' }); return; }
+    await UI.say('Bienvenue au Centre Monstro ! On soigne tes monstros gratuitement, mi amor.', { who: 'INFIRMIÈRE ROSA' });
+    if (!S.party.length) { await UI.say('Euh… tu n\'as aucun monstro, toi.', { who: 'INFIRMIÈRE ROSA' }); return; }
+    if (!await UI.yesno('On soigne tes monstros ?')) { await UI.say('À bientôt !', { who: 'INFIRMIÈRE ROSA' }); return; }
     SND.heal(); S.party.forEach(healMon); S.heal = ['centre', 6, 3]; S.healRet = S.retour;
     await waitMs(900);
-    await UI.say('Et voilà ! Tes monstres sont en pleine forme. Reviens quand tu veux !', { who: 'INFIRMIÈRE ROSA' });
+    await UI.say('Et voilà ! Tes monstros sont en pleine forme. Reviens quand tu veux !', { who: 'INFIRMIÈRE ROSA' });
   },
   boutique: async function () { var id = (S.retour && S.retour[0]) || 'ville1'; await shop(SHOPS[id] ? id : 'ville1'); },
   pc: async function () { await pcMenu(); },
   centreNpc: async function () {
     var l = [
-      'Les petits monstres de la télé, ceux que tout le monde connaît… c\'est NOTRE famille. Les P… — CHUT ! J\'ai failli dire leur nom. Oublie ce que t\'as entendu.',
+      'Les petits monstros de la télé, ceux que tout le monde connaît… c\'est NOTRE famille. Les P… — CHUT ! J\'ai failli dire leur nom. Oublie ce que t\'as entendu.',
       'Mon cousin dit que la Terre est plate. Moi je dis qu\'elle est ronde… mais que Mistro, elle, n\'est sur aucune carte. Ça, c\'est louche.',
       'Le gars à la casquette rouge de la télé, là… je suis sûr qu\'il est venu ici en vacances. On l\'a jamais revu.',
-      'Pourquoi le monde entier connaît les petits monstres de la console à piles des années 90, et PERSONNE ne connaît les nôtres ? Explique-moi.',
+      'Pourquoi le monde entier connaît les petits monstros de la console à piles des années 90, et PERSONNE ne connaît les nôtres ? Explique-moi.',
       'Un jour, un touriste a dit LEUR nom à voix haute, ici même. Le lendemain, son village avait disparu de toutes les cartes. Brrr.'
     ];
     await UI.say(l[(S.steps / 7 | 0) % l.length], { who: 'RANDONNEUR PACO' });
   },
   garde1: async function () { await UI.say('Halte ! Les Brouilleurs ont fermé la route vers l\'est. Ordre du Masque.', { who: 'BROUILLEUR' }); await UI.say('Reviens quand tu auras le badge de Rocco… ou jamais, tiens. Hé hé.', { who: 'BROUILLEUR' }); },
   cadeauEvolix: async function () {
-    if (F('evolix')) { await UI.say('Prends bien soin d\'Évolix. Avec une pierre, il peut devenir quatre monstres différents !', { who: 'DON PEDRO' }); return; }
+    if (F('evolix')) { await UI.say('Prends bien soin d\'Évolix. Avec une pierre, il peut devenir quatre monstros différents !', { who: 'DON PEDRO' }); return; }
     await UI.say('Mon Évolix a eu des bébés. Je n\'ai plus de place dans ma maison, ni dans mon cœur. Enfin si, mais pas dans ma maison.', { who: 'DON PEDRO' });
     if (!S.party.length) return;
     await giveMon(51, 10); setF('evolix');
   },
   rocco: async function () {
     if (F('badge1')) { await UI.say('Utilise COUPE sur les petits arbres. Ah, et bois de l\'eau, c\'est important.', { who: 'ROCCO' }); return; }
-    await UI.say('Je suis Rocco. Mes monstres sont durs comme la pierre. Et ma tête aussi : je me suis cogné trois fois ce matin.', { who: 'ROCCO' });
+    await UI.say('Je suis Rocco. Mes monstros sont durs comme la pierre. Et ma tête aussi : je me suis cogné trois fois ce matin.', { who: 'ROCCO' });
     if (await boss(null, 'Champion Rocco', 'gym1', [[20, 11], [49, 12], [21, 13]], 1200, 'Tu as cassé mes cailloux… Prends le BADGE GALET, tu l\'as mérité.')) {
       S.badges = Math.max(S.badges, 1); setF('badge1'); SND.caught(); await UI.say(S.name + ' reçoit le BADGE GALET !');
-      give('cs01'); await UI.say('Et prends la CS01 COUPE. Avec elle, ton monstre coupe les petits arbres qui bloquent la route.', { who: 'ROCCO' });
+      give('cs01'); await UI.say('Et prends la CS01 COUPE. Avec elle, ton monstro coupe les petits arbres qui bloquent la route.', { who: 'ROCCO' });
       await UI.say('Fais-la apprendre depuis ton SAC, rubrique CT / CS.', { who: 'ROCCO' });
     }
   },
@@ -90,7 +90,7 @@ var TALK = {
   garde2: async function () { await UI.say('Le Mont Zébulon est dangereux. Seuls ceux qui ont le BADGE VAGUE de Marine peuvent passer.', { who: 'GUIDE TONIO' }); },
   ctDraco: async function () {
     if (F('ct13g')) { await UI.say('Le Rayon Glacé gèle même les volcans. Enfin, presque.', { who: 'NAGEUR MANU' }); return; }
-    await UI.say('J\'ai trouvé une CT au fond du lac. Avec un monstre de poche dessus. Pas un des nôtres… un des « célèbres ». Je te jure !', { who: 'NAGEUR MANU' });
+    await UI.say('J\'ai trouvé une CT au fond du lac. Avec un monstro de poche dessus. Pas un des nôtres… un des « célèbres ». Je te jure !', { who: 'NAGEUR MANU' });
     give('ct13'); setF('ct13g'); SND.caught(); await UI.say(S.name + ' reçoit la CT13 RAYON GLACÉ !');
   },
   marine: async function () {
@@ -103,18 +103,18 @@ var TALK = {
   },
   vipere: async function (n) {
     await UI.say('Tiens, tiens… le gamin du Bourg. Le Masque m\'a parlé de toi. Il dit que tu as un starter TRÈS réussi.', { who: 'ADMIN VIPÈRE' });
-    await UI.say('Ici, on cherche la Mère-Orbe. Avec elle, Monstro se réveillera et le monde deviendra NOTRE décharge.', { who: 'ADMIN VIPÈRE' });
+    await UI.say('Ici, on cherche la Mère-Orbe. Avec elle, Mastro se réveillera et le monde deviendra NOTRE décharge.', { who: 'ADMIN VIPÈRE' });
     if (await boss(n, 'Admin Vipère', 'boss', [[69, 23], [70, 23], [26, 24]], 2500, 'Tch… Tu ne sais même pas pour qui tu te bats.', { bg: 'cave', boss: 1 })) {
       setF('vipere'); n.vis = false;
       await UI.say('Vipère s\'enfuit… Elle laisse tomber un carnet.');
-      await UI.say('« Les trois starters ont réagi au sérum. Mi-hommes, mi-monstres. Parfait. Le gamin ne se doute de rien. — P. »');
+      await UI.say('« Les trois starters ont réagi au sérum. Mi-hommes, mi-monstros. Parfait. Le gamin ne se doute de rien. — P. »');
       await UI.say('Une odeur de… pistache flotte sur les pages.');
     }
   },
   gardeTour: async function () { await UI.say('La Tour Mistro est au Masque. Personne ne monte… sauf celui qui a battu les trois champions. Et ça, ça n\'arrivera pas.', { who: 'BROUILLEUR' }); },
   ordiBase: async function () {
     await UI.say('Un ordinateur allumé. Un dossier s\'appelle « PROJET BROUILLARD ».');
-    await UI.say('« Étape 1 : contaminer les monstres. Étape 2 : réveiller Monstro. Étape 3 : un monde de rouille et de brume où SEULS les plus forts survivent. »');
+    await UI.say('« Étape 1 : contaminer les monstros. Étape 2 : réveiller Mastro. Étape 3 : un monde de rouille et de brume où SEULS les plus forts survivent. »');
     await UI.say('« Mot de passe du chef : PISTACHE123 ». Hmm…');
     await UI.say('Un autre fichier : « Espèces contaminées n°66 à 75 : irréversible. Elles resteront ainsi pour toujours. »');
   },
@@ -134,22 +134,22 @@ var TALK = {
   rival3: async function (n) {
     await UI.say(S.name + '… J\'ai compris. Le Masque, c\'est quelqu\'un qu\'on connaît. Mais avant de monter, montre-moi que tu es prêt !', { who: rn() });
     var s = rivalStarter();
-    await boss(n, 'Rival Dylan', 'rival', [[14, 30], [12, 30], [47, 30], [s + 2, 33]], 2000, 'Tu es prêt. Vas-y. Je soigne tes monstres.', { bg: 'tower', boss: 1 });
+    await boss(n, 'Rival Dylan', 'rival', [[14, 30], [12, 30], [47, 30], [s + 2, 33]], 2000, 'Tu es prêt. Vas-y. Je soigne tes monstros.', { bg: 'tower', boss: 1 });
     setF('rival3'); n.vis = false; S.party.forEach(healMon); SND.heal();
-    await UI.say('Tes monstres sont soignés. Je garde l\'entrée. Personne ne te suivra.', { who: rn() });
+    await UI.say('Tes monstros sont soignés. Je garde l\'entrée. Personne ne te suivra.', { who: rn() });
   },
   masque: async function (n) {
     await UI.say('Te voilà enfin, ' + S.name + '.', { who: 'LE MASQUE' });
-    await UI.say('Regarde par la fenêtre. La rouille, la brume, les monstres noircis… C\'est BEAU, non ? Le vrai visage de la nature.', { who: 'LE MASQUE' });
-    await UI.say('Le monde nous a oubliés. Alors je vais le forcer à se souvenir. Monstro va tout recouvrir de chaos !', { who: 'LE MASQUE' });
+    await UI.say('Regarde par la fenêtre. La rouille, la brume, les monstros noircis… C\'est BEAU, non ? Le vrai visage de la nature.', { who: 'LE MASQUE' });
+    await UI.say('Le monde nous a oubliés. Alors je vais le forcer à se souvenir. Mastro va tout recouvrir de chaos !', { who: 'LE MASQUE' });
     if (!await boss(n, 'Le Masque', 'boss', [[67, 33], [69, 33], [72, 34], [75, 36]], 8000, 'Non… NON ! Pas maintenant…', { bg: 'tower', boss: 1, music: 'boss' })) return;
     await UI.say('Le masque tombe par terre…');
     SND.excl();
     await UI.say('C\'est… le PROFESSEUR PISTACHE ?!');
     await UI.say('Oui. C\'est moi. Tu croyais vraiment que j\'avais « trouvé » tes starters ?', { who: 'PROF PISTACHE' });
-    await UI.say('Je les ai CRÉÉS. Avec l\'ADN de trois habitants du Bourg et de trois monstres. Jimipix, Daymondes, Chacha… mi-hommes, mi-monstres.', { who: 'PROF PISTACHE' });
+    await UI.say('Je les ai CRÉÉS. Avec l\'ADN de trois habitants du Bourg et de trois monstros. Jimipix, Daymondes, Chacha… mi-hommes, mi-monstros.', { who: 'PROF PISTACHE' });
     await UI.say('Je voulais prouver au monde que Mistro existe. Qu\'on n\'est pas une légende. Mais il est trop tard…', { who: 'PROF PISTACHE' });
-    await UI.say('L\'Orbe… elle se fissure ! MONSTRO SE RÉVEILLE !', { who: 'PROF PISTACHE' });
+    await UI.say('L\'Orbe… elle se fissure ! MASTRO SE RÉVEILLE !', { who: 'PROF PISTACHE' });
     setF('masque'); n.vis = false;
     var mo = NPC.monstro; if (mo) mo.vis = true;
     GFX.flash(1); SND.cry(58);
@@ -160,7 +160,7 @@ async function onEnter() {
   if (MAP.id === 'ville1' && F('dex') && !F('orbeVolee')) {
     setF('orbeVolee');
     await UI.say(S.name + ' ! S.name ! Attends !'.replace('S.name', S.name), { who: 'AIDE CARLOS' });
-    await UI.say('Quelqu\'un a volé l\'Orbe Monstro au labo cette nuit ! Pas de vitre cassée, pas de porte forcée…', { who: 'AIDE CARLOS' });
+    await UI.say('Quelqu\'un a volé l\'Orbe Mastro au labo cette nuit ! Pas de vitre cassée, pas de porte forcée…', { who: 'AIDE CARLOS' });
     await UI.say('Le Prof dit qu\'il dormait. Mais ses chaussures étaient pleines de boue violette… Bon, je m\'inquiète sûrement pour rien.', { who: 'AIDE CARLOS' });
   }
   if (MAP.id === 'terres' && !F('terresVu')) { setF('terresVu'); await UI.say('L\'air pique les yeux. Des carcasses de voitures, des barils qui brûlent, de la brume violette partout…'); await UI.say('Avant, on appelait cet endroit la Prairie Dorée.'); }
@@ -183,14 +183,14 @@ TALK.ballTable = async function (id) {
   SND.music('lab');
   if (r !== 'win') await UI.say('Ha ! Trop facile. Bon, je vais m\'entraîner quand même.', { who: rn() });
   setF('rival1'); if (rv) rv.vis = false; ['ball0', 'ball1', 'ball2'].forEach(function (k) { if (NPC[k]) NPC[k].vis = false; });
-  await UI.say('Quel combat ! Tiens, voici ton MONSTRODEX. Il enregistre chaque monstre que tu vois et que tu captures.', { who: 'PROF PISTACHE' });
+  await UI.say('Quel combat ! Tiens, voici ton MONSTRODEX. Il enregistre chaque monstro que tu vois et que tu captures.', { who: 'PROF PISTACHE' });
   setF('dex'); give('ball', 5); SND.caught(); await UI.say(S.name + ' reçoit le MONSTRODEX et 5 MONSTRO-BALLS !');
-  await UI.say('Une dernière chose : tu vois l\'orbe noire dans la vitrine ? Ne la touche JAMAIS. Elle contient l\'énergie du titan Monstro.', { who: 'PROF PISTACHE' });
+  await UI.say('Une dernière chose : tu vois l\'orbe noire dans la vitrine ? Ne la touche JAMAIS. Elle contient l\'énergie du titan Mastro.', { who: 'PROF PISTACHE' });
   await UI.say('…Mais elle est belle, hein ? Si belle…', { who: 'PROF PISTACHE' });
 };
 async function ending() {
   setF('fin');
-  await UI.say('Monstro se calme. Une lumière blanche descend du ciel…');
+  await UI.say('Mastro se calme. Une lumière blanche descend du ciel…');
   SND.cry(59); GFX.flash(1);
   await UI.say('MISTRO, la gardienne de l\'harmonie, apparaît. Elle souffle sur la région… La brume violette s\'envole.');
   await UI.say('Le Prof Pistache tombe à genoux. Dylan arrive avec la police de Cendreville.', {});
@@ -225,9 +225,9 @@ async function intro() {
   var L = UI.push({ draw: function (c) { c.fillStyle = '#08020f'; c.fillRect(-107, 0, 854, 480); var b = Math.sin(LASTT / 500) * 6; c.drawImage(silh(58, '#ff2050'), 40, 60 + b, 260, 260); c.drawImage(silh(59, '#ff8ae0'), 340, 60 - b, 260, 260); } });
   SND.music('legend');
   await UI.say('Il y a mille ans, deux titans veillaient sur une terre de déserts, de jungles et de volcans.');
-  await UI.say('MONSTRO, le titan du chaos. Et MISTRO, la gardienne de l\'harmonie.');
+  await UI.say('MASTRO, le titan du chaos. Et MISTRO, la gardienne de l\'harmonie.');
   await UI.say('Cette terre s\'appelle MISTRO. Aucune carte ne la montre.');
-  await UI.say('Ses monstres ressemblent à d\'autres, des monstres de poche que le monde entier connaît… mais eux, personne ne les a jamais vus.');
+  await UI.say('Ses monstros ressemblent à d\'autres, des monstres de poche que le monde entier connaît… mais eux, personne ne les a jamais vus.');
   await UI.say('Mais ici, ils sont bien réels.');
   UI.remove(L);
   S.name = await nameEntry();

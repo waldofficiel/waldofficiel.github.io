@@ -167,7 +167,7 @@ var ART = (function () {
       mkHead(80, 54, 30, 1); mkHair(80, 54, 30, 1);
       return;
     }
-    // JIMIPIX : suricate sentinelle debout, mi-homme mi-monstre
+    // JIMIPIX : suricate sentinelle debout, mi-homme mi-monstro
     g.save(); g.globalAlpha = .5; for (var i = 0; i < 8; i++) flame(80 + Math.cos(i * .8) * 64, 104 + Math.sin(i * 1.3) * 40, 6 + i % 3 * 3, 0); g.restore();
     mkTail(98, 146, 1, 15);
     // jambes de suricate
@@ -183,7 +183,7 @@ var ART = (function () {
     flame(68, 106, 8, -.15); flame(92, 106, 8, .15);
     hoodRuff(80, 74, 34, HOOD);
     mkHead(80, 42, 32, 2); mkHair(80, 42, 32, 2);
-    // deux petites cornes de feu (le côté monstre)
+    // deux petites cornes de feu (le côté monstro)
     flame(58, 14, 6, -.5); flame(102, 14, 6, .5);
   }
   // ---------------- STARTERS EAU : Gouttifrise → Frisoulot → DAYMONDES ----------------
@@ -214,7 +214,7 @@ var ART = (function () {
     });
   }
   // DAYMONDES (d'après la photo) : visage fin et allongé, cheveux courts, barbe légère, yeux bruns au regard posé,
-  // nez droit un peu long, lèvres fines et PETIT SOURIRE TIMIDE ; côté monstre : oreilles-nageoires, écailles aux tempes, ouïes au cou
+  // nez droit un peu long, lèvres fines et PETIT SOURIRE TIMIDE ; côté monstro : oreilles-nageoires, écailles aux tempes, ouïes au cou
   var DSK = '#e2b090', DHR = '#2a1d17';
   function desEyes(x, y, gap, r, look) {
     if (BACK) return;
@@ -235,7 +235,7 @@ var ART = (function () {
   function desHead(x, y, r, st, tilt) {
     st = st === undefined ? 2 : st; tilt = tilt || 0;
     g.save(); g.translate(x, y); g.rotate(tilt); g.translate(-x, -y);
-    // oreilles-nageoires (le côté monstre)
+    // oreilles-nageoires (le côté monstro)
     [-1, 1].forEach(function (s) { P(); g.moveTo(x + s * r * .74, y - r * .05); g.quadraticCurveTo(x + s * r * 1.32, y - r * .42, x + s * r * 1.28, y + r * .05); g.quadraticCurveTo(x + s * r * 1.14, y + r * .26, x + s * r * .76, y + r * .32); g.closePath(); vol('#5cb8f0', x + s * r, y, r * .4); line('#1e5aa8', 1.2); for (var k = 0; k < 3; k++) { P(); g.moveTo(x + s * r * .8, y + r * (.02 + k * .1)); g.lineTo(x + s * r * (1.2 - k * .04), y - r * (.3 - k * .14)); line('rgba(20,80,160,.5)', 1); } });
     // visage fin, allongé, menton étroit
     var fp = function () { P(); g.moveTo(x - r * .74, y - r * .4); g.bezierCurveTo(x - r * .82, y + r * .3, x - r * .62, y + r * .86, x - r * .26, y + r * 1.12); g.quadraticCurveTo(x, y + r * 1.24, x + r * .26, y + r * 1.12); g.bezierCurveTo(x + r * .62, y + r * .86, x + r * .82, y + r * .3, x + r * .74, y - r * .4); g.quadraticCurveTo(x, y - r * 1.12, x - r * .74, y - r * .4); };
@@ -588,7 +588,7 @@ var ART = (function () {
     E(52, 114, 8, 5); g.fillStyle = 'rgba(255,90,150,.55)'; g.fill(); E(108, 114, 8, 5); g.fill();
     P(); g.moveTo(74, 116); g.quadraticCurveTo(77, 121, 80, 117); g.quadraticCurveTo(83, 121, 86, 116); line('#7a2a50', 2);
   }
-  // ---------------- GÉNÉRATEUR DÉTAILLÉ POUR LES AUTRES MONSTRES (v180) ----------------
+  // ---------------- GÉNÉRATEUR DÉTAILLÉ POUR LES AUTRES MONSTROS (v180) ----------------
   // PART = partie en cours de dessin (carte des parties pour les animations : ailes, queue, tête, yeux)
   var PART = 'b', MASK = false, STAND = [13, 14, 35, 36, 48, 63, 66, 67, 82, 83, 84, 85];
   function part(p, f) { var o = PART; PART = p; f(); PART = o; }

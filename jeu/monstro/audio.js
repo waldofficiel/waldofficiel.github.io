@@ -5,7 +5,7 @@ var SND = (function () {
   function note(f, t, d, type, v, dest) { var o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + d + .05); }
   function noise(t, d, v) { var n = ac.sampleRate * d | 0, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (var i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n); var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = v; s.connect(g); g.connect(master); s.start(t); }
   function hz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
-  // ---- cri de chaque monstre : fabriqué à partir de son numéro, de sa taille et de son type ----
+  // ---- cri de chaque monstro : fabriqué à partir de son numéro, de sa taille et de son type ----
   function rnd(s) { return function () { s = (s * 16807) % 2147483647; return (s & 0xffff) / 65535; }; }
   var VOW = [[800, 1200], [400, 2000], [300, 2300], [500, 900], [350, 800]];
   function cry(id, t0) {
@@ -78,7 +78,7 @@ var SND = (function () {
   }
   function sfx(fn) { if (!ctx() || muted) return; fn(ac.currentTime); }
   return {
-    music: music, cur: function () { return cur; }, ctx: ctx,
+    music: music, cur: function () { return cur; }, ctx: ctx, addSong: function (n, d) { S[n] = d; },
     setVol: function (v) { vol = v; if (master) master.gain.value = v; },
     // RUGISSEMENT de légendaire : grondement grave + souffle + le cri de l'espèce par-dessus
     roar: function (id) { sfx(function (t) {

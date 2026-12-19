@@ -15,7 +15,7 @@ function setF(k) { S.flags[k] = 1; }
 function give(it, n) { S.bag[it] = (S.bag[it] || 0) + (n || 1); }
 
 // ------------------------------------------------------------ carte
-var BLOCK = '#~FrKkXcHTBbPMwVSYLWRZJQ';
+var BLOCK = '#~FrKkXcHTBbPMwVSYLWRZJQ&%@!^';
 function tileAt(x, y) { if (x < 0 || y < 0 || x >= MAP.w || y >= MAP.h) return null; return MAP.rows[y][x]; }
 function npcAt(x, y) { for (var k in NPC) { var n = NPC[k]; if (n.vis && !n.deco && n.x === x && n.y === y) return n; } return null; }
 function blocked(x, y, forPlayer) {
@@ -155,7 +155,7 @@ async function wildBattle(id, lvl, o) {
   return r;
 }
 async function afterBattle(r) {
-  if (r === 'lose') { S.party.forEach(healMon); var h = S.heal; enterMap(h[0], h[1], h[2], 0); await UI.say('Tu te réveilles… Tes monstres ont été soignés.'); }
+  if (r === 'lose') { S.party.forEach(healMon); var h = S.heal; enterMap(h[0], h[1], h[2], 0); await UI.say('Tu te réveilles… Tes monstros ont été soignés.'); }
   else { SND.music(MAP.music || 'town'); updateChars(1); }
 }
 async function trainerSpot(n) {
@@ -189,7 +189,8 @@ function interact() {
   if (t === 'k' && !F('cut_' + MAP.id + fx + ',' + fy)) { script(function () { return fieldMove('coupe', fx, fy); }); return; }
   if (t === 'K' && !F('smash_' + MAP.id + fx + ',' + fy)) { script(function () { return fieldMove('eclateroc', fx, fy); }); return; }
   if (t === '~' && !P.surf) { script(function () { return fieldMove('surf', fx, fy); }); return; }
-  if (t === 'B') { script(async function () { await UI.say(['Des livres sur les monstres… « Le mystère des starters mi-hommes ».', 'Un livre : « Monstro et Mistro, les deux titans ».', 'Un manga très usé. Quelqu\'un l\'a lu cent fois.'][(fx + fy) % 3]); }); return; }
+  if (t === 'B') { script(async function () { await UI.say(['Des livres sur les monstros… « Le mystère des starters mi-hommes ».', 'Un livre : « Mastro et Mistro, les deux titans ».', 'Un manga très usé. Quelqu\'un l\'a lu cent fois.'][(fx + fy) % 3]); }); return; }
+  if (typeof TILEACT !== 'undefined' && TILEACT[t]) { script(function () { return TILEACT[t](fx, fy); }); return; }
   if (t === 'M' && MAP.id !== 'centre') { script(async function () { await UI.say(MAP.wall === 'tower' ? 'Des machines bourdonnent. Elles pompent la brume violette.' : 'Un écran plein de chiffres. On n\'y comprend rien.'); }); return; }
 }
 function knowsMove(mv) { return S.party.find(function (m) { return m.hp > 0 && m.moves.some(function (o) { return o.m === mv; }); }); }

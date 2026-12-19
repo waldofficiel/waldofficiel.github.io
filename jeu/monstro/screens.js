@@ -2,12 +2,27 @@
 function layerP(draw, key) { return new Promise(function (res) { var L = UI.push({ draw: draw, key: function (b) { var r = key(b); if (r !== undefined) { UI.remove(L); res(r); } } }); }); }
 function bg(c, a, b) { var g = c.createLinearGradient(0, 0, 640, 480); g.addColorStop(0, a || '#2a0f3e'); g.addColorStop(1, b || '#120618'); c.fillStyle = g; c.fillRect(-107, 0, 854, 480); c.fillStyle = 'rgba(255,79,168,.07)'; for (var i = 0; i < 12; i++) c.fillRect(-107, i * 40 + ((LASTT / 30) % 40), 854, 14); }
 // ------------------------------------------------ équipe
+// logo du jeu : MONSTRO + les deux versions opposées, MISTRO (soleil, lumière) et MASTRO (lune, chaos)
+function gameLogo(c, x, y, sc, t) { t = t || 0; c.save(); c.translate(x, y); c.scale(sc, sc); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.font = '80px "LG", "PS", sans-serif'; var lg = c.createLinearGradient(0, -66, 0, 6); lg.addColorStop(0, '#fff6ff'); lg.addColorStop(.5, '#ff9ad8'); lg.addColorStop(1, '#b040ff');
+  c.lineWidth = 13; c.strokeStyle = '#1a0630'; c.strokeText('MONSTRO', 0, 0); c.shadowColor = '#ff4fa8'; c.shadowBlur = 26; c.fillStyle = lg; c.fillText('MONSTRO', 0, 0); c.shadowBlur = 0;
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(-150 + ((t * 160) % 300), -62, 6, 66);
+  [[-112, 'MISTRO', 1], [112, 'MASTRO', -1]].forEach(function (q) { var X = q[0], L = q[2] > 0; c.save(); c.translate(X, 46);
+    // emblème : soleil rayonnant pour Mistro, lune rouge entourée de flammes noires pour Mastro
+    c.save(); c.translate(0, -6); c.rotate(L ? t * .4 : -t * .3);
+    for (var r = 0; r < 12; r++) { c.rotate(Math.PI / 6); c.fillStyle = L ? 'rgba(255,220,120,.9)' : 'rgba(255,40,80,.85)'; c.beginPath(); c.moveTo(-5, -26); c.lineTo(0, L ? -44 : -40 - (r % 2) * 8); c.lineTo(5, -26); c.fill(); }
+    c.restore(); var gg = c.createRadialGradient(-6, -12, 2, 0, -6, 28); if (L) { gg.addColorStop(0, '#ffffff'); gg.addColorStop(.6, '#ffe070'); gg.addColorStop(1, '#ff9a30'); } else { gg.addColorStop(0, '#ff6a8a'); gg.addColorStop(.6, '#c01838'); gg.addColorStop(1, '#3a0614'); }
+    c.shadowColor = L ? '#ffe070' : '#ff2050'; c.shadowBlur = 22; c.fillStyle = gg; c.beginPath(); c.arc(0, -6, 26, 0, 7); c.fill(); c.shadowBlur = 0;
+    if (!L) { c.fillStyle = '#12020a'; c.beginPath(); c.arc(9, -12, 22, 0, 7); c.fill(); }
+    c.font = '34px "LG", "PS", sans-serif'; c.lineWidth = 8; c.strokeStyle = '#1a0630'; c.strokeText(q[1], 0, 44); var tg = c.createLinearGradient(0, 18, 0, 46); if (L) { tg.addColorStop(0, '#ffffff'); tg.addColorStop(1, '#5ad8ff'); } else { tg.addColorStop(0, '#ffb0c0'); tg.addColorStop(1, '#e01840'); }
+    c.shadowColor = L ? '#40e0ff' : '#ff2050'; c.shadowBlur = 16; c.fillStyle = tg; c.fillText(q[1], 0, 44); c.restore(); });
+  c.fillStyle = '#fff'; c.shadowColor = '#ff9ad8'; c.shadowBlur = 14; c.font = '22px "LG", "PS", sans-serif'; c.fillText('✦', 0, 74); c.restore(); }
 async function partyScreen(o) {
   o = o || {};
   var i = 0, swap = -1;
   while (true) {
     var r = await layerP(function (c) {
-      bg(c); UI.txt(swap >= 0 ? 'ÉCHANGER AVEC… ?' : o.title || (o.battle ? 'CHOISIS UN MONSTRE' : 'ÉQUIPE'), 24, 16, '#ffd0f0', 16);
+      bg(c); UI.txt(swap >= 0 ? 'ÉCHANGER AVEC… ?' : o.title || (o.battle ? 'CHOISIS UN MONSTRO' : 'ÉQUIPE'), 24, 16, '#ffd0f0', 16);
       S.party.forEach(function (m, k) {
         var x = 16 + (k % 2) * 310, y = 50 + (k >> 1) * 128, sel = k === i;
         UI.box(x, y, 300, 118, sel ? 'light' : 'dark');
@@ -31,12 +46,13 @@ async function partyScreen(o) {
     if (r < 0) { if (swap >= 0) { swap = -1; continue; } return -1; }
     if (swap >= 0) { var t = S.party[swap]; S.party[swap] = S.party[r]; S.party[r] = t; swap = -1; continue; }
     if (o.item !== undefined || o.pickOnly) return r;
-    var opts = o.battle ? ['ENVOYER', 'RÉSUMÉ', 'RETOUR'] : ['RÉSUMÉ', 'ÉCHANGER', 'RETOUR'];
+    var opts = o.battle ? ['ENVOYER', 'RÉSUMÉ', 'RETOUR'] : (S.party[r].item ? ['RÉSUMÉ', 'ÉCHANGER', 'PRENDRE OBJET', 'RETOUR'] : ['RÉSUMÉ', 'ÉCHANGER', 'RETOUR']);
     var c2 = await UI.choose(opts, { x: 420, y: 300, w: 210 });
     var a = opts[c2];
     if (a === 'ENVOYER') { if (S.party[r].hp <= 0) { await UI.say(monName(S.party[r]) + ' n\'a plus de forces !'); continue; } return r; }
     if (a === 'RÉSUMÉ') await summary(r);
     if (a === 'ÉCHANGER') swap = r;
+    if (a === 'PRENDRE OBJET') { var pm = S.party[r], po = pm.item; pm.item = null; S.bag[po] = (S.bag[po] || 0) + 1; await UI.say('Tu reprends ' + ITEMS[po][0] + ' à ' + monName(pm) + '.'); }
   }
 }
 async function summary(i) {
@@ -45,12 +61,14 @@ async function summary(i) {
     var m = S.party[i], sp = SP[m.id], N = NATURES[m.nat];
     bg(c, '#3a1050', '#14061e');
     UI.box(14, 14, 250, 300, 'light');
-    UI.img(GFX.monPic(m.id, false, m.shiny), 34, 60, 210, 210, true);
+    UI.img(GFX.monLive(m.id, m.shiny), 34, 60, 210, 210, true);
     UI.txt('N°' + ('00' + m.id).slice(-3), 30, 30, '#7a3aa0', 12);
     UI.txt(monName(m).toUpperCase(), 30, 276, '#2a1a3a', 14); UI.txt('Nv' + m.lvl, 248, 276, '#2a1a3a', 13, 'right');
     if (m.shiny) UI.txt('✨', 236, 28, '#f0c000', 16);
     sp[1].forEach(function (t, k) { UI.typeTag(t, 24 + k * 116, 326, 108); });
     UI.txt((m.sex === 'm' ? '♂ Mâle' : m.sex === 'f' ? '♀ Femelle' : 'Asexué'), 24, 360, m.sex === 'f' ? '#ff80b0' : '#80b0ff', 12);
+    var ABn = ABIL[SPAB[m.id]]; if (ABn) { UI.txt('Talent : ' + ABn[0], 24, 386, '#ffd070', 10); UI.wrap(ABn[1], 30).slice(0, 2).forEach(function (l, k) { UI.txt(l, 24, 404 + k * 16, '#d8c8e8', 8); }); }
+    UI.txt('Objet : ' + (m.item && ITEMS[m.item] ? ITEMS[m.item][0] : 'aucun'), 24, 444, '#9fe0ff', 10);
     UI.box(276, 14, 350, 452, 'dark');
     UI.txt(page ? 'ATTAQUES' : 'STATS', 296, 32, '#ffd0f0', 15); UI.txt('◀ ▶', 606, 32, '#c0a0e0', 12, 'right');
     if (!page) {
@@ -108,16 +126,17 @@ async function bagScreen(o) {
     var e = ITEMS[r][3];
     if (o.battle) {
       if (e.ball) return { it: r };
-      if (e.tm || e.key || e.repel || e.stone || e.rare) { await UI.say('Pas maintenant !'); continue; }
+      if (e.tm || e.key || e.repel || e.stone || e.rare || e.hold) { await UI.say('Pas maintenant !'); continue; }
       var t = await partyScreen({ item: r, title: 'UTILISER SUR… ?' }); if (t < 0) continue;
       if (!itemUsable(r, S.party[t])) { await UI.say('Ça n\'aura aucun effet.'); continue; }
       return { it: r, target: t };
     }
     if (o.sell) return r;
     // hors combat
-    if (e.key) { await UI.say(r === 'orbe' ? 'L\'Orbe Monstro pulse doucement… On entend un cœur battre dedans.' : 'C\'est important.'); continue; }
-    if (e.ball) { await UI.say('À utiliser en combat contre un monstre sauvage.'); continue; }
-    if (e.repel) { S.bag[r]--; S.repel = e.repel; await UI.say('Les monstres faibles vont t\'éviter pendant ' + e.repel + ' pas.'); continue; }
+    if (e.key) { await UI.say(r === 'orbe' ? 'L\'Orbe Mastro pulse doucement… On entend un cœur battre dedans.' : 'C\'est important.'); continue; }
+    if (e.ball) { await UI.say('À utiliser en combat contre un monstro sauvage.'); continue; }
+    if (e.hold) { var hg = await partyScreen({ item: r, title: 'DONNER À… ?' }); if (hg < 0) continue; var hm = S.party[hg], old = hm.item; S.bag[r]--; hm.item = r; if (old) { S.bag[old] = (S.bag[old] || 0) + 1; await UI.say(monName(hm) + ' lâche ' + ITEMS[old][0] + ' et prend ' + ITEMS[r][0] + '.'); } else await UI.say(monName(hm) + ' tient maintenant ' + ITEMS[r][0] + '.'); continue; }
+    if (e.repel) { S.bag[r]--; S.repel = e.repel; await UI.say('Les monstros faibles vont t\'éviter pendant ' + e.repel + ' pas.'); continue; }
     var tg = await partyScreen({ item: r, title: 'UTILISER SUR… ?' }); if (tg < 0) continue;
     var m = S.party[tg];
     if (!itemUsable(r, m)) { await UI.say(e.tm ? (m.moves.some(function (q) { return q.m === e.tm; }) ? monName(m) + ' connaît déjà cette attaque.' : monName(m) + ' ne peut pas apprendre ça.') : 'Ça n\'aura aucun effet.'); continue; }
@@ -174,18 +193,18 @@ async function shop(id) {
 }
 // ------------------------------------------------ PC
 async function pcMenu() {
-  SND.blip(); await UI.say('Tu allumes le PC… Boîte de stockage des monstres.');
+  SND.blip(); await UI.say('Tu allumes le PC… Boîte de stockage des monstros.');
   while (true) {
     var c = await UI.choose(['RETIRER', 'DÉPOSER', 'ÉTEINDRE'], { x: 400, y: 160, w: 230 });
     if (c === 0) {
       if (!S.box.length) { await UI.say('La boîte est vide.'); continue; }
-      if (S.party.length >= 6) { await UI.say('Ton équipe est pleine (6 monstres).'); continue; }
-      var i = await boxPick('RETIRER QUEL MONSTRE ?'); if (i < 0) continue;
+      if (S.party.length >= 6) { await UI.say('Ton équipe est pleine (6 monstros).'); continue; }
+      var i = await boxPick('RETIRER QUEL MONSTRO ?'); if (i < 0) continue;
       S.party.push(S.box.splice(i, 1)[0]); SND.ball();
     } else if (c === 1) {
-      if (S.party.length <= 1) { await UI.say('Il te faut au moins un monstre avec toi !'); continue; }
-      var j = await partyScreen({ pickOnly: 1, title: 'DÉPOSER QUEL MONSTRE ?' }); if (j < 0) continue;
-      if (S.party.filter(function (m, k) { return k !== j && m.hp > 0; }).length < 1) { await UI.say('Il te faut au moins un monstre en forme !'); continue; }
+      if (S.party.length <= 1) { await UI.say('Il te faut au moins un monstro avec toi !'); continue; }
+      var j = await partyScreen({ pickOnly: 1, title: 'DÉPOSER QUEL MONSTRO ?' }); if (j < 0) continue;
+      if (S.party.filter(function (m, k) { return k !== j && m.hp > 0; }).length < 1) { await UI.say('Il te faut au moins un monstro en forme !'); continue; }
       var m = S.party.splice(j, 1)[0]; healMon(m); S.box.push(m); SND.ball();
     } else return;
   }
@@ -217,7 +236,7 @@ async function dexNew(id) {
     c.save(); c.globalAlpha = e;
     var gx = 170, gy = 250, gr = c.createRadialGradient(gx, gy + 40, 10, gx, gy + 40, 150); gr.addColorStop(0, 'rgba(120,210,255,.55)'); gr.addColorStop(1, 'rgba(120,210,255,0)'); c.fillStyle = gr; c.fillRect(gx - 170, gy - 150, 340, 340);
     for (var i = 0; i < 12; i++) { var a = t * .6 + i * .52; c.fillStyle = 'rgba(160,230,255,' + (.25 + .2 * Math.sin(t * 3 + i)) + ')'; c.fillRect(gx + Math.cos(a) * 130, gy + Math.sin(a) * 60 + 40, 3, 3); }
-    var sc = .7 + .3 * e; UI.img(pic, gx - 145 * sc, gy - 175 * sc + Math.sin(t * 2) * 4, 290 * sc, 290 * sc, true);
+    var sc = .7 + .3 * e; pic = GFX.monLive(id, false); UI.img(pic, gx - 145 * sc, gy - 175 * sc + Math.sin(t * 2) * 4, 290 * sc, 290 * sc, true);
     c.restore();
     // fiche
     UI.box(330, 70, 296, 392, 'light');
@@ -245,7 +264,7 @@ async function dex() {
       UI.box(322, 64, 304, 404, 'dark');
       var s = SP[i];
       if (S.seen[i]) {
-        c.save(); if (!S.caught[i]) c.filter = 'brightness(0)'; UI.img(GFX.monPic(i), 374, 76, 200, 200, true); c.restore();
+        c.save(); if (!S.caught[i]) c.filter = 'brightness(0)'; UI.img(S.caught[i] ? GFX.monLive(i, false) : GFX.monPic(i), 374, 76, 200, 200, true); c.restore();
         UI.txt(s[0], 474, 282, '#fff', 14, 'center');
         s[1].forEach(function (t, k) { UI.typeTag(t, 360 + k * 116, 306, 108); });
         if (S.caught[i]) UI.wrap(s[6], 22).slice(0, 5).forEach(function (l, k) { UI.txt(l, 340, 340 + k * 24, '#e8d8f8', 10); });
@@ -283,11 +302,11 @@ async function regionMap() {
 async function startMenu() {
   var i = 0;
   while (true) {
-    var opts = ['MONSTRODEX', 'MONSTRES', 'SAC', 'CARTE', S.name, 'SAUVER', 'OPTIONS', 'RETOUR'];
+    var opts = ['MONSTRODEX', 'MONSTROS', 'SAC', 'CARTE', S.name, 'SAUVER', 'OPTIONS', 'RETOUR'];
     var c = await UI.choose(opts, { x: 525, y: 14, w: 210, style: 'dark', start: i, lh: 40 });
     if (c < 0 || c === 7) return; i = c;
     if (c === 0) { if (!F('dex')) { await UI.say('Tu n\'as pas encore de Monstrodex.'); continue; } await dex(); }
-    if (c === 1) { if (!S.party.length) { await UI.say('Tu n\'as pas encore de monstre.'); continue; } await partyScreen(); }
+    if (c === 1) { if (!S.party.length) { await UI.say('Tu n\'as pas encore de monstro.'); continue; } await partyScreen(); }
     if (c === 2) await bagScreen();
     if (c === 3) await regionMap();
     if (c === 4) await card();
@@ -339,7 +358,7 @@ function silh(id, col) {
   x.save(); x.shadowColor = col; x.shadowBlur = 14; x.drawImage(src, 0, 0); x.restore(); x.drawImage(src, 0, 0);
   return (SILH[k] = cv);
 }
-// ---- OUVERTURE DU JEU (comme les grands jeux de monstres) : on la passe avec A / START
+// ---- OUVERTURE DU JEU (comme les grands jeux de monstros) : on la passe avec A / START
 function openingLayer() {
   var T = 0, done = false, hits = {}, stars = []; for (var i = 0; i < 120; i++) stars.push([Math.random() * 854 - 107, Math.random() * 300, Math.random() * 1.6 + .4, Math.random() * 6]);
   function once(k, f) { if (!hits[k]) { hits[k] = 1; f(); } }
@@ -379,8 +398,7 @@ function openingLayer() {
     // le logo qui claque
     if (T > 15) { once('slam', function () { SND.slam(); }); var k3 = T - 15, sc = 1 + Math.max(0, 1 - k3 * 4) * 2.2;
       if (k3 < .25) { c.fillStyle = 'rgba(255,255,255,' + (1 - k3 * 4) + ')'; c.fillRect(-107, 0, 854, 480); }
-      c.save(); c.translate(320, 220); c.scale(sc, sc); c.textAlign = 'center'; c.font = '86px "LG", "PS", sans-serif'; var lg = c.createLinearGradient(0, -70, 0, 10); lg.addColorStop(0, '#fff6ff'); lg.addColorStop(.5, '#ff9ad8'); lg.addColorStop(1, '#b040ff'); c.lineWidth = 14; c.strokeStyle = '#1a0630'; c.strokeText('MONSTRO', 0, 0); c.shadowColor = '#ff4fa8'; c.shadowBlur = 30; c.fillStyle = lg; c.fillText('MONSTRO', 0, 0);
-      c.shadowBlur = 0; c.font = '58px "LG", "PS", sans-serif'; c.lineWidth = 11; c.strokeText('MISTRO', 0, 64); c.shadowColor = '#40f0ff'; c.shadowBlur = 24; c.fillStyle = '#9ae8ff'; c.fillText('MISTRO', 0, 64); c.restore();
+      gameLogo(c, 320, 210, sc * 1.05, k3);
       for (var sp = 0; sp < 14; sp++) { var an = sp * .45 + k3 * 2, rd = 60 + k3 * 260; c.fillStyle = sp % 2 ? '#ffe0f4' : '#9ae8ff'; c.globalAlpha = Math.max(0, 1 - k3 * .8); c.fillRect(320 + Math.cos(an) * rd * 1.6, 230 + Math.sin(an) * rd * .7, 4, 4); } c.globalAlpha = 1;
       if (k3 > 1.6 && !done) { done = true; setTimeout(function () { UI.press('start'); UI.release('start'); }, 0); } }
     if (sh) { /* tremblement */ }
@@ -396,15 +414,12 @@ function titleLayer() {
     for (var i = 0; i < 6; i++) { c.fillStyle = 'rgba(255,120,160,' + (.25 - i * .03) + ')'; c.fillRect(-107, 300 + i * 14, 854, 6); }
     c.fillStyle = '#1a0a20'; c.beginPath(); c.moveTo(-107, 400); for (var k = 0; k <= 22; k++) c.lineTo(-107 + k * 40, 380 + Math.sin(k * 1.7) * 16); c.lineTo(747, 480); c.lineTo(-107, 480); c.fill();
     [[70, 400, 1.2], [560, 396, 1], [470, 410, .7]].forEach(function (q) { c.save(); c.translate(q[0], q[1]); c.scale(q[2], q[2]); c.fillStyle = '#1a0a20'; c.fillRect(-9, -90, 18, 90); c.fillRect(-36, -60, 10, 30); c.fillRect(-36, -38, 30, 10); c.fillRect(26, -72, 10, 34); c.fillRect(6, -46, 30, 10); c.restore(); });
-    // monstres du titre
+    // monstros du titre
     var b = Math.sin(TT * 2) * 6;
-    c.save(); c.globalAlpha = .9; c.drawImage(silh(58, '#ff2050'), 0, 110 + b, 230, 230); c.drawImage(silh(59, '#ff8ae0'), 410, 110 - b, 230, 230); c.restore();
+    c.save(); c.globalAlpha = .9; c.drawImage(silh(59, '#7ae0ff'), 0, 110 + b, 230, 230); c.drawImage(silh(58, '#ff2050'), 410, 110 - b, 230, 230); c.restore();
     UI.img(GFX.monPic(1), 160, 250 - b * .5, 130, 130, true); UI.img(GFX.monPic(7), 260, 262 + b * .5, 120, 120, true); UI.img(GFX.monPic(4), 350, 250 - b * .5, 130, 130, true);
     // logo
-    c.save(); c.textAlign = 'center'; c.font = '74px "LG", "PS", sans-serif';
-    var lg = c.createLinearGradient(0, 30, 0, 110); lg.addColorStop(0, '#fff6ff'); lg.addColorStop(.5, '#ff9ad8'); lg.addColorStop(1, '#b040ff');
-    c.lineWidth = 12; c.strokeStyle = '#1a0630'; c.strokeText('MONSTRO', 320, 100); c.shadowColor = '#ff4fa8'; c.shadowBlur = 24; c.fillStyle = lg; c.fillText('MONSTRO', 320, 100);
-    c.shadowBlur = 0; c.font = '52px "LG", "PS", sans-serif'; c.lineWidth = 10; c.strokeText('MISTRO', 320, 156); c.shadowColor = '#40f0ff'; c.shadowBlur = 20; var lg2 = c.createLinearGradient(0, 110, 0, 160); lg2.addColorStop(0, '#e0ffff'); lg2.addColorStop(1, '#40a0ff'); c.fillStyle = lg2; c.fillText('MISTRO', 320, 156); c.restore();
+    gameLogo(c, 320, 96, .92, Date.now() / 1000);
     var opts = has ? ['CONTINUER', 'NOUVELLE PARTIE'] : ['NOUVELLE PARTIE'];
     opts.forEach(function (o, k) { UI.box(200, 382 + k * 46 - (has ? 20 : 0), 240, 40, k === sel ? 'light' : 'dark'); UI.txt(o, 320, 394 + k * 46 - (has ? 20 : 0), k === sel ? '#e0307a' : '#fff', 13, 'center'); });
     UI.txt('© Wald Off Games · accès anticipé', 320, 462, 'rgba(255,255,255,.6)', 9, 'center');

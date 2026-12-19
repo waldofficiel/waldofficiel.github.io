@@ -62,11 +62,11 @@
   routeMap('route5', 'Route 5 · Jungle des Ancêtres', { biome: 'jungle', music: 'jungle', bg: 'forest', deco: 'J', enc: [[84, 34, 37, 18], [40, 34, 37, 18], [17, 34, 37, 15], [79, 35, 38, 15], [82, 35, 38, 12], [91, 34, 36, 4], [24, 35, 37, 10]],
     trainers: [['girl', 'Exploratrice Xochi', [[79, 37], [17, 37]], 'Ces ruines cachent un secret ! Je te le dis si tu gagnes. Non.', 'Bon d\'accord : il n\'y a pas de secret.'], ['hiker', 'Archéologue Tomás', [[20, 37], [36, 38], [49, 38]], 'Ne marche pas sur mes fouilles !', 'Mes cailloux… pardon, mes artefacts.'], ['kid', 'Gamin Chuy', [[84, 38]], 'Mon Jaguaru est le roi de la jungle !', 'Le roi a perdu sa couronne…']] }, 702);
   routeMap('route6', 'Route 6 · Chemin des Piñatas', { biome: 'tropical', music: 'route', deco: 'J', enc: [[82, 38, 41, 18], [83, 38, 41, 18], [85, 38, 41, 16], [62, 39, 42, 14], [33, 38, 41, 14], [34, 40, 42, 6]],
-    trainers: [['old', 'Mariachi Beto', [[83, 41], [62, 41]], '♪ Ay ay ay… un combat avant de chanter ! ♪', '♪ Canta y no llores… ♪'], ['hiker', 'Luchador Mano', [[34, 41], [24, 42]], '¡LUCHA! Personne ne passe sans un combat !', 'Mon masque… il est tombé…'], ['girl', 'Danseuse Lupita', [[62, 41], [65, 41]], 'Tu sais danser ? Moi, mes monstres oui.', 'Tu danses mieux que moi en combat !']] }, 703);
+    trainers: [['old', 'Mariachi Beto', [[83, 41], [62, 41]], '♪ Ay ay ay… un combat avant de chanter ! ♪', '♪ Canta y no llores… ♪'], ['hiker', 'Luchador Mano', [[34, 41], [24, 42]], '¡LUCHA! Personne ne passe sans un combat !', 'Mon masque… il est tombé…'], ['girl', 'Danseuse Lupita', [[62, 41], [65, 41]], 'Tu sais danser ? Moi, mes monstros oui.', 'Tu danses mieux que moi en combat !']] }, 703);
   routeMap('route7', 'Route 7 · Col des Neiges', { biome: 'pine', ground: 'n', music: 'route', deco: 'r', enc: [[27, 42, 45, 20], [28, 43, 46, 12], [46, 42, 45, 15], [88, 42, 45, 10], [35, 42, 45, 15], [22, 43, 46, 10]],
     trainers: [['hiker', 'Alpiniste Néstor', [[28, 45], [22, 46]], 'Le sommet se mérite, gamin !', 'Je redescends… en luge.'], ['girl', 'Skieuse Nieves', [[27, 45], [46, 45], [77, 46]], 'J\'ai froid aux mains mais chaud au cœur !', 'Brrr… je rentre au chalet.'], ['kid', 'Gamin Iglú', [[88, 46], [36, 46]], 'J\'ai trouvé un caillou qui parle !', 'Il dit qu\'il est déçu de moi.']] }, 704);
   routeMap('route8', 'Route 8 · Désert des Mirages', { biome: 'desert', ground: 's', music: 'desert', deco: 'Y', enc: [[63, 46, 49, 18], [80, 46, 49, 15], [23, 46, 49, 14], [85, 46, 49, 14], [88, 46, 48, 12], [91, 46, 48, 5], [81, 48, 50, 6]],
-    trainers: [['hiker', 'Nomade Kaan', [[63, 49], [85, 49]], 'L\'eau est rare ici. Les victoires aussi.', 'Tu as soif de victoire, toi.'], ['girl', 'Mirage Azul', [[81, 49], [24, 50]], 'Suis-je vraiment là ? Combats-moi pour vérifier !', 'J\'étais bien réelle… et bien battue.'], ['old', 'Ermite Moctezuma', [[89, 49], [92, 49]], 'Mes monstres sont plus vieux que cette route.', 'Les anciens savent perdre avec le sourire.']] }, 705);
+    trainers: [['hiker', 'Nomade Kaan', [[63, 49], [85, 49]], 'L\'eau est rare ici. Les victoires aussi.', 'Tu as soif de victoire, toi.'], ['girl', 'Mirage Azul', [[81, 49], [24, 50]], 'Suis-je vraiment là ? Combats-moi pour vérifier !', 'J\'étais bien réelle… et bien battue.'], ['old', 'Ermite Moctezuma', [[89, 49], [92, 49]], 'Mes monstros sont plus vieux que cette route.', 'Les anciens savent perdre avec le sourire.']] }, 705);
   routeMap('victoire', 'Route Victoire', { biome: 'volcan', music: 'tower', deco: 'r', bg: 'cave', enc: [[38, 52, 55, 18], [22, 52, 55, 18], [21, 52, 55, 14], [43, 52, 55, 14], [92, 52, 55, 6], [89, 52, 55, 6], [36, 52, 55, 12]],
     trainers: [['hiker', 'As Diego', [[22, 56], [43, 56], [38, 57]], 'Seuls les meilleurs arrivent jusqu\'ici.', 'Le Roi t\'attend. Bonne chance.'], ['girl', 'As Frida', [[32, 56], [77, 56], [26, 57]], 'Le Conseil des 4 va te broyer !', 'Je retire ce que j\'ai dit.'], ['boss', 'As Emiliano', [[92, 56], [89, 57]], 'Mes dragons ne perdent jamais.', 'Ils ont perdu. C\'est la première fois.']],
     npcs: [{ id: 'gardeVic', x: 2, y: 7, dir: 3, look: 'hiker', talk: 'gardeVic', hideIf: 'fin' }] }, 706);
@@ -101,10 +101,10 @@
   SHOPS.ville7 = ['hyperpotion', 'maxpotion', 'totalsoin', 'rappel', 'elixir', 'hyperball', 'repousse', 'ct13', 'ct14', 'ct19'];
   SHOPS.ville8 = ['maxpotion', 'totalsoin', 'rappel', 'elixir', 'hyperball', 'repousse', 'bonbon', 'ct02', 'ct24', 'ct28', 'ct23'];
   // habitants
-  MAPS.ville4.npcs.push({ id: 'v4a', x: 12, y: 11, dir: 0, look: 'swim', walk: 1, text: 'Volta, la championne, recharge ses monstres sur les éoliennes de la plage. Prends des monstres Sol !' });
+  MAPS.ville4.npcs.push({ id: 'v4a', x: 12, y: 11, dir: 0, look: 'swim', walk: 1, text: 'Volta, la championne, recharge ses monstros sur les éoliennes de la plage. Prends des monstros Sol !' });
   MAPS.ville5.npcs.push({ id: 'v5a', x: 16, y: 11, dir: 0, look: 'old', text: 'Itzel lit l\'avenir dans les étoiles. Elle a lu que tu allais perdre. Prouve-lui le contraire.' });
   MAPS.ville6.npcs.push({ id: 'v6a', x: 10, y: 11, dir: 0, look: 'hiker', walk: 1, text: 'Don Ramón, le champion, est un ancien luchador. Il n\'a jamais enlevé son masque. Même pour dormir.' });
-  MAPS.ville7.npcs.push({ id: 'v7a', x: 17, y: 11, dir: 0, look: 'girl', text: 'Nieve garde le col depuis vingt ans. Ses monstres ne craignent ni le froid ni le feu… enfin, un peu le feu.' });
+  MAPS.ville7.npcs.push({ id: 'v7a', x: 17, y: 11, dir: 0, look: 'girl', text: 'Nieve garde le col depuis vingt ans. Ses monstros ne craignent ni le froid ni le feu… enfin, un peu le feu.' });
   MAPS.ville8.npcs.push({ id: 'v8a', x: 11, y: 11, dir: 0, look: 'old', text: 'Sol, la championne d\'Oasis Dorada, élève des dragons. Après elle, il ne reste que le Roi.' });
   MAPS.centre.npcs.push({ id: 'taxi', x: 10, y: 3, dir: 2, look: 'hiker', talk: 'taxi' });
   // garde de la Tour : il faut les 8 badges
@@ -115,7 +115,7 @@
 
 // ---------------- ARÈNES 4 à 8 + Conseil + Roi ----------------
 var GYM2 = {
-  4: { who: 'VOLTA', look: 'gym4', name: 'Championne Volta', badge: 'BADGE ÉCLAIR', team: [[19, 35], [45, 36], [55, 37]], money: 4000, intro: 'Je suis Volta. Mes monstres tournent à l\'énergie solaire. Et au café.', win: 'Court-circuit total… BADGE ÉCLAIR pour toi !', gift: 'ct17' },
+  4: { who: 'VOLTA', look: 'gym4', name: 'Championne Volta', badge: 'BADGE ÉCLAIR', team: [[19, 35], [45, 36], [55, 37]], money: 4000, intro: 'Je suis Volta. Mes monstros tournent à l\'énergie solaire. Et au café.', win: 'Court-circuit total… BADGE ÉCLAIR pour toi !', gift: 'ct17' },
   5: { who: 'ITZEL', look: 'gym5', name: 'Championne Itzel', badge: 'BADGE ÉTOILE', team: [[46, 39], [30, 40], [32, 41], [79, 42]], money: 4600, intro: 'Les étoiles m\'ont parlé de toi. Elles ont dit… « il va perdre ».', win: 'Les étoiles se sont trompées. BADGE ÉTOILE !', gift: 'ct29' },
   6: { who: 'DON RAMÓN', look: 'gym6', name: 'Champion Don Ramón', badge: 'BADGE MASQUE D\'OR', team: [[83, 44], [34, 45], [24, 45], [84, 47]], money: 5200, intro: '¡BIENVENIDO! Ici, on se bat avec le cœur… et avec les poings !', win: 'Tu as du courage, petit. BADGE MASQUE D\'OR !', gift: 'ct07' },
   7: { who: 'NIEVE', look: 'gym7', name: 'Championne Nieve', badge: 'BADGE FLOCON', team: [[28, 49], [26, 50], [77, 50], [28, 52]], money: 5800, intro: 'Le froid rend fort. Montre-moi si ton cœur gèle.', win: 'Ton cœur est brûlant… BADGE FLOCON.', gift: 'ct14' },
@@ -151,7 +151,7 @@ TALK.roi = async function (n) {
   if (!await boss(n, 'Le Roi Quetzal', 'old', [[90, 68], [87, 68], [39, 69], [45, 67], [32, 67], [93, 70]], 20000, 'Incroyable… Tu es le nouveau ROI de Mistro !', { boss: 1, music: 'boss', bg: 'legend' })) return;
   setF('roi'); SND.caught();
   await UI.say('Le Roi Quetzal pose sa couronne de plumes sur ta tête.');
-  await UI.say('Félicitations, ' + S.name + ' ! Tu entres au PANTHÉON de Mistro, avec tes monstres.', { who: 'LE ROI QUETZAL' });
+  await UI.say('Félicitations, ' + S.name + ' ! Tu entres au PANTHÉON de Mistro, avec tes monstros.', { who: 'LE ROI QUETZAL' });
   S.party.forEach(healMon);
   await credits();
   fadeTo('bourg', 11, 8); await waitMs(900);
@@ -182,7 +182,7 @@ TALK.taxi = async function () {
   // fin du Masque : plus de générique tout de suite, la Ligue ouvre
   ending = async function () {
     setF('fin');
-    await UI.say('Monstro se calme. Une lumière blanche descend du ciel…');
+    await UI.say('Mastro se calme. Une lumière blanche descend du ciel…');
     SND.cry(59); GFX.flash(1);
     await UI.say('MISTRO, la gardienne de l\'harmonie, apparaît. Elle souffle sur la région… La brume violette s\'envole.');
     await UI.say('Pardon, ' + S.name + '. Je voulais qu\'on se souvienne de nous… J\'ai juste oublié de me souvenir des autres.', { who: 'PROF PISTACHE' });
