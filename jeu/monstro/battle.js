@@ -127,13 +127,13 @@ function cmdMenu() {
       UI.arrow(450 + (i % 2) * 136, 392 + (i >> 1) * 38, '#e0307a');
     }, key: function (b) {
       if (b === 'left' || b === 'right') { i ^= 1; SND.tick(); } else if (b === 'up' || b === 'down') { i ^= 2; SND.tick(); }
-      else if (b === 'a') { UI.remove(L); SND.blip(); res(i); }
+      else if (b === 'a') { mm._lm = i; UI.remove(L); SND.blip(); res(i); }
     } });
   });
 }
 function moveMenu() {
   return new Promise(function (res) {
-    var mv = BB.P.m.moves, i = 0;
+    var mm = BB.P.m, mv = mm.moves, i = (mm._lm >= 0 && mm._lm < mv.length) ? mm._lm : 0; // le curseur reste sur la dernière attaque
     var L = UI.push({ draw: function (c) {
       UI.box(-95, 366, 620, 104, 'light');
       mv.forEach(function (o, k) { var M = MOVES[o.m]; UI.txt(M[0], -60 + (k % 2) * 300, 392 + (k >> 1) * 38, o.pp ? '#2a1a3a' : '#a08090', M[0].length > 15 ? 11 : 13); });

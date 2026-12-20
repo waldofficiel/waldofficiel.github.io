@@ -154,7 +154,7 @@ M('ville1', { name: 'Ville Frisette', music: 'town', biome: 'tropical', rows: [
   signs: { '17,15': 'VILLE FRISETTE\nLa ville où les cheveux frisent avec le vent.' },
   npcs: [
     { id: 'garde1', x: 27, y: 14, dir: 2, look: 'grunt', talk: 'garde1', hideIf: 'badge1' },
-    { id: 'v1a', x: 14, y: 16, dir: 0, look: 'old', walk: 1, text: 'Le champion Rocco utilise des monstros Roche.\nL\'Eau et la Plante les font fondre !' },
+    { id: 'v1a', x: 14, y: 16, dir: 0, look: 'old', walk: 1, talk: 'jardinier' },
     { id: 'v1b', x: 9, y: 7, dir: 3, look: 'girl', text: 'Tu as vu ? Des types en violet traînent vers la Route 2.\nIls disent qu\'ils sont… les Brouilleurs.' }]
 });
 M('maisonV1', { name: 'Maison', inside: 1, floor: '_', wall: 'house', music: 'town', rows: ['wwwwwwwwww', 'wBB___TT_w', 'w______TPw', 'w________w', 'w__TT____w', 'w__TT____w', 'w________w', 'wwwwOwwwww'], exitTo: ['ville1', 5, 6],
@@ -182,7 +182,7 @@ M('centre', { name: 'Centre Monstro', inside: 1, floor: 't', wall: 'center', mus
   'w___TTTTTTT_w',
   'w_M_________w',
   'w___________w',
-  'wP___TT_____w',
+  'wPTT________w',
   'w!!________&w',
   'w__________%w',
   'wwwwwwOwwwwww'],

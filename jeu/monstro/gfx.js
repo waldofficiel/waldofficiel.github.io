@@ -987,7 +987,7 @@ var GFX = (function () {
       opt: [L.coat || L.zip || L.old ? 1 : 0, L.shorts || L.skirt ? 0 : 1, 0, L.shorts || L.skirt ? 1 : 0], tone: (function () { var c = new T.Color(hx(L.skin || '#f0c098')); var l = c.r * .5 + c.g * .4 + c.b * .1; return Math.max(.7, Math.min(2.6, Math.pow(l, 1.5) * 3.1)); })(), hc: hx(L.hair || '#3a2418'), acc: [], shoes: hx(L.shoe || '#2a2a36'), sole: '#f2f0ea', lace: hx(L.acc || '#ffffff') };
     R.hair = L.bald ? null : L.bun ? 'buns' : (L.long || fem) ? 'long' : L.spiky ? 'buzzed' : 'simpleparted';
     if (L.must || L.beard) R.beard = 1;
-    if (L.cap) { R.acc.push('cap'); R.capC = hx(L.hat || '#e0306a'); }
+    if (L.cap) { R.acc.push('cap'); R.capC = hx(L.hat || '#e0306a'); R.capHair = 1; }
     if (L.hatK === 'crown') R.acc.push('couronne'); if (L.hatK === 'beanie') { R.acc.push('bonnet'); R.capC = hx(L.hat || '#3dd6ff'); } if (L.hatK === 'helmet') R.acc.push('chantier');
     if (L.glasses) R.acc.push('lunettes'); if (L.boss) R.acc.push('chaine');
     // vrais vêtements (tenues modulaires recolorées) : veste / pantalon / bottes, ou robe pour les filles en jupe
@@ -998,7 +998,7 @@ var GFX = (function () {
   function qsReady(name) { if (!qsInit()) return false; var L = ART.LOOK[name]; if (!L) return false; var r = trainerRec(L); return QS.monReady(r.R, r.sex); }
   // construit le vrai perso 3D (pour l'artwork ou pour la scène de combat)
   function trainerBody(name) { var L = ART.LOOK[name]; if (!L || !qsReady(name)) return null; var r = trainerRec(L), m = QS.mon(r.R, r.sex); if (!m) return null; m.L = L;
-    var kid = /^kid/.test(name) || L.kid; if (kid) { m.g.scale.multiplyScalar(.72); m.o.traverse(function (q) { if (q.isBone && q.name === 'Head') q.scale.setScalar(1.18); }); }
+    var kid = /^kid/.test(name) || L.kid; if (kid) m.g.scale.multiplyScalar(.72); m.o.traverse(function (q) { if (q.isBone && q.name === 'Head') q.scale.setScalar(kid ? 1.3 : 1.14); });
     if (L.pack) { var sp = handBone(m, 'spine_03'); if (sp) { var ws = sp.getWorldScale(new T.Vector3()).x || 1, pk = new T.Group(); pk.scale.setScalar(1 / ws); sp.add(pk); var PM = new T.MeshStandardMaterial({ color: new T.Color(hx(L.pack)), roughness: .7 }), PD = new T.MeshStandardMaterial({ color: new T.Color(hx(L.pack)).offsetHSL(0, 0, -.15), roughness: .8 });
       var bag = rbox(pk, .3, .36, .16, PM, 0, 0, 0, .06); bag.position.set(0, .02, -.2); var pocket = rbox(pk, .22, .14, .06, PD, 0, -.08, -.29, .03);
       [-1, 1].forEach(function (sd) { var st = new T.Mesh(new T.TorusGeometry(.13, .016, 6, 16, Math.PI), PD); st.rotation.set(0, Math.PI / 2, 0); st.position.set(sd * .09, .06, -.08); pk.add(st); });
@@ -1006,6 +1006,14 @@ var GFX = (function () {
     return m; }
   function freeze(m, clip, t) { var a = m.A[clip] || m.A.Idle_Loop; if (!a) return; Object.keys(m.A).forEach(function (k) { m.A[k].stop(); }); a.reset(); a.play(); a.setEffectiveWeight(1); a.paused = false; m.mix.update(0); m.mix.setTime ? m.mix.setTime(t) : m.mix.update(t); a.paused = true; m.o.updateMatrixWorld(true); }
   function handBone(m, n) { var b = null; m.o.traverse(function (q) { if (q.isBone && q.name === n) b = q; }); return b; }
+  // transforme un rendu 3D en DESSIN 2D (style anime) : aplats de couleur en 3 tons, couleurs vives, traits d'encre à l'intérieur
+  function toon2D(d, w, h) { var n = w * h, Lm = new Float32Array(n);
+    for (var i = 0; i < n; i++) { var p = i * 4; if (d[p + 3] < 8) { Lm[i] = -1; continue; } var r = d[p] / 255, g = d[p + 1] / 255, b = d[p + 2] / 255, l = r * .3 + g * .59 + b * .11; Lm[i] = l;
+      var t = l < .2 ? .2 : l < .45 ? .4 : l < .72 ? .66 : .9, k = l > .01 ? t / l : 1, mx = Math.max(r, g, b) || 1; k = Math.min(k, 1 / mx);
+      var sr = l + (r - l) * 1.28, sg = l + (g - l) * 1.28, sb = l + (b - l) * 1.28; d[p] = Math.max(0, Math.min(255, sr * k * 255)); d[p + 1] = Math.max(0, Math.min(255, sg * k * 255)); d[p + 2] = Math.max(0, Math.min(255, sb * k * 255)); }
+    // traits d'encre là où la couleur change fort
+    var ink = new Uint8Array(n); for (var y = 1; y < h - 1; y++) for (var x = 1; x < w - 1; x++) { var i2 = y * w + x; if (Lm[i2] < 0) continue; var a = Lm[i2 - 1], b2 = Lm[i2 + 1], c = Lm[i2 - w], e = Lm[i2 + w]; if (a < 0 || b2 < 0 || c < 0 || e < 0) continue; var gx = b2 - a, gy = e - c; if (gx * gx + gy * gy > .045) ink[i2] = 1; }
+    for (var j = 0; j < n; j++) if (ink[j]) { var q = j * 4; d[q] = d[q] * .25 + 18 * .75; d[q + 1] = d[q + 1] * .25 + 8 * .75; d[q + 2] = d[q + 2] * .25 + 24 * .75; } }
   function artFromBody(name, view, rim) { var m = trainerBody(name); if (!m) return null; var L = m.L, w = 448, h = 704;
     var rt2 = new T.WebGLRenderTarget(w, h), sc = new T.Scene(), c3 = new T.PerspectiveCamera(18, w / h, .1, 80);
     sc.add(new T.HemisphereLight(0xfff8f0, 0x705a80, 1.35)); var dl = new T.DirectionalLight(0xfff0e0, 1.9); dl.position.set(view === 'back' ? -2 : 2.4, 3.5, 5); sc.add(dl);
@@ -1024,7 +1032,7 @@ var GFX = (function () {
     var cv = ART.cv(w, h), x = cv.getContext('2d'), id = x.createImageData(w, h);
     for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { var s0 = ((h - 1 - yy) * w + xx) * 4, d0 = (yy * w + xx) * 4; for (var k = 0; k < 4; k++) id.data[d0 + k] = px[s0 + k]; }
     for (var i = 0; i < id.data.length; i += 4) for (var k2 = 0; k2 < 3; k2++) { var v = id.data[i + k2] / 255; v = v < .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055; id.data[i + k2] = Math.round(255 * Math.min(1, v)); }
-    x.putImageData(id, 0, 0);
+    toon2D(id.data, w, h); x.putImageData(id, 0, 0);
     var o = ART.cv(w, h), ox = o.getContext('2d'); for (var a = 0; a < 16; a++) { var an = a / 16 * 6.283; ox.drawImage(cv, Math.cos(an) * 3.5, Math.sin(an) * 3.5); } ox.globalCompositeOperation = 'source-in'; ox.fillStyle = '#120818'; ox.fillRect(0, 0, w, h); ox.globalCompositeOperation = 'source-over'; ox.drawImage(cv, 0, 0);
     // éclat de lumière (style illustration) : léger voile clair en haut, ombre colorée en bas
     ox.globalCompositeOperation = 'source-atop'; var gd = ox.createLinearGradient(0, 0, 0, h); gd.addColorStop(0, 'rgba(255,250,235,.10)'); gd.addColorStop(.5, 'rgba(255,255,255,0)'); gd.addColorStop(1, 'rgba(70,20,110,.25)'); ox.fillStyle = gd; ox.fillRect(0, 0, w, h); ox.globalCompositeOperation = 'source-over';
@@ -1071,8 +1079,8 @@ var GFX = (function () {
   // toi de dos au premier plan au début du combat, tu lances la tienne
   function tr3Clear(k) { var m = B[k]; if (!m) return; battle.remove(m.g); m.mix.stopAllAction(); B[k] = null; }
   function tr3Play(m, clip, once) { var a = m.A[clip]; if (!a) return 0; Object.keys(m.A).forEach(function (q) { if (m.A[q] !== a) m.A[q].fadeOut(.2); }); a.reset(); a.enabled = true; if (once) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } a.fadeIn(.2); a.play(); return a.getClip().duration; }
-  function tr3(look, side) { var m = trainerBody(look); if (!m) return null; m.g.scale.multiplyScalar(side === 'foe' ? 1.25 : 1.35); battle.add(m.g); m.g.traverse(function (q) { if (q.isMesh) { q.castShadow = true; } });
-    m.side = side; if (side === 'foe') { m.g.position.set(4.3, .18, -6.4); m.g.rotation.y = -.35; } else { m.g.position.set(-3.2, 0, 2.6); m.g.rotation.y = Math.PI * .82; }
+  function tr3(look, side) { var m = trainerBody(look); if (!m) return null; m.g.scale.multiplyScalar(side === 'foe' ? 1.25 : 1.08); battle.add(m.g); m.g.traverse(function (q) { if (q.isMesh) { q.castShadow = true; } });
+    m.side = side; if (side === 'foe') { m.g.position.set(4.3, .18, -6.4); m.g.rotation.y = -.35; } else { m.g.position.set(-3.4, 0, 1.9); m.g.rotation.y = Math.PI * .82; }
     var hb = handBone(m, 'hand_r'); if (hb) { var bl = ball3d(.11), ws = hb.getWorldScale(new T.Vector3()).x || 1; bl.scale.multiplyScalar(1 / ws); bl.position.set(0, .1 / ws, .02 / ws); bl.visible = false; hb.add(bl); m.ball = bl; m.hand = hb; }
     tr3Play(m, side === 'foe' ? ((look.length % 2) ? 'Idle_FoldArms_Loop' : 'Idle_Talking_Loop') : 'Idle_Loop'); return m; }
   // lancer : animation du bras + Monstro-Ball qui vole en cloche jusqu'au terrain

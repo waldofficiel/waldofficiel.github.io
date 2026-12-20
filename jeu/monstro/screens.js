@@ -369,6 +369,34 @@ function silh(id, col) {
   x.save(); x.shadowColor = col; x.shadowBlur = 14; x.drawImage(src, 0, 0); x.restore(); x.drawImage(src, 0, 0);
   return (SILH[k] = cv);
 }
+function yinYang(c, x, y, r, t) { c.save(); c.translate(x, y); c.rotate(t * .12); c.globalAlpha = .42;
+  c.fillStyle = '#fbf8ff'; c.beginPath(); c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); c.arc(0, r / 2, r / 2, Math.PI / 2, -Math.PI / 2, true); c.arc(0, -r / 2, r / 2, Math.PI / 2, -Math.PI / 2); c.fill();
+  c.fillStyle = '#06020c'; c.beginPath(); c.arc(0, 0, r, Math.PI / 2, Math.PI * 1.5); c.arc(0, -r / 2, r / 2, -Math.PI / 2, Math.PI / 2, true); c.arc(0, r / 2, r / 2, -Math.PI / 2, Math.PI / 2); c.fill();
+  c.fillStyle = '#06020c'; c.beginPath(); c.arc(0, -r / 2, r * .14, 0, 6.29); c.fill(); c.fillStyle = '#fbf8ff'; c.beginPath(); c.arc(0, r / 2, r * .14, 0, 6.29); c.fill();
+  c.globalAlpha = .5; c.strokeStyle = '#ffd0f0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, 6.29); c.stroke(); c.restore(); }
+// ombre d'un légendaire pour l'écran titre (vraie 3D animée passée en noir)
+var SHC = {};
+function shadowLeg(c, L, i, TT) {
+  window.MONLIVE_NOAURA = 1; var lp = GFX.monLive ? GFX.monLive(L[0]) : GFX.monPic(L[0]); window.MONLIVE_NOAURA = 0; var n = 256, o = SHC[L[0]] || (SHC[L[0]] = { cv: document.createElement('canvas'), t: -9, eye: null });
+  o.cv.width = o.cv.height = n; var x = o.cv.getContext('2d'); x.clearRect(0, 0, n, n);
+  if (i) { x.translate(n, 0); x.scale(-1, 1); } x.drawImage(lp, 0, 0, n, n); x.setTransform(1, 0, 0, 1, 0, 0);
+  var ey0 = MON3D.live && MON3D.live.eye; if (ey0) o.eye = [(i ? 1 - ey0[0] : ey0[0]) * n, ey0[1] * n];
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = i ? '#06020c' : '#fbf8ff'; x.fillRect(0, 0, n, n); x.globalCompositeOperation = 'source-over';
+  var sc = L[5] / n, br = 1 + Math.sin(TT * 1.3 + i * 2) * .018, X = L[3], Y = L[4];
+  // halo sombre + brume colorée derrière
+  var cx = X + L[5] / 2, cy = Y + L[5] / 2, ag = c.createRadialGradient(cx, cy, 10, cx, cy, L[5] * .6); ag.addColorStop(0, L[2] + '.22)'); ag.addColorStop(1, L[2] + '0)'); c.fillStyle = ag; c.fillRect(cx - L[5], cy - L[5], L[5] * 2, L[5] * 2);
+  // éclair de temps en temps : le liseré s'allume
+  var fl = Math.max(0, Math.sin(TT * .9 + i * 3) - .93) * 14, pul = .45 + .25 * Math.sin(TT * 2.4 + i);
+  c.save(); c.translate(cx, Y + L[5]); c.scale(br, br); c.translate(-cx, -(Y + L[5]));
+  c.shadowColor = L[1]; c.shadowBlur = 10 + 22 * (pul + fl); c.globalAlpha = .96; c.drawImage(o.cv, X, Y, L[5], L[5]);
+  c.shadowBlur = 0; c.globalAlpha = .9; c.drawImage(o.cv, X, Y, L[5], L[5]);
+  // yeux qui s'ouvrent et brillent (clignent parfois)
+  if (o.eye) { var blink = (TT * .37 + i * .5) % 4 > 3.85 ? .15 : 1, ex = X + o.eye[0] * sc, ey = Y + o.eye[1] * sc, sp = 9 * sc * 2.2;
+    c.globalCompositeOperation = i ? 'lighter' : 'source-over'; [-1, 1].forEach(function (s) { var g = c.createRadialGradient(ex + s * sp, ey, 0, ex + s * sp, ey, 13); g.addColorStop(0, i ? 'rgba(255,255,255,' + .95 * blink + ')' : 'rgba(20,60,200,' + .95 * blink + ')'); g.addColorStop(.25, L[2] + (.9 * blink) + ')'); g.addColorStop(1, L[2] + '0)'); c.fillStyle = g; c.save(); c.translate(ex + s * sp, ey); c.scale(1, .45 * blink + .1); c.translate(-(ex + s * sp), -ey); c.fillRect(ex + s * sp - 14, ey - 14, 28, 28); c.restore(); }); }
+  c.restore();
+  // fumée sombre qui s'échappe de l'ombre
+  for (var k = 0; k < 10; k++) { var ph = (TT * .25 + k * .1 + i * .05) % 1, px = X + L[5] * (.25 + ((k * 37) % 50) / 100), py = Y + L[5] * (.95 - ph * .8); c.fillStyle = (i ? 'rgba(10,4,18,' : 'rgba(240,246,255,') + (.35 * (1 - ph)) + ')'; c.beginPath(); c.arc(px + Math.sin(TT + k) * 10, py, 10 + ph * 26, 0, 6.29); c.fill(); }
+}
 // ---- OUVERTURE DU JEU (comme les grands jeux de monstros) : on la passe avec A / START
 function openingLayer() {
   var T = 0, done = false, hits = {}, stars = []; for (var i = 0; i < 120; i++) stars.push([Math.random() * 854 - 107, Math.random() * 300, Math.random() * 1.6 + .4, Math.random() * 6]);
@@ -436,11 +464,9 @@ function titleLayer() {
     [[70, 400, 1.2], [560, 396, 1], [470, 410, .7]].forEach(function (q) { c.save(); c.translate(q[0], q[1]); c.scale(q[2], q[2]); c.fillStyle = '#1a0a20'; c.fillRect(-9, -90, 18, 90); c.fillRect(-36, -60, 10, 30); c.fillRect(-36, -38, 30, 10); c.fillRect(26, -72, 10, 34); c.fillRect(6, -46, 30, 10); c.restore(); });
     // monstros du titre
     var b = Math.sin(TT * 2) * 6;
-    // les 2 légendaires en vrai 3D animé, en contre-jour : aura, halo, rayons de leur couleur
-    [[59, '#7ae0ff', 'rgba(150,220,255,', -10, 95 + b, 260], [58, '#ff2050', 'rgba(255,60,90,', 390, 95 - b, 260]].forEach(function (L, i) { var cx = L[3] + L[5] / 2, cy = L[4] + L[5] / 2;
-      var ag = c.createRadialGradient(cx, cy, 10, cx, cy, L[5] * .62); ag.addColorStop(0, L[2] + '.55)'); ag.addColorStop(.5, L[2] + '.18)'); ag.addColorStop(1, L[2] + '0)'); c.fillStyle = ag; c.fillRect(cx - L[5], cy - L[5], L[5] * 2, L[5] * 2);
-      c.save(); c.globalCompositeOperation = 'lighter'; for (var q = 0; q < 8; q++) { var an = q / 8 * 6.283 + TT * (i ? -.3 : .3); c.fillStyle = L[2] + '.07)'; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(an) * 300, cy + Math.sin(an) * 300); c.lineTo(cx + Math.cos(an + .12) * 300, cy + Math.sin(an + .12) * 300); c.fill(); } c.restore();
-      var lp = GFX.monLive ? GFX.monLive(L[0]) : GFX.monPic(L[0]); c.save(); c.shadowColor = L[1]; c.shadowBlur = 26; c.translate(L[3] + (i ? L[5] : 0), L[4]); if (i) c.scale(-1, 1); c.drawImage(lp, 0, 0, L[5], L[5]); c.restore(); });
+    yinYang(c, 320, 250, 150, TT);
+    // les 2 légendaires = OMBRES animées qui font peur : silhouette noire qui respire, liseré qui pulse, yeux qui brillent, fumée
+    [[59, '#7ae0ff', 'rgba(150,220,255,', -10, 95 + b, 260], [58, '#ff2050', 'rgba(255,40,70,', 390, 95 - b, 260]].forEach(function (L, i) { shadowLeg(c, L, i, TT); });
     UI.img(GFX.monPic(1), 160, 250 - b * .5, 130, 130, true); UI.img(GFX.monPic(7), 260, 262 + b * .5, 120, 120, true); UI.img(GFX.monPic(4), 350, 250 - b * .5, 130, 130, true); motes(c, TT, 1); flare(c, 320, 300, .55 + .2 * Math.sin(TT * 1.5));
     // logo
     gameLogo(c, 320, 96, .92, Date.now() / 1000);
@@ -451,6 +477,6 @@ function titleLayer() {
     var n = has ? 2 : 1;
     SND.ctx(); if (SND.cur() !== 'title') SND.music('title');
     if (bt === 'up' || bt === 'down') { sel = (sel + 1) % n; SND.tick(); }
-    else if (bt === 'a' || bt === 'start') { SND.blip(); return has ? sel : 1; }
+    else if (bt === 'a' || bt === 'start') { if (SND.duoRoar) SND.duoRoar(); else SND.blip(); return has ? sel : 1; }
   });
 }

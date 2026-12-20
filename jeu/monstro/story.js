@@ -70,13 +70,20 @@ var TALK = {
     if (!S.party.length) return;
     await giveMon(51, 10); setF('evolix');
   },
+  // la CS COUPE ne vient pas de l'arène : c'est le vieux jardinier de Frisette qui la confie aux dresseurs qui ont le badge de Rocco
+  jardinier: async function () {
+    if (S.bag.cs01 || F('cs01g')) { await UI.say('Coupe seulement les petits arbres qui gênent, hein ! Les grands, ils ont des sentiments.', { who: 'JARDINIER ANSELME' }); return; }
+    if (!F('badge1')) { await UI.say('Le champion Rocco utilise des monstros Roche.\nL\'Eau et la Plante les font fondre !', { who: 'JARDINIER ANSELME' }); await UI.say('Reviens me voir quand tu auras son badge. J\'aurai peut-être besoin d\'un coup de main…', { who: 'JARDINIER ANSELME' }); return; }
+    await UI.say('Le BADGE GALET ! Alors Rocco te fait confiance… Moi, mes vieux bras ne peuvent plus tailler les arbres qui poussent sur les routes.', { who: 'JARDINIER ANSELME' });
+    give('cs01'); setF('cs01g'); SND.caught(); await UI.say(S.name + ' reçoit la CS01 COUPE !');
+    await UI.say('Avec elle, ton monstro coupe les petits arbres qui bloquent la route. Fais-la apprendre depuis ton SAC, rubrique CT / CS.', { who: 'JARDINIER ANSELME' });
+  },
   rocco: async function () {
-    if (F('badge1')) { await UI.say('Utilise COUPE sur les petits arbres. Ah, et bois de l\'eau, c\'est important.', { who: 'ROCCO' }); return; }
+    if (F('badge1')) { await UI.say(S.bag.cs01 ? 'Utilise COUPE sur les petits arbres. Ah, et bois de l\'eau, c\'est important.' : 'Va voir le vieux jardinier de Frisette, il a quelque chose pour toi.', { who: 'ROCCO' }); return; }
     await UI.say('Je suis Rocco. Mes monstros sont durs comme la pierre. Et ma tête aussi : je me suis cogné trois fois ce matin.', { who: 'ROCCO' });
     if (await boss(null, 'Champion Rocco', 'gym1', [[20, 11], [49, 12], [21, 13]], 1200, 'Tu as cassé mes cailloux… Prends le BADGE GALET, tu l\'as mérité.')) {
       S.badges = Math.max(S.badges, 1); setF('badge1'); SND.caught(); await UI.say(S.name + ' reçoit le BADGE GALET !');
-      give('cs01'); await UI.say('Et prends la CS01 COUPE. Avec elle, ton monstro coupe les petits arbres qui bloquent la route.', { who: 'ROCCO' });
-      await UI.say('Fais-la apprendre depuis ton SAC, rubrique CT / CS.', { who: 'ROCCO' });
+      await UI.say('Avec ce badge, le vieux jardinier de la ville acceptera de t\'aider. Va le voir, il traîne toujours près des arbres.', { who: 'ROCCO' });
     }
   },
   rival2: async function (n) {

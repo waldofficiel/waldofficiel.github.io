@@ -141,7 +141,9 @@ var XB = (function () {
   function survive(D, dmg) { if (dmg < D.m.hp || D.m.hp < D.m.s[0]) return 0; var a = ab(D); if (a === 'fermete' || a === 'colosse') return 'ab'; if (it(D) === 'ceinturef') return 'it'; return 0; }
   async function afterHit(A, D, mv, M, total) { // contact, objets
     if (!total) return; var a = ab(A), d = ab(D);
-    if (M[2] === 'P' && A.m.hp > 0 && D.m.hp >= 0) {
+    // talents de CONTACT (Peau Dure, Statik, Corps Ardent…) : seulement les attaques physiques qui touchent vraiment l'ennemi (pas les rochers lancés, séismes, éclats…)
+    var fam = (typeof MFX !== 'undefined' && MFX[mv]) ? MFX[mv][0] : 'punch', touche = M[2] === 'P' && ['punch', 'claw', 'slash', 'bite', 'spin', 'hearts'].indexOf(fam) >= 0;
+    if (touche && A.m.hp > 0 && D.m.hp >= 0) {
       if (d === 'statik' && !A.m.st && R() < .3) { await popAb(D); await applySt(A, 'par', false); }
       else if (d === 'corpsardent' && !A.m.st && R() < .3) { await popAb(D); await applySt(A, 'brn', false); }
       else if ((d === 'pointpoison' || d === 'abysse') && !A.m.st && R() < .3) { await popAb(D); await applySt(A, 'psn', false); }

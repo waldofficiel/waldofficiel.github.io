@@ -88,6 +88,24 @@ var SND = (function () {
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.32, t + .12); g.gain.setValueAtTime(.32, t + 1.2); g.gain.exponentialRampToValueAtTime(.001, t + 2.3);
       o.connect(f); o2.connect(f); f.connect(g); g.connect(master); o.start(t); o2.start(t); o.stop(t + 2.4); o2.stop(t + 2.4);
       noise(t, 1.6, .18); noise(t + .1, 2.1, .1); cry(id, t + .25); }); },
+    // les DEUX légendaires réunis (écran titre) : bête mystique grave (Mastro) + cri céleste qui résonne (Mistro), impact sourd et écho
+    duoRoar: function () { sfx(function (t) {
+      var dl = ac.createDelay(1.5), fb = ac.createGain(), wet = ac.createGain(), lp = ac.createBiquadFilter(); dl.delayTime.value = .27; fb.gain.value = .42; wet.gain.value = .55; lp.type = 'lowpass'; lp.frequency.value = 2600; dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(master);
+      function out(n, v) { var g = ac.createGain(); g.gain.value = v; n.connect(g); g.connect(master); var g2 = ac.createGain(); g2.gain.value = v * .8; n.connect(g2); g2.connect(dl); }
+      // impact sourd
+      var bo = ac.createOscillator(), bg = ac.createGain(); bo.type = 'sine'; bo.frequency.setValueAtTime(90, t); bo.frequency.exponentialRampToValueAtTime(28, t + 1.4); bg.gain.setValueAtTime(.0001, t); bg.gain.exponentialRampToValueAtTime(.55, t + .03); bg.gain.exponentialRampToValueAtTime(.001, t + 1.6); bo.connect(bg); out(bg, 1); bo.start(t); bo.stop(t + 1.7);
+      // MASTRO : grognement de bête, gorge qui vibre, formant qui s'ouvre puis se ferme
+      [55, 82.5, 110].forEach(function (f0, k) { var o = ac.createOscillator(), g = ac.createGain(), bp = ac.createBiquadFilter(); o.type = 'sawtooth'; o.detune.value = k * 9 - 9; o.frequency.setValueAtTime(f0, t + .05); o.frequency.linearRampToValueAtTime(f0 * 1.55, t + .45); o.frequency.exponentialRampToValueAtTime(f0 * .7, t + 2.6);
+        bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.setValueAtTime(260, t); bp.frequency.linearRampToValueAtTime(900, t + .5); bp.frequency.exponentialRampToValueAtTime(220, t + 2.6);
+        var lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 27 + k * 4; lg.gain.value = f0 * .3; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + 2.8);
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .18); g.gain.setValueAtTime(.22, t + 1.3); g.gain.exponentialRampToValueAtTime(.001, t + 2.7); o.connect(bp); bp.connect(g); out(g, 1); o.start(t); o.stop(t + 2.8); });
+      // souffle rauque
+      var n = ac.sampleRate * 2.4 | 0, bf = ac.createBuffer(1, n, ac.sampleRate), a = bf.getChannelData(0); for (var i = 0; i < n; i++) a[i] = Math.random() * 2 - 1; var ns = ac.createBufferSource(), nf = ac.createBiquadFilter(), ng = ac.createGain(); ns.buffer = bf; nf.type = 'bandpass'; nf.Q.value = 1.2; nf.frequency.setValueAtTime(500, t); nf.frequency.linearRampToValueAtTime(1600, t + .5); nf.frequency.exponentialRampToValueAtTime(300, t + 2.3); ng.gain.setValueAtTime(.0001, t); ng.gain.exponentialRampToValueAtTime(.2, t + .2); ng.gain.exponentialRampToValueAtTime(.001, t + 2.4); ns.connect(nf); nf.connect(ng); out(ng, 1); ns.start(t); ns.stop(t + 2.4);
+      // MISTRO : cri céleste aigu (voix qui monte, vibrato, harmoniques en chœur)
+      [880, 1320, 1760, 1108].forEach(function (f0, k) { var o = ac.createOscillator(), g = ac.createGain(), st = t + .35 + k * .04; o.type = k === 3 ? 'triangle' : 'sine'; o.frequency.setValueAtTime(f0 * .75, st); o.frequency.exponentialRampToValueAtTime(f0 * 1.12, st + .5); o.frequency.exponentialRampToValueAtTime(f0, st + 1.9);
+        var vb = ac.createOscillator(), vg = ac.createGain(); vb.frequency.value = 6.2; vg.gain.value = f0 * .025; vb.connect(vg); vg.connect(o.frequency); vb.start(st); vb.stop(st + 2.4);
+        g.gain.setValueAtTime(.0001, st); g.gain.exponentialRampToValueAtTime(.09 / (k + 1), st + .25); g.gain.setValueAtTime(.09 / (k + 1), st + 1.2); g.gain.exponentialRampToValueAtTime(.0005, st + 2.3); o.connect(g); out(g, 1); o.start(st); o.stop(st + 2.4); });
+      try { cry(58, t + .2); cry(59, t + .5); } catch (e) { } }); },
     blip: function () { sfx(function (t) { note(1320, t, .05, 'square', .04); }); },
     tick: function () { sfx(function (t) { note(990, t, .03, 'square', .03); }); },
     back: function () { sfx(function (t) { note(660, t, .05, 'square', .04); note(440, t + .05, .05, 'square', .04); }); },

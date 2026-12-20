@@ -175,9 +175,9 @@
       var br2 = new T.Mesh(new T.CylinderGeometry(hr * 1.12, hr * 1.62, hr * .32, 36, 1, true), bm); br2.material.side = T.DoubleSide; br2.position.y = hr * .5; g.add(br2);
       var band = new T.Mesh(new T.CylinderGeometry(hr * 1.105, hr * 1.115, hr * .14, 32, 1, true), new T.MeshStandardMaterial({ color: C('#c8101c'), roughness: .6 })); band.position.y = hr * .68; g.add(band); }
     else if (kind === 'cap') { var cm = new T.MeshStandardMaterial({ color: C(R.capC || '#151515'), roughness: .7 });
-      var cd = new T.Mesh(new T.SphereGeometry(hr * 1.06, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), cm); cd.scale.set(1, .72, 1.06); cd.position.y = hr * .48; g.add(cd);
-      var vz = new T.Mesh(new T.CylinderGeometry(hr * 1.62, hr * 1.62, .012, 28, 1, false, -Math.PI * .27, Math.PI * .54), cm); vz.position.set(0, hr * .5, -hr * .1); vz.rotation.x = .1; g.add(vz);
-      var bt = new T.Mesh(new T.SphereGeometry(.014, 10, 8), cm); bt.position.y = hr * 1.24; g.add(bt); }
+      var cd = new T.Mesh(new T.SphereGeometry(hr * 1.08, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), cm); cd.scale.set(1, .74, 1.08); cd.position.y = hr * .46; g.add(cd);
+      var vz = new T.Mesh(new T.CylinderGeometry(hr * 1.5, hr * 1.5, .012, 28, 1, false, -Math.PI * .27, Math.PI * .54), cm); vz.position.set(0, hr * .47, -hr * .06); vz.rotation.x = .1; g.add(vz);
+      var bt = new T.Mesh(new T.SphereGeometry(.014, 10, 8), cm); bt.position.y = hr * 1.25; g.add(bt); }
     else if (kind === 'ski' || kind === 'lunettes' || kind === 'visiere') { var ey = -hr * .12, fz = hr * .88;
       var lm = kind === 'visiere' ? new T.MeshStandardMaterial({ color: C('#7ae8ff'), metalness: .6, roughness: .05, transparent: true, opacity: .6, emissive: C('#1a6080'), emissiveIntensity: .8 }) : new T.MeshStandardMaterial({ color: C(kind === 'ski' ? '#3aa8ff' : '#0c0d12'), metalness: .9, roughness: .06, emissive: C(kind === 'ski' ? '#1a60d0' : '#000'), emissiveIntensity: kind === 'ski' ? .55 : 0 });
       if (kind === 'lunettes') { [-1, 1].forEach(function (sd) { var l = new T.Mesh(new T.SphereGeometry(hr * .26, 20, 12), lm); l.scale.set(1, .72, .32); l.position.set(sd * hr * .3, ey, fz); g.add(l); });
@@ -247,7 +247,7 @@
     else if (R.add) dress(graft(o, s + '_ranger.glb', function (n) { return R.add.some(function (h) { return n.indexOf(h) >= 0; }) && !/Head_Hood/.test(n); }), 0);
     var ACC = [].concat(R.acc || []), bare = ACC.indexOf('casque') < 0 && ACC.indexOf('bob') < 0 && ACC.indexOf('cap') < 0 && ACC.indexOf('casqueM') < 0 && ACC.indexOf('bonnet') < 0 && !hood && !R.bal, bob = ACC.indexOf('bob') >= 0 || ACC.indexOf('cap') >= 0 || ACC.indexOf('casqueM') >= 0;
     var hairM = new T.MeshStandardMaterial({ color: C(P.hc), roughness: .62, metalness: P.met * .5, skinning: true, emissive: C(P.hc), emissiveIntensity: P.em ? .35 : 0 }), hairUse = function (m) { m.material = hairM; };
-    if (R.hair && (bare || (bob && /buzzed/.test(R.hair))) && F['h_' + R.hair + '.glb']) graft(o, 'h_' + R.hair + '.glb', function () { return true; }).forEach(hairUse);
+    if (R.hair && (bare || (bob && /buzzed/.test(R.hair)) || (R.capHair && ACC.indexOf('cap') >= 0)) && F['h_' + R.hair + '.glb']) graft(o, 'h_' + R.hair + '.glb', function () { return true; }).forEach(hairUse);
     if (R.beard && ACC.indexOf('casque') < 0 && F['h_beard.glb']) graft(o, 'h_beard.glb', function () { return true; }).forEach(hairUse);
     ACC.forEach(function (a) { attach(B, accessory(a, s, P, R), s, a === 'chaine' ? 'spine_03' : 'Head'); });
     if (R.shoes) [1, -1].forEach(function (sd) { attach(B, sneaker(s, sd, P.v === 'or' ? '#e8b33a' : P.v === 'neon' ? '#141018' : R.shoes, R.sole, P.v === 'neon' ? P.c2 : R.lace), s, sd > 0 ? 'foot_l' : 'foot_r'); });
