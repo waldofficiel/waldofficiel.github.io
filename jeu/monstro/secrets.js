@@ -25,7 +25,7 @@
   }
 
   // ---------- GUIDE dans chaque Centre : si on est perdu ----------
-  addNpc('centre', { id: 'guide', x: 10, y: 4, dir: 2, look: 'girl', talk: 'guide' });
+  addNpc('centre', { id: 'guide', x: 3, y: 4, dir: 2, look: 'girl', talk: 'guide' });
   function goal() {
     var b = S.badges || 0;
     if (!F('starter')) return 'Va au LABO du Prof Pistache, le grand bâtiment bleu du Bourg. Ton premier monstro t\'attend !';
@@ -94,7 +94,7 @@
   Object.keys(LORE).forEach(function (mp) { var L = LORE[mp]; if (!L) return; addNpc(mp, { id: 'lore' + mp, x: 2, y: 3, dir: 3, look: L[0], talk: 'lore_' + mp });
     TALK['lore_' + mp] = async function () { for (var i = 0; i < L[2].length; i++) await UI.say(L[2][i], { who: L[1] }); if (!F('lore' + mp)) { setF('lore' + mp); var n = 0; for (var k in LORE) if (LORE[k] && F('lore' + k)) n++; if (n === 4) { await UI.say('Tu as entendu toute la légende… Tiens, un vieux souvenir de famille.', { who: L[1] }); give('bonbon', 3); SND.caught(); await UI.say(S.name + ' reçoit 3 SUPER BONBONS !'); } } }; });
   // 7) Le Centre : un PNJ qui se plaint du Wi-Fi, un autre qui parle d'un célèbre jeu
-  addNpc('centre', { id: 'ados', x: 4, y: 6, dir: 1, look: 'punk', talk: 'ados' });
+  addNpc('centre', { id: 'ados', x: 3, y: 7, dir: 1, look: 'punk', talk: 'ados' });
   TALK.ados = async function () {
     var l = ['Le Wi-Fi du Centre, c\'est « MONSTRO_GRATUIT ». Le mot de passe c\'est « mistro123 ». Je dis ça, je dis rien.',
       'Tu sais qu\'il existe un gars qui fait des vidéos sur TikTok avec un bob noir et des lunettes de ski ? Il paraît qu\'il a fait un jeu de monstres…',
