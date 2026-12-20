@@ -1948,6 +1948,20 @@ var MON3D = (function () {
     if (rig.tail) { var tp = rig.tail[rig.tail.length - 1]; E(tp, DK, 0, -.02, 0, .035, .05, .035, .004); }
     var hd = rig.head, H = fo.head; [-1, 1].forEach(function (s) { tufts(hd, FUR, s * .2, .12, .08, s, -.2, .3, 4, .07, .022, .5, 90 + s); }); tufts(hd, FUR, 0, .44, -.02, 0, 1, -.2, 5, .07, .02, .5, 92);
     tufts(rig.body, CR, 0, bp.y + bs.y * .35, bp.z + bs.z * .85, 0, -.3, 1, 7, .07, .025, .6, 93); }; });
+  // Gouttifrise : rebord de capuche-goutte, petites nageoires et gouttes brillantes sur la capuche ; Frisoulot / Daymondes : fourrure sur l'arrière du crâne (plus de crâne chauve vu de dos)
+  POST[4] = function (rig, fo, c, id) { var hd = rig.head || fo.head.parent, H = fo.head; if (!hd) return; var hood = null; hd.traverse(function (q) { if (!hood && q.isMesh && q !== H && !q.userData.outline && q.scale.x > H.scale.x * .95) hood = q; }); if (!hood) return;
+    var hp = hood.position, hs = hood.scale, HM = hood.material, SH = toon('#e8faff', { em: '#a0e0ff', ei: .5, flat: 1 });
+    for (var k = 0; k < 9; k++) { var a = .6 + k * .55, y = Math.sin(k * 1.9) * .5; var d = E(hd, SH, hp.x + Math.cos(a) * hs.x * .9, hp.y + y * hs.y * .7 + hs.y * .2, hp.z - Math.abs(Math.sin(a)) * hs.z * .85 - .01, .018, .026, .012, 0); }
+    [-1, 1].forEach(function (s) { var fn = grp(hd, hp.x + s * hs.x * .55, hp.y + hs.y * .45, hp.z - hs.z * .7); fn.rotation.set(-.6, 0, -s * .5); flat(fn, HM, 'gfin', [[0, 0], [.06, .03, .08, .1], [.02, .12], [-.03, .04, 0, 0]], .012, .005); }); };
+  [5, 6].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var H = fo.head, hd = H.parent, hp = H.position, hs = H.scale; var FUR = fo.body.material;
+    var cap = E(hd, FUR, hp.x, hp.y - hs.y * .02, hp.z - hs.z * .3, hs.x * .965, hs.y * .96, hs.z * .76, .012); }; });
+  // Chatouille / Chaminette : touffes de poils derrière la tête et au poitrail
+  [7, 8].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var H = fo.head, hd = H.parent, hp = H.position, hs = H.scale, FUR = fo.head.material, B = fo.body;
+    if (B && B.parent) tufts(B.parent, FUR, B.position.x, B.position.y + B.scale.y * .3, B.position.z + B.scale.z * .9, 0, -.3, 1, 7, B.scale.x * .35, B.scale.x * .1, .6, 105 + id); }; });
+  // Oiseaux : rangées de plumes sur le dos (comme le plastron devant)
+  [10, 11, 12].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var B = fo.body, P0 = B.parent, bp = B.position, bs = B.scale, MA = B.material, MB = toon(shade(c[0], -.1));
+    for (var r = 0; r < 4; r++) for (var k = 0; k < 7; k++) { var an = (k / 6 - .5) * 1.9 + (r % 2 ? .13 : 0), v = .55 - r * .26, cr = Math.sqrt(Math.max(.05, 1 - v * v)); if (Math.abs(an) > 1.05 && r === 3) continue;
+      var fg = grp(P0, bp.x + Math.sin(an) * bs.x * cr * 1.0, bp.y + v * bs.y, bp.z - Math.cos(an) * bs.z * cr * 1.0); fg.rotation.order = 'YXZ'; fg.rotation.set(Math.PI - .25, Math.PI - an, 0); featherG(fg, r % 2 ? MB : MA, bs.y * .34, bs.x * .17); } }; });
   // Glouglou / Sardinou (poissons) : nageoires à rayons, opercules, reflets d'écailles
   [25, 86].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var B = fo.body, bs = B.scale, bp = B.position, FIN = toon(shade(c[0], -.12)), SH = toon('#ffffff', { em: '#a8e0ff', ei: .5 });
     [-1, 1].forEach(function (s) { var op = E(B.parent, toon(shade(c[0], -.2)), s * bs.x * .78, bp.y + bs.y * .05, bp.z + bs.z * .35, .012, bs.y * .55, bs.z * .22, .004); op.rotation.y = s * .6; });
