@@ -192,10 +192,18 @@ async function shop(id) {
   }
 }
 // ------------------------------------------------ PC
+// monstro attrapé avec une équipe pleine : on choisit qui part au PC
+async function toBox(m, say) { say = say || UI.say;
+  if (S.party.length < 6) { S.party.push(m); return; }
+  var k = await UI.choose(['ENVOYER ' + SP[m.id][0].toUpperCase() + ' AU PC', 'LE GARDER, EN ENVOYER UN AUTRE'], { x: 290, y: 200, w: 440 });
+  if (k === 1) { var j = await partyScreen({ pickOnly: 1, title: 'QUI VA DANS LA BOÎTE DU PC ?' }); if (j >= 0) { var o = S.party.splice(j, 1)[0]; healMon(o); S.box.push(o); S.party.push(m); await say(SP[o.id][0].toUpperCase() + ' est envoyé dans la boîte du PC. ' + SP[m.id][0].toUpperCase() + ' rejoint l\'équipe !'); return; } }
+  S.box.push(m); await say(SP[m.id][0].toUpperCase() + ' est envoyé dans la boîte du PC. (Menu START › BOÎTE PC)'); }
 async function pcMenu() {
   SND.blip(); await UI.say('Tu allumes le PC… Boîte de stockage des monstros.');
   while (true) {
-    var c = await UI.choose(['RETIRER', 'DÉPOSER', 'ÉTEINDRE'], { x: 400, y: 160, w: 230 });
+    var c = await UI.choose(['RETIRER', 'DÉPOSER', 'ÉCHANGER', 'ÉTEINDRE'], { x: 400, y: 160, w: 230 });
+    if (c === 2) { if (!S.box.length) { await UI.say('La boîte est vide.'); continue; } var e1 = await boxPick('PRENDRE QUEL MONSTRO ?'); if (e1 < 0) continue; var e2 = await partyScreen({ pickOnly: 1, title: 'À LA PLACE DE QUI ?' }); if (e2 < 0) continue; var a1 = S.box[e1], a2 = S.party[e2]; healMon(a2); S.box[e1] = a2; S.party[e2] = a1; SND.ball(); if (!S.party.some(function (q) { return q.hp > 0; })) healMon(a1); continue; }
+    if (c === 3) return;
     if (c === 0) {
       if (!S.box.length) { await UI.say('La boîte est vide.'); continue; }
       if (S.party.length >= 6) { await UI.say('Ton équipe est pleine (6 monstros).'); continue; }
@@ -302,9 +310,11 @@ async function regionMap() {
 async function startMenu() {
   var i = 0;
   while (true) {
-    var opts = ['MONSTRODEX', 'MONSTROS', 'SAC', 'CARTE', S.name, 'SAUVER', 'OPTIONS', 'RETOUR'];
-    var c = await UI.choose(opts, { x: 525, y: 14, w: 210, style: 'dark', start: i, lh: 40 });
-    if (c < 0 || c === 7) return; i = c;
+    var opts = ['MONSTRODEX', 'MONSTROS', 'SAC', 'BOÎTE PC', 'CARTE', S.name, 'SAUVER', 'OPTIONS', 'RETOUR'];
+    var c = await UI.choose(opts, { x: 525, y: 8, w: 210, style: 'dark', start: i, lh: 36 });
+    if (c < 0 || c === 8) return; i = c;
+    if (c === 3) { if (!S.party.length) { await UI.say('Tu n\'as pas encore de monstro.'); continue; } await pcMenu(); continue; }
+    if (c > 3) c--;
     if (c === 0) { if (!F('dex')) { await UI.say('Tu n\'as pas encore de Monstrodex.'); continue; } await dex(); }
     if (c === 1) { if (!S.party.length) { await UI.say('Tu n\'as pas encore de monstro.'); continue; } await partyScreen(); }
     if (c === 2) await bagScreen();

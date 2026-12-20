@@ -304,14 +304,16 @@ async function checkFaint() {
 async function giveExp(foe) {
   var ids = Object.keys(BB.part).map(Number).filter(function (i) { return S.party[i] && S.party[i].hp > 0; });
   S.party.forEach(function (m, i) { if (m.hp > 0 && m.item === 'multiexp' && ids.indexOf(i) < 0) ids.push(i); });
+  // partage d'EXP comme les jeux récents : ceux qui ont combattu gagnent tout, le reste de l'équipe en forme gagne la moitié
+  giveExp.said = 0; var fought = ids.slice(); S.party.forEach(function (m, i) { if (m.hp > 0 && ids.indexOf(i) < 0) ids.push(i); });
   if (!ids.length) return;
-  var base = Math.floor(baseExp(foe.id) * foe.lvl / 7 * (BB.wild ? 1 : 1.5));
+  var base = Math.floor(baseExp(foe.id) * foe.lvl / 7 * (BB.wild ? 1 : 1.5) * 1.25);
   for (var i of ids) {
-    var m = S.party[i], g = Math.max(1, Math.floor(base / ids.length));
+    var m = S.party[i], g = Math.max(1, Math.floor(fought.indexOf(i) >= 0 || S.party[i].item === 'multiexp' ? base : base / 2));
     if (m.lvl >= 100) continue;
     gainEV(m, foe.id);
     var act = BB.P && BB.P.m === m ? BB.P : null; if (act) act.dexp = m.exp;
-    m.exp += g; await bmsg(monName(m).toUpperCase() + ' gagne ' + g + ' points d\'EXP !');
+    m.exp += g; if (fought.indexOf(i) >= 0 || m.item === 'multiexp') await bmsg(monName(m).toUpperCase() + ' gagne ' + g + ' points d\'EXP !'); else if (!giveExp.said) { giveExp.said = 1; await bmsg('Le reste de l\'équipe gagne aussi ' + g + ' points d\'EXP !'); }
     if (!act) { while (m.lvl < 100 && m.exp >= expFor(m.id, m.lvl + 1)) await levelUp(m, i); continue; }
     // la barre d'EXP se remplit petit à petit ; à chaque niveau : animation, puis elle repart de zéro
     while (true) { var cap = m.lvl < 100 ? expFor(m.id, m.lvl + 1) : m.exp, tgt = Math.min(m.exp, cap), from = act.dexp, e0 = expFor(m.id, m.lvl), span = Math.max(1, cap - e0), d = .35 + Math.min(1, (tgt - from) / span) * 1.1;
@@ -389,7 +391,7 @@ async function useItemBattle(it, target) {
       await bmsg('Et hop ! ' + SP[m.id][0].toUpperCase() + ' est capturé !');
       if (newOne) { await bmsg('Les données de ' + SP[m.id][0].toUpperCase() + ' sont ajoutées au MONSTRODEX !'); await dexNew(m.id); }
       if (isLegend(m.id) || m.id === 75) S.flags['got' + m.id] = 1;
-      if (S.party.length < 6) S.party.push(m); else { S.box.push(m); await bmsg(SP[m.id][0].toUpperCase() + ' est envoyé dans la boîte du PC.'); }
+      await toBox(m, bmsg);
       GFX.ballHide(); BB.over = 'caught'; return;
     }
     await bmsg(['Oh non ! Il s\'est libéré !', 'Raah ! Presque !', 'Mince ! Il y était presque !', 'Arg ! Si près du but !'][sh] || 'Il s\'est libéré !');

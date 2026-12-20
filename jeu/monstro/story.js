@@ -286,7 +286,12 @@ function bindInput() {
   ['dcross', 'dpad', 'dpad2'].forEach(function (pid) { var pad = document.getElementById(pid);
   if (pad) {
     var curD = null;
-    function at(t) { var r = pad.getBoundingClientRect(), x = t.clientX - r.left - r.width / 2, y = t.clientY - r.top - r.height / 2; if (Math.abs(x) < 8 && Math.abs(y) < 8) return null; return Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); }
+    function at(t) { var r = pad.getBoundingClientRect(), x = t.clientX - r.left - r.width / 2, y = t.clientY - r.top - r.height / 2, ax = Math.abs(x), ay = Math.abs(y), dz = r.width * .1;
+      if (Math.hypot(x, y) < dz) return curD && Math.hypot(x, y) > dz * .55 ? curD : null; // petite zone morte au centre (on garde la direction si on y glisse à peine)
+      var h = ax > ay ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up');
+      // on garde la direction en cours tant que le doigt n'est pas nettement sur un autre axe (fini les changements de direction en diagonale)
+      if (curD && h !== curD) { var horiz = curD === 'left' || curD === 'right', same = horiz ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); if ((horiz ? ax : ay) * 1.45 > (horiz ? ay : ax) && same === curD) return curD; }
+      return h; }
     function spin(t) { if (pid !== 'dpad2' || !liveOn()) return false; var r = pad.getBoundingClientRect(), x = (t.clientX - r.left - r.width / 2) / (r.width / 2); RT().v = Math.abs(x) < .2 ? 0 : -Math.max(-1, Math.min(1, x)); RT().t = performance.now(); var k = pad.querySelector('b'); if (k) k.style.transform = 'translate(' + Math.max(-1, Math.min(1, x)) * 30 + '%,0)'; return true; }
     function unspin() { if (pid === 'dpad2') { RT().v = 0; var k = pad.querySelector('b'); if (k) k.style.transform = ''; } }
     function set(d) { if (d === curD) return; if (curD) UI.release(curD); curD = d; pad.querySelectorAll('[data-d]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-d') === d); }); if (d) { UI.press(d); if (navigator.vibrate) navigator.vibrate(6); } var kb = pad.querySelector('b'); if (kb) kb.style.transform = d ? 'translate(' + (d === 'left' ? -22 : d === 'right' ? 22 : 0) + '%,' + (d === 'up' ? -22 : d === 'down' ? 22 : 0) + '%)' : ''; }
