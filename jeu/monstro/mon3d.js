@@ -1980,6 +1980,12 @@ var MON3D = (function () {
   // Cactoupi / Cactorro : petites fleurs et aréoles dans le dos
   [23, 24].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var bd = rig.body, top = topOf(bd); var spots = id === 23 ? [[.36, -.5, .7], [.48, .45, .6], [.3, .15, .9]] : [[.55, -.4, .7], [.72, .3, .6], [.3, .2, .8]];
     spots.forEach(function (sp, k) { var h = surf(top, bd, sp[0], sp[1]); if (!h) return; var f = flower5(bd, k === 2 ? '#fff0a0' : c[2], h.p.x, h.p.y, h.p.z, sp[2] * (id === 24 ? 1.3 : 1)); f.lookAt(bd.localToWorld(h.p.clone().add(new T.Vector3(0, .5, -1))) ); f.rotateX(Math.PI / 2); }); }; });
+  // colle un objet plat sur la surface (orienté selon la normale)
+  function stick(top, par, m, y, a, push) { var h = surf(top, par, y, a); if (!h) return null; par.add(m); var n = h.n.clone(); var q = new T.Quaternion(); par.getWorldQuaternion(q); n.applyQuaternion(q.invert()); m.position.copy(h.p).addScaledVector(n, push || .004); m.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), n.normalize()); return m; }
+  function flakeGeo() { return G('flake6', function () { var sh = new T.Shape(); for (var i = 0; i < 12; i++) { var r = i % 2 ? .3 : 1, a = i * Math.PI / 6; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(r, 0); } return new T.ExtrudeGeometry(sh, { depth: .15, bevelEnabled: false }); }); }
+  // Flocon : flocons de givre collés sur le dos
+  POST[27] = function (rig, fo, c, id) { var bd = rig.body, top = topOf(bd), M = toon('#6cc0f0', { em: '#58b8ff', ei: .5 });
+    [[.32, -.45, .05], [.42, .3, .04], [.2, .05, .035], [.33, .02, .045], [.25, .55, .03]].forEach(function (s) { var m = new T.Mesh(flakeGeo(), M); m.scale.setScalar(s[2]); stick(top, bd, m, s[0], s[1], .002); }); };
   // Glouglou / Sardinou (poissons) : nageoires à rayons, opercules, reflets d'écailles
   [25, 86].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var B = fo.body, bs = B.scale, bp = B.position, FIN = toon(shade(c[0], -.12)), SH = toon('#ffffff', { em: '#a8e0ff', ei: .5 });
     [-1, 1].forEach(function (s) { var op = E(B.parent, toon(shade(c[0], -.2)), s * bs.x * .78, bp.y + bs.y * .05, bp.z + bs.z * .35, .012, bs.y * .55, bs.z * .22, .004); op.rotation.y = s * .6; });
