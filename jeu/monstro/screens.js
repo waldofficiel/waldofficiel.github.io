@@ -362,6 +362,7 @@ function drawTitle(dt) {
 
 // ---- SILHOUETTES : on garde le suspense sur les légendaires (forme noire + yeux qui brillent)
 var SILH = {};
+var LPIC = {}; function legPic(id) { return LPIC[id] || (LPIC[id] = GFX.monPic(id)); }
 function silh(id, col) {
   var k = id + col; if (SILH[k]) return SILH[k];
   var src = GFX.monSil ? GFX.monSil(id, col) : GFX.monPic(id), n = src.width, cv = document.createElement('canvas'); cv.width = cv.height = n; var x = cv.getContext('2d');
@@ -391,7 +392,7 @@ function openingLayer() {
     // l'orage : chaque éclair révèle une silhouette de légendaire (on ne les voit jamais en entier)
     var sh = 0;
     FL.forEach(function (f, i) { if (T > f[0]) { once('f' + i, function () { SND.thunder(); }); var dtf = T - f[0], fl = Math.max(0, 1 - dtf * 3.2); if (dtf < .35) sh = 10 * (1 - dtf / .35);
-      if (T < 11.2) { var al = Math.max(.35, fl) * (1 - fade(10.9, 11.3, T)); c.save(); c.globalAlpha = al; var bob = Math.sin(T * 1.6 + i) * 6; c.drawImage(silh(f[1], f[2]), f[3] + (Math.random() - .5) * sh, f[4] + bob, f[5], f[5]); c.restore(); }
+      if (T < 11.2) { var al = Math.max(.35, fl) * (1 - fade(10.9, 11.3, T)); c.save(); c.globalAlpha = al; var bob = Math.sin(T * 1.6 + i) * 6; c.drawImage(silh(f[1], f[2]), f[3] + (Math.random() - .5) * sh, f[4] + bob, f[5], f[5]); if (fl > .05) { c.globalAlpha = Math.min(1, fl * 1.6) * (1 - fade(10.9, 11.3, T)); c.drawImage(legPic(f[1]), f[3], f[4] + bob, f[5], f[5]); } c.restore(); }
       if (fl > 0) { c.fillStyle = 'rgba(220,210,255,' + fl * .55 + ')'; c.fillRect(-107, 0, 854, 480); if (dtf < .2) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.shadowColor = '#a0c0ff'; c.shadowBlur = 20; c.beginPath(); var lx = 60 + i * 150, ly = 0; c.moveTo(lx, ly); for (var z = 0; z < 7; z++) { lx += (Math.random() - .5) * 60; ly += 40; c.lineTo(lx, ly); } c.stroke(); c.shadowBlur = 0; } } } });
     if (T > 6.1 && T < 11) text(T < 8.9 ? 'Des géants dorment là-bas…' : 'et ils se réveillent.', 455, fade(6.4, 7, T) * (1 - fade(10.4, 11, T)), 13, '#ff4fa8');
     // l'ultra-légendaire : un tout petit point qui pulse… et un « ? »
@@ -435,7 +436,11 @@ function titleLayer() {
     [[70, 400, 1.2], [560, 396, 1], [470, 410, .7]].forEach(function (q) { c.save(); c.translate(q[0], q[1]); c.scale(q[2], q[2]); c.fillStyle = '#1a0a20'; c.fillRect(-9, -90, 18, 90); c.fillRect(-36, -60, 10, 30); c.fillRect(-36, -38, 30, 10); c.fillRect(26, -72, 10, 34); c.fillRect(6, -46, 30, 10); c.restore(); });
     // monstros du titre
     var b = Math.sin(TT * 2) * 6;
-    c.save(); c.globalAlpha = .9; c.drawImage(silh(59, '#7ae0ff'), 0, 110 + b, 230, 230); c.drawImage(silh(58, '#ff2050'), 410, 110 - b, 230, 230); c.restore();
+    // les 2 légendaires en vrai 3D animé, en contre-jour : aura, halo, rayons de leur couleur
+    [[59, '#7ae0ff', 'rgba(150,220,255,', -10, 95 + b, 260], [58, '#ff2050', 'rgba(255,60,90,', 390, 95 - b, 260]].forEach(function (L, i) { var cx = L[3] + L[5] / 2, cy = L[4] + L[5] / 2;
+      var ag = c.createRadialGradient(cx, cy, 10, cx, cy, L[5] * .62); ag.addColorStop(0, L[2] + '.55)'); ag.addColorStop(.5, L[2] + '.18)'); ag.addColorStop(1, L[2] + '0)'); c.fillStyle = ag; c.fillRect(cx - L[5], cy - L[5], L[5] * 2, L[5] * 2);
+      c.save(); c.globalCompositeOperation = 'lighter'; for (var q = 0; q < 8; q++) { var an = q / 8 * 6.283 + TT * (i ? -.3 : .3); c.fillStyle = L[2] + '.07)'; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(an) * 300, cy + Math.sin(an) * 300); c.lineTo(cx + Math.cos(an + .12) * 300, cy + Math.sin(an + .12) * 300); c.fill(); } c.restore();
+      var lp = GFX.monLive ? GFX.monLive(L[0]) : GFX.monPic(L[0]); c.save(); c.shadowColor = L[1]; c.shadowBlur = 26; c.translate(L[3] + (i ? L[5] : 0), L[4]); if (i) c.scale(-1, 1); c.drawImage(lp, 0, 0, L[5], L[5]); c.restore(); });
     UI.img(GFX.monPic(1), 160, 250 - b * .5, 130, 130, true); UI.img(GFX.monPic(7), 260, 262 + b * .5, 120, 120, true); UI.img(GFX.monPic(4), 350, 250 - b * .5, 130, 130, true); motes(c, TT, 1); flare(c, 320, 300, .55 + .2 * Math.sin(TT * 1.5));
     // logo
     gameLogo(c, 320, 96, .92, Date.now() / 1000);

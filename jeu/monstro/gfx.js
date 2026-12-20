@@ -178,9 +178,9 @@ var GFX = (function () {
   function hsh3(x, y, z) { var v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); }
   function mergeGeos(list) { var P = [], N = [], C = []; list.forEach(function (g) { g = g.index ? g.toNonIndexed() : g; var p = g.attributes.position.array, n = g.attributes.normal.array, c = g.attributes.color ? g.attributes.color.array : null; for (var i = 0; i < p.length; i++) { P.push(p[i]); N.push(n[i]); C.push(c ? c[i] : 1); } });
     var o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); o.setAttribute('color', new T.Float32BufferAttribute(C, 3)); return o; }
-  function puffGeo(r, seed, cLo, cHi, y0, y1) { var g = new T.IcosahedronGeometry(r, 2), ps = g.attributes.position, v = new T.Vector3(), cols = [], a = new T.Color(cLo), b = new T.Color(cHi), q = new T.Color();
+  function puffGeo(r, seed, cLo, cHi, y0, y1) { var g = new T.IcosahedronGeometry(r, 3), ps = g.attributes.position, v = new T.Vector3(), cols = [], a = new T.Color(cLo), b = new T.Color(cHi), q = new T.Color();
     for (var i = 0; i < ps.count; i++) { v.fromBufferAttribute(ps, i); var n = v.clone().normalize(), k = 1 + (hsh3(Math.round(n.x * 5) + seed, Math.round(n.y * 5), Math.round(n.z * 5)) - .5) * .22 + Math.sin(n.x * 6 + seed) * Math.cos(n.z * 5) * .05; if (n.y < -.3) k *= .82 + (n.y + 1) * .25; v.multiplyScalar(k); ps.setXYZ(i, v.x, v.y, v.z); }
-    g.computeVertexNormals(); return g; }
+    var nm = new Float32Array(ps.count * 3); for (var j = 0; j < ps.count; j++) { v.fromBufferAttribute(ps, j).normalize(); nm[j * 3] = v.x; nm[j * 3 + 1] = v.y * .9 + .1; nm[j * 3 + 2] = v.z; } g.setAttribute('normal', new T.BufferAttribute(nm, 3)); return g; }
   function paint(g, ox, oy, oz, cLo, cHi, y0, y1) { g.translate(ox, oy, oz); var ps = g.attributes.position, a = new T.Color(cLo), b = new T.Color(cHi), q = new T.Color(), cols = []; for (var i = 0; i < ps.count; i++) { var t = Math.max(0, Math.min(1, (ps.getY(i) - y0) / (y1 - y0))); t = t * t * (3 - 2 * t); q.copy(a).lerp(b, t); var j = (hsh3(ps.getX(i), ps.getY(i), ps.getZ(i)) - .5) * .06; cols.push(q.r + j, q.g + j, q.b + j); } g.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); return g; }
   var TREEM = {};
   function treeGeo(kind, col, v) { var key = kind + '|' + col + '|' + v; if (TREEM[key]) return TREEM[key]; var base = new T.Color(col), lo = base.clone().offsetHSL(.02, .05, -.16), hi = base.clone().offsetHSL(-.03, .02, .14), out;
@@ -738,16 +738,47 @@ var GFX = (function () {
 
   // ---------------------------------------------------------------- COMBAT
   var B = {};
+  // sol de combat peint : brins d'herbe, taches de couleur, petits cailloux (ou sable, neige, roche selon la zone)
+  var GTX = {};
+  function groundTex(kind) { if (GTX[kind]) return GTX[kind]; var c = ART.cv(512, 512), x = c.getContext('2d'), r = 11, R = function () { r = (r * 16807) % 2147483647; return r / 2147483647; };
+    var P = { route: ['#5aa84a', '#4a9a3e', '#78c060', '#3a8030'], forest: ['#3a7a38', '#2f6a30', '#5a9a48', '#244f24'], desert: ['#d8b070', '#c89a5a', '#ecca8a', '#b08048'], beach: ['#e8d8a0', '#d8c488', '#f8ecc0', '#c0a870'], snow: ['#eef4fa', '#dce8f4', '#ffffff', '#c4d4e8'], cave: ['#5a4a40', '#4a3e36', '#6e5e50', '#3a302a'], ash: ['#6a5a54', '#5a4a44', '#8a766a', '#3a2e2a'], nox: ['#4a3a58', '#3a2e48', '#5e4a70', '#2a2034'], water: ['#4a90d8', '#3a80c8', '#6aaae8', '#2a6ab0'], tower: ['#3a2a58', '#2e2248', '#4a3a6a', '#201838'], legend: ['#2a1a30', '#22142a', '#3a2440', '#140a18'], gym: ['#8a7a64', '#7a6a56', '#9a8a74', '#5a4a3a'], palais: ['#a08a50', '#8a7444', '#b89e60', '#6a5430'] }[kind] || ['#5aa84a', '#4a9a3e', '#78c060', '#3a8030'];
+    x.fillStyle = P[0]; x.fillRect(0, 0, 512, 512);
+    for (var i = 0; i < 70; i++) { var g = x.createRadialGradient(R() * 512, R() * 512, 0, 0, 0, 1); var cx = R() * 512, cy = R() * 512, rr = 30 + R() * 70; var gr = x.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, (i % 2 ? P[1] : P[2]) + '99'); gr.addColorStop(1, P[0] + '00'); x.fillStyle = gr; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
+    var grass = /route|forest|nox/.test(kind);
+    if (grass) for (var b = 0; b < 2600; b++) { var bx = R() * 512, by = R() * 512, h = 5 + R() * 9, lean = (R() - .5) * 5; x.strokeStyle = R() < .5 ? P[2] : P[3]; x.globalAlpha = .55 + R() * .4; x.lineWidth = 1.4; x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(bx + lean * .3, by - h * .6, bx + lean, by - h); x.stroke(); }
+    else for (var d2 = 0; d2 < 1800; d2++) { x.fillStyle = R() < .5 ? P[2] : P[3]; x.globalAlpha = .25 + R() * .4; var ds = 1 + R() * 2.5; x.fillRect(R() * 512, R() * 512, ds, ds); }
+    x.globalAlpha = 1; for (var s2 = 0; s2 < 40; s2++) { var sx = R() * 512, sy = R() * 512, ss = 2 + R() * 4; x.fillStyle = 'rgba(0,0,0,.18)'; x.beginPath(); x.ellipse(sx + 1, sy + 1.5, ss, ss * .7, 0, 0, 7); x.fill(); x.fillStyle = grass ? '#b8b0a0' : P[2]; x.beginPath(); x.ellipse(sx, sy, ss, ss * .7, 0, 0, 7); x.fill(); }
+    var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(9, 6); t.anisotropy = 4; t.encoding = T.sRGBEncoding; return (GTX[kind] = t); }
+  // terrain de combat : butte de terre à bord de cailloux, dessus d'herbe peinte
+  var PTX = null;
+  function platTex() { if (PTX) return PTX; var c = ART.cv(256, 256), x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, 256, 256); var r = 5, R = function () { r = (r * 16807) % 2147483647; return r / 2147483647; };
+    for (var i = 0; i < 900; i++) { var a = R() * 6.283, d = Math.sqrt(R()) * 124, px = 128 + Math.cos(a) * d, py = 128 + Math.sin(a) * d; x.strokeStyle = 'rgba(0,40,0,' + (.08 + R() * .12) + ')'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (R() - .5) * 3, py - 4 - R() * 5); x.stroke(); }
+    var g = x.createRadialGradient(128, 128, 60, 128, 128, 128); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.85, 'rgba(0,0,0,.06)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+    PTX = new T.CanvasTexture(c); PTX.encoding = T.sRGBEncoding; return PTX; }
   function bgTex(kind, v) {
-    var c = ART.cv(512, 256), x = c.getContext('2d'); v = v || 0;
+    var c = ART.cv(1024, 512), x = c.getContext('2d'); v = v || 0;
     var pal = { route: ['#7ac8ff', '#d8f0ff', '#5cb848', '#3a8a34'], forest: ['#3a7a6a', '#a8d8b0', '#2f7a34', '#1f5a24'], cave: ['#1a1210', '#3a2a22', '#5a4a40', '#3a2e28'], nox: ['#2a1840', '#6a4a8a', '#4a3a58', '#2a2a30'], tower: ['#160a28', '#4a2a70', '#5a3a80', '#2a1a40'], ash: ['#e08a50', '#f8d0a0', '#8a7a74', '#5a4a44'], water: ['#60b8f0', '#e0f4ff', '#3a80d0', '#2a60b0'], gym: ['#3a2a60', '#9080c0', '#6a6050', '#4a4038'], legend: ['#0a0418', '#5a1a6a', '#30203a', '#120a18'], desert: ['#f0a060', '#ffe0a0', '#d8a060', '#b07a40'], beach: ['#60c8ff', '#e0f8ff', '#40a0e0', '#e8d8a0'], snow: ['#a0c8f0', '#f0f8ff', '#e8f0f8', '#c8d8e8'], palais: ['#3a1a10', '#c08a30', '#8a6a3a', '#5a4020'] }[kind] || ['#7ac8ff', '#d8f0ff', '#5cb848', '#3a8a34'];
     if (v === 1 && /route|forest|desert|beach|snow|water/.test(kind)) pal = [kind === 'snow' ? '#e080a0' : '#ff7a50', '#ffd0a0', pal[2], pal[3]]; else if (v === 2 && /route|forest|beach|water/.test(kind)) pal = ['#1a2050', '#7a70c0', pal[2], pal[3]];
-    var gr = x.createLinearGradient(0, 0, 0, 170); gr.addColorStop(0, pal[0]); gr.addColorStop(1, pal[1]); x.fillStyle = gr; x.fillRect(0, 0, 512, 256);
-    if (kind === 'route' || kind === 'water' || kind === 'ash') { x.fillStyle = 'rgba(255,255,255,.85)'; [[80, 40, 40], [300, 60, 54], [430, 30, 34]].forEach(function (q) { x.beginPath(); x.arc(q[0], q[1], q[2] * .5, 0, 7); x.arc(q[0] + q[2] * .5, q[1] + 6, q[2] * .4, 0, 7); x.arc(q[0] - q[2] * .5, q[1] + 8, q[2] * .35, 0, 7); x.fill(); }); }
-    if (kind === 'tower' || kind === 'legend' || kind === 'nox' || kind === 'cave') { for (var i = 0; i < 60; i++) { x.fillStyle = kind === 'nox' ? 'rgba(180,255,90,.5)' : 'rgba(255,220,255,.6)'; x.fillRect((i * 97) % 512, (i * 53) % 160, 2, 2); } }
-    x.fillStyle = pal[2]; x.beginPath(); x.moveTo(0, 190); for (var k = 0; k <= 16; k++) x.lineTo(k * 32, 150 + Math.sin(k * 1.3) * 18 + Math.cos(k * .7) * 10); x.lineTo(512, 256); x.lineTo(0, 256); x.fill();
-    x.fillStyle = pal[3]; x.beginPath(); x.moveTo(0, 210); for (var k2 = 0; k2 <= 16; k2++) x.lineTo(k2 * 32, 185 + Math.sin(k2 * 2.1) * 10); x.lineTo(512, 256); x.lineTo(0, 256); x.fill();
-    if (kind === 'forest' || kind === 'route') for (var t = 0; t < 14; t++) { var tx = t * 38 + 8, ty = 175 + (t % 3) * 6; x.fillStyle = kind === 'forest' ? '#1a4a20' : '#2f7a34'; x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx + 14, ty - 44); x.lineTo(tx + 28, ty); x.fill(); }
+    var W = 1024, H = 512, r = 21 + v * 7 + kind.length, R = function () { r = (r * 16807) % 2147483647; return r / 2147483647; };
+    // ciel en dégradé + halo du soleil (ou de la lune la nuit)
+    var gr = x.createLinearGradient(0, 120, 0, 470); gr.addColorStop(0, pal[0]); gr.addColorStop(1, pal[1]); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    var outside = /route|forest|desert|beach|snow|water|ash/.test(kind), night = v === 2 && /route|forest|beach|water/.test(kind);
+    if (outside) { var sx = W * (.2 + v * .27), sy = night ? 250 : 290, hg = x.createRadialGradient(sx, sy, 0, sx, sy, 260); hg.addColorStop(0, night ? 'rgba(220,230,255,.6)' : 'rgba(255,250,220,.95)'); hg.addColorStop(.12, night ? 'rgba(200,210,255,.25)' : 'rgba(255,240,190,.55)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hg; x.fillRect(0, 0, W, H);
+      x.fillStyle = night ? '#f4f6ff' : '#fffdf0'; x.beginPath(); x.arc(sx, sy, night ? 22 : 30, 0, 7); x.fill();
+      if (night) for (var st = 0; st < 140; st++) { x.fillStyle = 'rgba(255,255,255,' + (.3 + R() * .7) + ')'; x.fillRect(R() * W, R() * 260, R() < .1 ? 2.5 : 1.3, R() < .1 ? 2.5 : 1.3); }
+      // nuages bombés en plusieurs couches
+      for (var cl = 0; cl < 9; cl++) { var cx = R() * W, cy = 200 + R() * 140, cw = 80 + R() * 140; for (var pf = 0; pf < 7; pf++) { var px = cx + (pf - 3) * cw * .16 + (R() - .5) * 20, py = cy + Math.abs(pf - 3) * 6 - R() * 10, pr = cw * (.14 + R() * .1); var cg = x.createRadialGradient(px, py - pr * .3, pr * .2, px, py, pr); cg.addColorStop(0, night ? 'rgba(120,120,190,.55)' : 'rgba(255,255,255,.95)'); cg.addColorStop(1, night ? 'rgba(90,90,160,0)' : 'rgba(255,240,235,0)'); x.fillStyle = cg; x.beginPath(); x.arc(px, py, pr, 0, 7); x.fill(); } } }
+    if (kind === 'tower' || kind === 'legend' || kind === 'nox' || kind === 'cave') { for (var i2 = 0; i2 < 160; i2++) { x.fillStyle = kind === 'nox' ? 'rgba(180,255,90,' + R() * .7 + ')' : 'rgba(255,220,255,' + R() * .8 + ')'; x.beginPath(); x.arc(R() * W, R() * 330, R() * 2 + .5, 0, 7); x.fill(); } }
+    // 3 plans de montagnes / collines de plus en plus proches, avec brume
+    function ridge(y0, amp, f, c1, c2, sharp) { var g2 = x.createLinearGradient(0, y0 - amp, 0, H); g2.addColorStop(0, c1); g2.addColorStop(1, c2); x.fillStyle = g2; x.beginPath(); x.moveTo(0, H); for (var k = 0; k <= 64; k++) { var xx = k * W / 64, n = Math.sin(k * f + r % 7) * .6 + Math.sin(k * f * 2.3 + 1) * .3 + Math.sin(k * f * 5.1) * .1; x.lineTo(xx, y0 - (sharp ? Math.abs(n) : (n + 1) * .5) * amp); } x.lineTo(W, H); x.fill(); }
+    var haze = function (c, k) { var cc = new T.Color(c).lerp(new T.Color(pal[1]), k); return '#' + cc.getHexString(); };
+    ridge(425, 105, .35, haze(pal[3], .62), haze(pal[2], .5), kind !== 'desert' && kind !== 'beach');
+    if (kind === 'snow' || kind === 'route' || kind === 'forest') { x.fillStyle = 'rgba(255,255,255,.75)'; for (var sn = 0; sn < 64; sn += 1) { } }
+    ridge(452, 70, .55, haze(pal[3], .38), haze(pal[2], .3), false);
+    ridge(478, 38, .9, haze(pal[2], .12), pal[3], false);
+    if (kind === 'forest' || kind === 'route' || kind === 'snow') for (var t = 0; t < 46; t++) { var tx = R() * W, ty = 455 + R() * 30, th = 22 + R() * 30; x.fillStyle = haze(kind === 'snow' ? '#5a7a8a' : kind === 'forest' ? '#1a4a20' : '#2f6a30', .25 - (ty - 455) / 160); x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx + th * .32, ty - th); x.lineTo(tx + th * .64, ty); x.fill(); }
+    if (kind === 'beach' || kind === 'water') { var sg = x.createLinearGradient(0, 455, 0, H); sg.addColorStop(0, haze('#2a80d0', .3)); sg.addColorStop(1, '#2a70c0'); x.fillStyle = sg; x.fillRect(0, 455, W, H - 455); x.strokeStyle = 'rgba(255,255,255,.35)'; for (var wv = 0; wv < 40; wv++) { var wx = R() * W, wy = 460 + R() * 50; x.beginPath(); x.moveTo(wx, wy); x.lineTo(wx + 20 + R() * 30, wy); x.stroke(); } }
+    var fog = x.createLinearGradient(0, 400, 0, H); fog.addColorStop(0, 'rgba(255,255,255,0)'); fog.addColorStop(1, haze(pal[1], 0) + '66'); x.fillStyle = fog; x.fillRect(0, 400, W, H - 400);
     return tex(c);
   }
 
@@ -793,7 +824,12 @@ var GFX = (function () {
     B.sun = new T.DirectionalLight(0xffffff, .7); B.sun.position.set(-4, 8, 6); B.sun.castShadow = true; B.sun.shadow.mapSize.set(512, 512); battle.add(B.sun);
     B.bg = new T.Mesh(new T.PlaneGeometry(40, 20), new T.MeshBasicMaterial({ color: 0xffffff })); B.bg.position.set(0, 6, -14); battle.add(B.bg);
     B.ground = new T.Mesh(new T.PlaneGeometry(60, 40), std(0x6cc058)); B.ground.rotation.x = -Math.PI / 2; B.ground.receiveShadow = true; battle.add(B.ground);
-    function plat(x, z, r) { var g = new T.Group(); var d = new T.Mesh(new T.CylinderGeometry(r, r * 1.04, .18, 40), std(0x8ad070)); d.receiveShadow = true; g.add(d); var rim = new T.Mesh(new T.TorusGeometry(r * 1.02, .06, 6, 40), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35 })); rim.rotation.x = Math.PI / 2; rim.position.y = .1; g.add(rim); g.position.set(x, .09, z); battle.add(g); return g; }
+    function plat(x, z, r) { var g = new T.Group(); var d = new T.Mesh(new T.CylinderGeometry(r, r * 1.08, .2, 48), [std(0xffffff, { map: platTex() }), std(0xffffff, { map: platTex() }), std(0xffffff, { map: platTex() })]);
+      d.material[0] = std(0x8a6a48); d.receiveShadow = true; g.add(d);
+      var top = new T.Mesh(new T.CircleGeometry(r * .99, 48), std(0x8ad070, { map: platTex() })); top.rotation.x = -Math.PI / 2; top.position.y = .101; top.receiveShadow = true; g.add(top); d.userData.top = top;
+      var stM = std(0xb0a898, { flatShading: true }); for (var i = 0; i < 26; i++) { var a = i / 26 * 6.283, st = new T.Mesh(G('pstone', function () { return new T.DodecahedronGeometry(.12, 0); }), stM); st.position.set(Math.cos(a) * r * 1.05, .02, Math.sin(a) * r * 1.05); st.scale.set(1 + (i % 3) * .3, .7, 1); st.rotation.y = a * 3; st.castShadow = st.receiveShadow = true; g.add(st); }
+      var rim = new T.Mesh(new T.RingGeometry(r * .9, r * .97, 48), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .22, depthWrite: false })); rim.rotation.x = -Math.PI / 2; rim.position.y = .105; g.add(rim);
+      g.position.set(x, .09, z); battle.add(g); return g; }
     B.pFoe = plat(3.1, -4.6, 1.8); B.pMe = plat(-2.3, .9, 1.9);
     function spr(w) { var m = new T.Group(); m.scale.set(w, w, w); battle.add(m); var s = blob(); s.scale.set(w * .9, w * .9, 1); battle.add(s); m.userData.sh = s; return m; }
     B.foe = spr(3.0); B.me = spr(3.7); B.foe2 = spr(3.0); B.me2 = spr(3.7); B.foe.userData.slot = B.me.userData.slot = 0; B.foe2.userData.slot = B.me2.userData.slot = 1; B.foe2.visible = B.me2.visible = false; B.foe2.userData.sh.visible = B.me2.userData.sh.visible = false;
@@ -835,6 +871,13 @@ var GFX = (function () {
       if (GT && GT[1] === 'dragon') for (var d = 0; d < 2; d++) { var st2 = new T.Mesh(G('gstat', function () { var gg = new T.ConeGeometry(.9, 4.5, 6); return gg; }), std(0x5038a8, { flatShading: true })); st2.position.set(d ? 9 : -9, 2.25, -9); g.add(st2); }
       return; }
     var V = v % 3;
+    if (/route|forest|nox|snow|beach|desert/.test(kind)) { // touffes d'herbe (ou d'herbes sèches) qui ondulent autour des terrains
+      var gmT = windify(new T.MeshLambertMaterial({ map: grassTuft(), transparent: true, alphaTest: .5, side: T.DoubleSide, color: kind === 'nox' ? 0x9a80c0 : kind === 'snow' ? 0xe8f4ff : /beach|desert/.test(kind) ? 0xd8c070 : 0xffffff }), .3);
+      var gg = new T.PlaneGeometry(.7, .6); gg.translate(0, .3, 0); var N = kind === 'snow' ? 60 : /beach|desert/.test(kind) ? 50 : 320, im = new T.InstancedMesh(gg, gmT, N * 2), mm = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0), n = 0, rs = 3;
+      var R2 = function () { rs = (rs * 16807) % 2147483647; return rs / 2147483647; };
+      for (var gi = 0; gi < N * 4 && n < N * 2; gi++) { var gx = -15 + R2() * 30, gz = -13 + R2() * 18; if (Math.hypot(gx - 3.1, gz + 4.6) < 2.3 || Math.hypot(gx + 2.3, gz - .9) < 2.4 || Math.hypot(gx + .3, gz + 5.6) < 1.8 || Math.hypot(gx - 2.7, gz + 4.7) < 1.8 || Math.hypot(gx + .6, gz - 1.7) < 1.9) continue; var s3 = .7 + R2() * .7;
+        for (var cr = 0; cr < 2 && n < N * 2; cr++) { q.setFromAxisAngle(up, cr * 1.57 + R2()); sc.set(s3, s3 * (.8 + R2() * .5), s3); p.set(gx, 0, gz); mm.compose(p, q, sc); im.setMatrixAt(n++, mm); } }
+      im.count = n; im.receiveShadow = true; g.add(im); }
     if (kind === 'route' || kind === 'forest') { for (var k = 0; k < spots.length; k++) { var sp = spots[k]; if ((k + V) % 3 === 0 && kind === 'route') { rock(sp[0], sp[1], .8 + (k % 3) * .3); continue; } var tr = treeMesh(kind === 'forest' || (V === 2 && k % 2) ? 'pine' : 'round', kind === 'forest' ? 0x2f7a34 : [0x58b048, 0x6ac050, 0x48a040][(k + V) % 3]); at(tr, sp[0], sp[1], 2 + (k % 3) * .5); }
       if (V === 1) for (var fl2 = 0; fl2 < 30; fl2++) { var fw = new T.Mesh(G('bflw', function () { return new T.SphereGeometry(.09, 6, 5); }), std([0xff6a9a, 0xffe060, 0xffffff, 0xa070ff][fl2 % 4])); fw.position.set(-10 + (fl2 * 7.3) % 20, .1, -2 - (fl2 * 3.7) % 8); g.add(fw); } }
     else if (kind === 'desert') { for (var k2 = 0; k2 < 8; k2++) { var sp2 = spots[k2]; if (k2 % 2) at(cactus3d(k2 % 3), sp2[0], sp2[1], 1.8); else rock(sp2[0], sp2[1], 1 + V * .3, 0xc89060); } }
@@ -850,9 +893,9 @@ var GFX = (function () {
     var gc = { route: 0x6cc058, forest: 0x3f8a40, cave: 0x5a4a40, nox: 0x4a3a58, tower: 0x4a3070, ash: 0x8a7a74, water: 0x4a90d8, gym: 0x6a6050, legend: 0x2a1a30, desert: 0xd8b070, beach: 0xe8d8a0, snow: 0xeef4fa, palais: 0x8a7040 }[kind] || 0x6cc058;
     BV = (BV + 1 + Math.floor(Math.random() * 2)) % 3; try { battleScen(kind, BV); } catch (e) { console.warn(e); }
     if (kind === 'gym' && GYMTH[MAP && MAP.id]) gc = new T.Color(GYMTH[MAP.id][0]).lerp(new T.Color(0x6a6050), .65).getHex();
-    B.ground.material.color.set(gc);
-    var pc = new T.Color(gc).offsetHSL(0, 0, .12);
-    [B.pFoe, B.pMe, B.pFoe2, B.pMe2].forEach(function (p) { p.children[0].material.color.copy(pc); });
+    B.ground.material.map = groundTex(kind === 'gym' && !GYMTH[MAP && MAP.id] ? 'gym' : kind); B.ground.material.needsUpdate = true; B.ground.material.color.set(kind === 'gym' && GYMTH[MAP && MAP.id] ? new T.Color(gc).lerp(new T.Color(0xffffff), .5).getHex() : 0xffffff);
+    var pc = new T.Color(gc).offsetHSL(0, -.18, .02);
+    [B.pFoe, B.pMe, B.pFoe2, B.pMe2].forEach(function (p) { var d = p.children[0]; if (d.userData.top) d.userData.top.material.color.copy(pc); else d.material.color.copy(pc); });
     B.light.intensity = kind === 'cave' || kind === 'tower' || kind === 'legend' ? .6 : .95;
     battle.fog = new T.Fog(new T.Color(gc).offsetHSL(0, 0, -.1), 18, 40);
     battle.background = new T.Color(0x000000);
