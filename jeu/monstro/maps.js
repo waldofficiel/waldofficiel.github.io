@@ -163,7 +163,7 @@ M('maisonV1b', { name: 'Maison', inside: 1, floor: '_', wall: 'house', music: 't
   npcs: [{ id: 'v1c', x: 3, y: 3, dir: 3, look: 'kid', text: 'Les CT apprennent des attaques à tes monstros.\nLes CS servent aussi en dehors des combats !' }] });
 
 // Centre Monstro (soins + boutique + PC) : même intérieur pour toutes les villes
-M('boutique', { name: 'Boutique', inside: 1, floor: 't', wall: 'shop', music: 'center', rows: [
+M('boutique', { name: 'Boutique', inside: 1, floor: 't', wall: 'shop', music: 'shop', rows: [
   'wwwwwwwwwww',
   'w@@@___%%&w',
   'w__TTTTT__w',
@@ -215,7 +215,7 @@ M('arene1', { name: 'Arène de Frisette', inside: 1, floor: 'g', floorV: 0, wall
     { id: 'a1b', x: 7, y: 10, dir: 2, look: 'hiker', trainer: { name: 'Montagnard Momo', team: [[20, 10], [35, 10]], money: 200, sight: 3 }, text: 'Rocco est le plus dur de tous !', win: 'Bon… vas-y, il t\'attend.' }]
 });
 
-M('route2', { name: 'Route 2 · Bois Murmure', music: 'jungle', biome: 'jungle', battleBg: 'forest', enc: { grass: [[78, 8, 11, 10], [84, 10, 12, 4], [91, 10, 12, 2], [10, 7, 10, 20], [15, 6, 9, 15], [16, 8, 10, 10], [18, 8, 11, 15], [40, 8, 11, 15], [35, 8, 11, 15], [25, 8, 11, 10], [65, 9, 11, 3]], forest: [[17, 10, 13, 15], [29, 10, 13, 15], [46, 11, 13, 10], [40, 10, 13, 20], [16, 10, 12, 20], [31, 10, 12, 10], [47, 12, 14, 10]] }, rows: [
+M('route2', { name: 'Route 2 · Bois Murmure', music: 'jungle', biome: 'jungle', battleBg: 'forest', enc: { grass: [[78, 8, 11, 10], [84, 10, 12, 4], [91, 10, 12, 2], [10, 7, 10, 20], [15, 6, 9, 15], [16, 8, 10, 10], [18, 8, 11, 15], [40, 8, 11, 15], [35, 8, 11, 15], [64, 8, 11, 10], [65, 9, 11, 3]], forest: [[17, 10, 13, 15], [29, 10, 13, 15], [46, 11, 13, 10], [40, 10, 13, 20], [16, 10, 12, 20], [31, 10, 12, 10], [48, 12, 14, 8]] }, rows: [
   '########################################',
   '#....,,,,,......########################',
   '#....,,,,,......#,,,,##,,,,,##,,,,.....#',

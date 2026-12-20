@@ -57,7 +57,7 @@
       npcs.push({ id: id + '_t' + placed, x: x5, y: y5 - 2, dir: 0, look: t[0], trainer: { name: t[1], team: t[2], money: 60 * t[2][0][1], sight: 5 }, text: t[3], win: t[4] }); placed++; break; } } }
     M(id, { name: name, music: o.music, biome: o.biome, battleBg: o.bg || 'route', enc: { grass: o.enc }, rows: str(g), edge: {}, npcs: npcs.concat(o.npcs || []) });
   }
-  routeMap('route4', 'Route 4 · Côte des Coraux', { biome: 'tropical', music: 'route', deco: 'L', enc: [[61, 30, 33, 20], [78, 30, 33, 20], [25, 30, 33, 20], [18, 31, 34, 15], [83, 31, 34, 15], [86, 15, 25, 10]],
+  routeMap('route4', 'Route 4 · Côte des Coraux', { biome: 'tropical', music: 'route', deco: 'L', enc: [[61, 30, 33, 20], [78, 30, 33, 20], [11, 30, 33, 20], [18, 31, 34, 15], [83, 31, 34, 15], [19, 32, 34, 10]],
     trainers: [['swim', 'Nageuse Paloma', [[25, 32], [47, 33]], 'Tu sens l\'air de la mer ? Moi je sens un combat !', 'Je retourne bronzer…'], ['kid', 'Gamin Pepe', [[18, 33], [61, 33]], 'Mon Zappy court plus vite que les vagues !', 'Mes vagues… mes étincelles…'], ['hiker', 'Pêcheur Lalo', [[86, 30], [86, 31], [87, 34]], 'Hé ! Tu veux voir un truc incroyable ?', 'Ma Sardinou a évolué… et j\'ai quand même perdu.']] }, 701);
   routeMap('route5', 'Route 5 · Jungle des Ancêtres', { biome: 'jungle', music: 'jungle', bg: 'forest', deco: 'J', enc: [[84, 34, 37, 18], [40, 34, 37, 18], [17, 34, 37, 15], [79, 35, 38, 15], [82, 35, 38, 12], [91, 34, 36, 4], [24, 35, 37, 10]],
     trainers: [['girl', 'Exploratrice Xochi', [[79, 37], [17, 37]], 'Ces ruines cachent un secret ! Je te le dis si tu gagnes. Non.', 'Bon d\'accord : il n\'y a pas de secret.'], ['hiker', 'Archéologue Tomás', [[20, 37], [36, 38], [49, 38]], 'Ne marche pas sur mes fouilles !', 'Mes cailloux… pardon, mes artefacts.'], ['kid', 'Gamin Chuy', [[84, 38]], 'Mon Jaguaru est le roi de la jungle !', 'Le roi a perdu sa couronne…']] }, 702);
@@ -134,7 +134,7 @@ async function gymTalk(n) {
   if (S.badges < n - 1) { await UI.say('Reviens quand tu auras les ' + (n - 1) + ' premiers badges.', { who: G.who }); return; }
   await UI.say(G.intro, { who: G.who });
   if (await boss(null, G.name, G.look, G.team, G.money, G.win, { boss: 1 })) {
-    S.badges = Math.max(S.badges, n); setF(f); SND.caught(); await UI.say(S.name + ' reçoit le ' + G.badge + ' !');
+    S.badges = Math.max(S.badges, n); setF(f); SND.music('evodone'); await UI.say(S.name + ' reçoit le ' + G.badge + ' !');
     if (G.gift) { give(G.gift); await UI.say('Prends aussi cette CT. Elle te servira.', { who: G.who }); }
   }
 }

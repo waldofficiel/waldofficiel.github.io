@@ -1,0 +1,97 @@
+// ===== Secrets, raccourcis, guide et petites histoires en plus =====
+(function () {
+  function addNpc(map, d) { if (MAPS[map] && !(MAPS[map].npcs || []).some(function (q) { return q.id === d.id; })) (MAPS[map].npcs = MAPS[map].npcs || []).push(d); }
+  function has(id) { return S.party.some(function (m) { return m.id === id; }); }
+
+  // ---------- RACCOURCI DU BÛCHERON (Route 1) ----------
+  // Un sentier sans herbes le long de la forêt, côté est. On y entre librement par le haut (depuis Frisette),
+  // mais en venant du Bourg un petit arbre le bloque : avec COUPE, on comprend qu'on peut passer par là.
+  var r1 = MAPS.route1;
+  if (r1 && !r1.lane) {
+    r1.lane = 1;
+    r1.rows = r1.rows.map(function (row, y) {
+      var a = row.split('');
+      if (y >= 3 && y <= 28) { a[16] = '#'; a[17] = '='; a[18] = '='; }
+      if (y === 3 || y === 28) a[18] = 'S';
+      if (y === 29) { a[16] = '#'; a[17] = 'k'; a[18] = '#'; }
+      return a.join('');
+    });
+    r1.signs = r1.signs || {};
+    r1.signs['18,3'] = 'SENTIER DU BÛCHERON\n« Le chemin le plus court pour rentrer au Bourg.\nFermé par un petit arbre. Les malins savent quoi faire. »';
+    r1.signs['18,28'] = 'SENTIER DU BÛCHERON\nIci, pas d\'herbes hautes : on rentre à la maison tranquille.';
+    (r1.balls = r1.balls || []);
+    addNpc('route1', { id: 'laneBall', x: 18, y: 16, obj: 'ball', item: 'bonbon' });
+    addNpc('route1', { id: 'buch', x: 17, y: 9, dir: 2, look: 'hiker', talk: 'bucheron' });
+  }
+
+  // ---------- GUIDE dans chaque Centre : si on est perdu ----------
+  addNpc('centre', { id: 'guide', x: 10, y: 4, dir: 2, look: 'girl', talk: 'guide' });
+  function goal() {
+    var b = S.badges || 0;
+    if (!F('starter')) return 'Va au LABO du Prof Pistache, le grand bâtiment bleu du Bourg. Ton premier monstro t\'attend !';
+    if (b < 1) return 'Monte au nord par la Route 1 jusqu\'à VILLE FRISETTE. Le champion ROCCO utilise des monstros Roche : l\'Eau et la Plante leur font très mal.';
+    if (!S.bag.cs01) return 'Le vieux JARDINIER ANSELME de Ville Frisette a un cadeau pour ceux qui ont le Badge Galet. Va le voir !';
+    if (b < 2) return 'À l\'est de Frisette, la Route 2 (Bois Murmure) mène à VILLE LAGUNE. MARINE y attend avec ses monstros Eau : pense à l\'Électrik et à la Plante.';
+    if (!F('vipere')) return 'Au nord de Lagune, le Mont Zébulon cache la GROTTE MISTRO. Avec ÉCLATE-ROC, casse les rochers fissurés. Les Brouilleurs y creusent…';
+    if (b < 3) return 'Traverse les Terres Contaminées jusqu\'à CENDREVILLE. BRAISE et ses monstros Feu : l\'Eau et la Roche, c\'est ton ami.';
+    if (!F('masque')) return 'La TOUR MISTRO t\'est ouverte. Le Masque t\'attend au sommet. Fais le plein de potions avant de monter !';
+    var T = ['PLAYA SOL (Volta, type Électrik)', 'RUINAS DEL SOL (Itzel, type Fée/Psy)', 'MERCADO FIESTA (Don Ramón, lutteurs)', 'PICO NEVADO (Nieve, type Glace)', 'OASIS DORADA (Sol, type Dragon)'];
+    if (b < 8) return 'À l\'est de Cendreville, de nouvelles terres ! Prochaine arène : ' + T[Math.max(0, b - 3)] + '. Le TAXI VOLANT du Centre t\'emmène dans les villes déjà visitées.';
+    if (!F('roi')) return 'Tu as les 8 badges ! Après Oasis Dorada, prends la ROUTE VICTOIRE jusqu\'au PALAIS DU ROI. Le Conseil des 4 t\'attend.';
+    var n = 0; for (var k in S.caught) if (S.caught[k]) n++;
+    if (n < NDEX) return 'Tu es une légende ! Il te manque ' + (NDEX - n) + ' monstros au Monstrodex. Les champions veulent une revanche… et on dit que quelqu\'un attend au Palais.';
+    return 'Tu as TOUT fait. Tous les monstros, tous les badges… Il ne te reste qu\'une chose : recommencer avec une autre équipe. Ou trouver le code secret. ↑↑↓↓…';
+  }
+  window.MM_GOAL = goal;
+  TALK.guide = async function () {
+    await UI.say('Tu es perdu ? Pas de panique, je suis là pour ça !', { who: 'GUIDE LUNA' });
+    await UI.say(goal(), { who: 'GUIDE LUNA' });
+    if (S.badges >= 1 && !F('cut_route1' + '17,29') && S.bag.cs01) await UI.say('Petit secret : sur la Route 1, un petit arbre cache un sentier sans herbes qui ramène direct au Bourg !', { who: 'GUIDE LUNA' });
+  };
+  TALK.bucheron = async function () {
+    if (F('buchK')) { await UI.say('Ce sentier, c\'est moi qui l\'ai tracé. Quarante ans de hache. Maintenant, les monstros font ça en deux secondes. Je suis au chômage.', { who: 'BÛCHERON GASTON' }); return; }
+    setF('buchK');
+    await UI.say('Chut ! Tu as trouvé mon sentier secret. En bas, il y a un petit arbre : je l\'ai planté pour que les gamins du Bourg ne viennent pas me déranger.', { who: 'BÛCHERON GASTON' });
+    await UI.say('Mais toi, tu as l\'air réglo. Tiens, prends ça. Et si tu te perds un jour, les GUIDES des Centres Monstro t\'aideront.', { who: 'BÛCHERON GASTON' });
+    give('superpotion', 2); SND.caught(); await UI.say(S.name + ' reçoit 2 ' + (ITEMS.superpotion ? ITEMS.superpotion[0].toUpperCase() : 'SUPER POTIONS') + ' !');
+  };
+
+  // ---------- EASTER EGGS ----------
+  // 1) Le fantôme du dresseur oublié : la nuit (heure réelle 22 h – 5 h), sur le sentier du bûcheron
+  addNpc('route1', { id: 'ghostTr', x: 17, y: 20, dir: 2, look: 'old', talk: 'ghostTr', showIf: 'badge3', hideIf: 'ghostW' });
+  TALK.ghostTr = async function (n) {
+    var h = new Date().getHours();
+    if (h >= 6 && h < 22) { await UI.say('Un vieux monsieur regarde la forêt sans bouger. Il ne répond pas… Reviens peut-être la nuit ?'); return; }
+    await UI.say('… Tu me vois ? Personne ne me voit, d\'habitude.', { who: '???' });
+    await UI.say('J\'étais le premier dresseur de Mistro. Avant les Centres, avant les badges. Le monde nous a oubliés… moi le premier.', { who: 'DRESSEUR OUBLIÉ' });
+    if (await boss(n, 'Dresseur Oublié', 'old', [[31, 50], [30, 52], [32, 54]], 3000, 'Merci… Quelqu\'un se souviendra de moi, maintenant.', { bg: 'forest', boss: 1 })) {
+      setF('ghostW'); n.vis = false; give('charmechroma'); SND.caught();
+      await UI.say('Le vieux monsieur disparaît dans la brume… Il a laissé un CHARME CHROMA par terre.');
+    }
+  };
+  // 2) Maman après le Roi
+  var mam = TALK.maman;
+  TALK.maman = async function () { await mam.apply(this, arguments); if (F('roi') && !F('mamRoi')) { setF('mamRoi'); await UI.say('… Attends. Mon enfant est le nouveau MAÎTRE de Mistro ?! Je le savais. Enfin non, je l\'espérais. Enfin… je t\'aime !', { who: 'MAMAN' }); give('bonbon', 2); await UI.say(S.name + ' reçoit 2 SUPER BONBONS de Maman !'); } };
+  // 3) Starter dans l'équipe : réactions des habitants
+  addNpc('bourg', { id: 'voisinStar', x: 7, y: 9, dir: 1, look: 'old', talk: 'voisinStar', showIf: 'starter' });
+  TALK.voisinStar = async function () {
+    var who = 'VOISIN RENÉ';
+    if (has(3)) return UI.say('Ce JIMIPIX… ces taches autour des yeux, on dirait des lunettes. Il me rappelle le fils Gomez. Il portait des lunettes, lui aussi. Il a disparu l\'an dernier…', { who: who });
+    if (has(6)) return UI.say('Ton DAYMONDES se gratte la tête exactement comme le petit Daniel du port. Le pauvre, il avait peur de tout. On ne l\'a plus revu…', { who: who });
+    if (has(9)) return UI.say('Ce vieux CHACHA… UNE dent. Mon vieux chat Charly avait une seule dent. Il est parti un soir et n\'est jamais revenu. Coïncidence ?', { who: who });
+    if (F('masque')) return UI.say('Le Prof Pistache… on lui faisait confiance. On lui prêtait nos outils, nos chats, nos enfants pour ses « études »… Brrr.', { who: who });
+    return UI.say('Ton monstro a l\'air de bien t\'aimer. Prends soin de lui, hein. Au Bourg, on dit que les starters ont une âme.', { who: who });
+  };
+  // 4) Les livres : plus de secrets
+  var BOOKS = ['« Journal du Prof Pistache, page 12 : Le sérum fonctionne. Le chat a perdu toutes ses dents sauf une. Effet secondaire acceptable. »',
+    '« Les Brouilleurs : guide du parfait sbire. Chapitre 1 : toujours ricaner. Chapitre 2 : ricaner plus fort. »',
+    '« On dit qu\'en tapant une suite de flèches au titre… non, ce livre est trop abîmé pour lire la suite. »',
+    '« Recettes de la région : le taco au Nopalou. Attention, enlever les épines AVANT. »',
+    '« Il était une fois un créateur, Wald, qui voulait faire un jeu de monstres. Il a demandé à une machine de l\'aider. Elle n\'a jamais dormi. »'];
+  var ia = interact;
+  window.interact = interact = function () {
+    var fx = P.x + DX[P.dir], fy = P.y + DY[P.dir];
+    if (tileAt(fx, fy) === 'B' && !npcAt(fx, fy) && Math.random() < .5) { script(async function () { await UI.say(BOOKS[(fx * 7 + fy * 3 + S.steps) % BOOKS.length]); }); return; }
+    return ia.apply(this, arguments);
+  };
+})();

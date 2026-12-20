@@ -744,7 +744,7 @@ var GFX = (function () {
     var dist = inside ? 7.2 : 9.4, hgt = inside ? 8.2 : 11.2;
     // lieu mystique : plus on s'approche d'un légendaire, plus l'air devient sombre et brumeux
     if (BASEL) { var md = 99; for (var kc in chars) { var cc = chars[kc]; if (cc.visible && cc.userData.aura2 && cc.userData.rune) md = Math.min(md, Math.hypot(cc.position.x - x - .5, cc.position.z - y - .5)); }
-      var mk = Math.max(0, Math.min(1, (8 - md) / 4)); MYS += (mk - MYS) * Math.min(1, dt * 2);
+      var mk = Math.max(0, Math.min(1, (8 - md) / 4)); MYS += (mk - MYS) * Math.min(1, dt * 2); if (typeof SND !== 'undefined' && !window.BB) { if (MYS > .6 && SND.cur() === (MAP.music || 'town')) SND.music('sanct'); else if (MYS < .25 && SND.cur() === 'sanct') SND.music(MAP.music || 'town'); }
       hemi.intensity = BASEL[0] * (1 - .45 * MYS); sun.intensity = BASEL[1] * (1 - .55 * MYS); if (world.fog) { world.fog.near = BASEL[2] - (BASEL[2] - 5) * MYS; world.fog.far = BASEL[3] - (BASEL[3] - 22) * MYS; } }
     var tt = clock;
     WIND.value = clock; SWAY.forEach(function (g, i) { var u = g.userData.sw; if (!u.r) u.r = [g.rotation.x, g.rotation.z]; var w = Math.sin(clock * 1.3 + u.ph + g.position.x * .3) * .7 + Math.sin(clock * 2.9 + u.ph) * .3; g.rotation.z = u.r[1] + w * u.a; g.rotation.x = u.r[0] + Math.cos(clock * 1.1 + u.ph) * u.a * .5; });

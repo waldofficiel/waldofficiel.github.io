@@ -130,7 +130,7 @@ function afterStep() {
   else if (t === 'n' && enc.snow) { list = enc.snow; rate = .1; }
   else if (t === 'x' && enc.tox) { list = enc.tox; rate = .13; }
   else if (MAP.id === 'tour1' && enc.tower && t === '_') { list = enc.tower; rate = .05; }
-  else if (P.surf) { list = [[86, 10, 25, 30], [25, 20, 26, 35], [47, 20, 26, 22], [76, 20, 26, 15], [65, 22, 26, 5], [26, 24, 28, 15], [73, 26, 28, 5]]; rate = .08; if (MAP.id === 'bourg') list = [[86, 5, 20, 40], [25, 18, 24, 40], [47, 18, 24, 30], [76, 18, 24, 18], [65, 20, 24, 12]]; }
+  else if (P.surf) { list = [[86, 10, 25, 30], [25, 20, 26, 35], [47, 20, 26, 22], [76, 20, 26, 15], [77, 24, 27, 5], [26, 24, 28, 15], [73, 26, 28, 5]]; rate = .08; if (MAP.id === 'bourg') list = [[86, 5, 20, 40], [25, 18, 24, 40], [47, 18, 24, 30], [76, 18, 24, 18], [26, 20, 24, 12]]; }
   if (list && R() < rate) {
     var pick = pickEnc(list);
     if (S.repel > 0 && pick[1] < (S.party[0] ? S.party[0].lvl : 0)) return;

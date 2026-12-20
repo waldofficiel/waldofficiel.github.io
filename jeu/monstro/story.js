@@ -82,7 +82,7 @@ var TALK = {
     if (F('badge1')) { await UI.say(S.bag.cs01 ? 'Utilise COUPE sur les petits arbres. Ah, et bois de l\'eau, c\'est important.' : 'Va voir le vieux jardinier de Frisette, il a quelque chose pour toi.', { who: 'ROCCO' }); return; }
     await UI.say('Je suis Rocco. Mes monstros sont durs comme la pierre. Et ma tête aussi : je me suis cogné trois fois ce matin.', { who: 'ROCCO' });
     if (await boss(null, 'Champion Rocco', 'gym1', [[20, 11], [49, 12], [21, 13]], 1200, 'Tu as cassé mes cailloux… Prends le BADGE GALET, tu l\'as mérité.')) {
-      S.badges = Math.max(S.badges, 1); setF('badge1'); SND.caught(); await UI.say(S.name + ' reçoit le BADGE GALET !');
+      S.badges = Math.max(S.badges, 1); setF('badge1'); SND.music('evodone'); await UI.say(S.name + ' reçoit le BADGE GALET !');
       await UI.say('Avec ce badge, le vieux jardinier de la ville acceptera de t\'aider. Va le voir, il traîne toujours près des arbres.', { who: 'ROCCO' });
     }
   },
@@ -104,7 +104,7 @@ var TALK = {
     if (F('badge2')) { await UI.say('Avec ÉCLATE-ROC, tu pourras briser les rochers fissurés de la Grotte Mistro.', { who: 'MARINE' }); return; }
     await UI.say('Je suis Marine. Mes vagues ont noyé plus de dresseurs que tu n\'as mangé de tacos.', { who: 'MARINE' });
     if (await boss(null, 'Championne Marine', 'gym2', [[25, 17], [47, 18], [26, 20]], 2000, 'Glouglou… Tu m\'as noyée. Prends le BADGE VAGUE.')) {
-      S.badges = Math.max(S.badges, 2); setF('badge2'); SND.caught(); await UI.say(S.name + ' reçoit le BADGE VAGUE !');
+      S.badges = Math.max(S.badges, 2); setF('badge2'); SND.music('evodone'); await UI.say(S.name + ' reçoit le BADGE VAGUE !');
       give('cs02'); await UI.say('Voici la CS02 ÉCLATE-ROC. Les Brouilleurs creusent dans la Grotte Mistro… Va voir ce qu\'ils cherchent.', { who: 'MARINE' });
     }
   },
@@ -134,7 +134,7 @@ var TALK = {
     if (F('badge3')) { await UI.say('Le Masque est en haut de la Tour Mistro. Va le chercher. Pour Cendreville !', { who: 'BRAISE' }); return; }
     await UI.say('Je suis Braise. La brume a tué nos jardins. Mais elle n\'éteindra JAMAIS mon feu !', { who: 'BRAISE' });
     if (await boss(null, 'Championne Braise', 'gym3', [[42, 27], [52, 28], [43, 30]], 3200, 'Ton feu brûle plus fort que le mien… BADGE CRATÈRE pour toi.', { bg: 'ash' })) {
-      S.badges = 3; setF('badge3'); SND.caught(); await UI.say(S.name + ' reçoit le BADGE CRATÈRE !');
+      S.badges = 3; setF('badge3'); SND.music('evodone'); await UI.say(S.name + ' reçoit le BADGE CRATÈRE !');
       give('ct24'); await UI.say('Prends aussi la CT24 DÉFLAGRATION. Et maintenant… la Tour Mistro t\'est ouverte.', { who: 'BRAISE' });
     }
   },

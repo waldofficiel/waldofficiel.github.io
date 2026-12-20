@@ -127,7 +127,7 @@ function cmdMenu() {
       UI.arrow(450 + (i % 2) * 136, 392 + (i >> 1) * 38, '#e0307a');
     }, key: function (b) {
       if (b === 'left' || b === 'right') { i ^= 1; SND.tick(); } else if (b === 'up' || b === 'down') { i ^= 2; SND.tick(); }
-      else if (b === 'a') { mm._lm = i; UI.remove(L); SND.blip(); res(i); }
+      else if (b === 'a') { UI.remove(L); SND.blip(); res(i); }
     } });
   });
 }
@@ -147,7 +147,7 @@ function moveMenu() {
       if (eff !== 1) UI.txt(eff > 1 ? 'SUPER !' : eff === 0 ? 'NUL' : 'BOF', 720, 444, eff > 1 ? '#60ff80' : '#ff8080', 11, 'right');
     }, key: function (b) {
       if (b === 'left' || b === 'right') { if ((i ^ 1) < mv.length) i ^= 1; SND.tick(); } else if (b === 'up' || b === 'down') { if ((i ^ 2) < mv.length) i ^= 2; SND.tick(); }
-      else if (b === 'a') { UI.remove(L); SND.blip(); res(i); } else if (b === 'b') { UI.remove(L); SND.back(); res(-1); }
+      else if (b === 'a') { mm._lm = i; UI.remove(L); SND.blip(); res(i); } else if (b === 'b') { UI.remove(L); SND.back(); res(-1); }
     } });
   });
 }
@@ -346,7 +346,7 @@ async function learnMove(m, mv) {
 }
 async function evolve(m, to) {
   var from = m.id, t = 0, done = false, cancel = false;
-  SND.music(''); SND.evo();
+  SND.music(''); SND.evo(); setTimeout(function () { SND.music('evolve'); }, 900);
   await UI.say('Quoi ? ' + monName(m).toUpperCase() + ' évolue !');
   var a = GFX.monPic(from), b = GFX.monPic(to), sa = typeof silh === 'function' ? silh(from, '#ffffff') : a, sb = typeof silh === 'function' ? silh(to, '#ffffff') : b, P = [], boom = 0;
   function wh(img) { var k = img.__w; if (k) return k; var cv = document.createElement('canvas'); cv.width = cv.height = img.width; var x = cv.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); return (img.__w = cv); }
@@ -372,9 +372,9 @@ async function evolve(m, to) {
       if (t > 5.4 && !done) { done = true; UI.remove(L); res(); }
     }, key: function (b) { if (b === 'b' && t < 4) { cancel = true; UI.remove(L); res(); } } });
   });
-  if (cancel) { await UI.say('Hein ? ' + monName(m).toUpperCase() + ' n\'a pas évolué…'); return; }
+  if (cancel) { SND.music(''); await UI.say('Hein ? ' + monName(m).toUpperCase() + ' n\'a pas évolué…'); return; }
   var t2 = 0, L2 = UI.push({ draw: function (c, dt) { t2 += dt; c.fillStyle = '#0a0414'; c.fillRect(-107, 0, 854, 480); var g = c.createRadialGradient(320, 200, 10, 320, 200, 260); g.addColorStop(0, 'rgba(255,120,220,.35)'); g.addColorStop(1, 'rgba(10,4,20,0)'); c.fillStyle = g; c.fillRect(-107, 0, 854, 480); for (var i = 0; i < 14; i++) { var a = i * .45 + t2 * .6; c.fillStyle = 'rgba(255,230,150,' + (.4 + .4 * Math.sin(t2 * 4 + i)) + ')'; c.fillRect(320 + Math.cos(a) * (150 + i * 4) - 2, 200 + Math.sin(a) * (110 + i * 3) - 2, 4, 4); } var bob = Math.sin(t2 * 2.4) * 3; UI.img(b, 200, 80 + bob, 240, 240, true); } });
-  var oldName = monName(m).toUpperCase(); m.id = to; refresh(m); S.seen[to] = S.caught[to] = 1; SND.caught(); SND.cry(to);
+  var oldName = monName(m).toUpperCase(); m.id = to; refresh(m); S.seen[to] = S.caught[to] = 1; SND.music('evodone'); SND.cry(to);
   await UI.say('Félicitations ! ' + oldName + ' a évolué en ' + SP[to][0].toUpperCase() + ' !');
   for (var mv of movesAt(to, m.lvl)) await learnMove(m, mv);
   UI.remove(L2);
@@ -388,7 +388,7 @@ async function useItemBattle(it, target) {
     var sh = catchCheck(BB.F.m, e.ball);
     await GFX.throwBall(sh, sh >= 4);
     if (sh >= 4) {
-      SND.caught(); var m = BB.F.m, newOne = !S.caught[m.id]; S.caught[m.id] = 1; m.st = null;
+      SND.caught(); SND.music('catch'); var m = BB.F.m, newOne = !S.caught[m.id]; S.caught[m.id] = 1; m.st = null;
       await bmsg('Et hop ! ' + SP[m.id][0].toUpperCase() + ' est capturé !');
       if (newOne) { await bmsg('Les données de ' + SP[m.id][0].toUpperCase() + ' sont ajoutées au MONSTRODEX !'); await dexNew(m.id); }
       if (isLegend(m.id) || m.id === 75) S.flags['got' + m.id] = 1;

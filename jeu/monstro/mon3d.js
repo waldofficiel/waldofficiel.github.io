@@ -111,11 +111,11 @@ var MON3D = (function () {
     var W = 512, H = 256, c = cv(W, H), x = c.getContext('2d'), r = mulb(key.length * 7 + base.charCodeAt(1));
     x.fillStyle = base; x.fillRect(0, 0, W, H);
     var gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(255,255,255,.1)'); gr.addColorStop(.6, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.12)'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
-    if (kind === 'fur' || kind === 'spots') { // touffes de poils : mèches courbes claires / foncées, plus des zones plus sombres
+    if (kind === 'fur' || kind === 'spots' || kind === 'furstripes') { // touffes de poils : mèches courbes claires / foncées, plus des zones plus sombres
       for (var cl = 0; cl < 40; cl++) { var cg = x.createRadialGradient(0, 0, 2, 0, 0, 40); cg.addColorStop(0, 'rgba(0,0,0,.07)'); cg.addColorStop(1, 'rgba(0,0,0,0)'); x.save(); x.translate(r() * W, r() * H); x.fillStyle = cg; x.fillRect(-40, -40, 80, 80); x.restore(); }
       x.lineCap = 'round'; for (var i = 0; i < 900; i++) { var fx = r() * W, fy = r() * H, fl = 6 + r() * 10, fa = Math.PI / 2 + (r() - .5) * .5; x.strokeStyle = r() < .5 ? 'rgba(255,255,255,' + (.03 + r() * .05) + ')' : 'rgba(0,0,0,' + (.02 + r() * .035) + ')'; x.lineWidth = 1.4 + r() * 1.6; x.beginPath(); x.moveTo(fx, fy); x.quadraticCurveTo(fx + Math.cos(fa) * fl * .5 + 2, fy + Math.sin(fa) * fl * .5, fx + Math.cos(fa) * fl, fy + Math.sin(fa) * fl); x.stroke(); } }
     if (kind === 'scale') for (var yy = 0; yy < H; yy += 12) for (var xx = (yy / 12 % 2) * 8; xx < W; xx += 16) { var sg = x.createRadialGradient(xx, yy + 2, 1, xx, yy + 4, 10); sg.addColorStop(0, 'rgba(255,255,255,.16)'); sg.addColorStop(.7, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,.18)'); x.fillStyle = sg; x.beginPath(); x.arc(xx, yy + 4, 9, 0, Math.PI); x.fill(); x.strokeStyle = 'rgba(0,0,0,.22)'; x.lineWidth = 1.6; x.beginPath(); x.arc(xx, yy, 9, .2, Math.PI - .2); x.stroke(); }
-    if (kind === 'stripes') { x.fillStyle = acc || 'rgba(0,0,0,.6)'; for (var s = 0; s < 10; s++) { var sx = s * W / 10; x.beginPath(); x.moveTo(sx, 0); x.quadraticCurveTo(sx + 10, H * .3, sx + 4, H * .55); x.lineTo(sx + 18, H * .55); x.quadraticCurveTo(sx + 26, H * .3, sx + 20, 0); x.fill(); } }
+    if (kind === 'stripes' || kind === 'furstripes') { x.fillStyle = acc || 'rgba(0,0,0,.6)'; for (var s = 0; s < 10; s++) { var sx = s * W / 10; x.beginPath(); x.moveTo(sx, 0); x.quadraticCurveTo(sx + 10, H * .3, sx + 4, H * .55); x.lineTo(sx + 18, H * .55); x.quadraticCurveTo(sx + 26, H * .3, sx + 20, 0); x.fill(); } }
     if (kind === 'spots') for (var p = 0; p < 26; p++) { var px = r() * W, py = H * .1 + r() * H * .55, pr = 7 + r() * 8; x.fillStyle = acc || 'rgba(40,22,10,.85)'; for (var q = 0; q < 5; q++) { x.beginPath(); x.ellipse(px + Math.cos(q * 1.25) * pr, py + Math.sin(q * 1.25) * pr * .8, pr * .42, pr * .34, q, 0, 7); x.fill(); } }
     if (kind === 'dots') for (var p2 = 0; p2 < 30; p2++) { x.fillStyle = acc; x.beginPath(); x.arc(r() * W, H * .1 + r() * H * .6, 4 + r() * 6, 0, 7); x.fill(); }
     if (kind === 'pinata') { var PC = ['#ff5aa0', '#40c0ff', '#f8c838', '#7ad850', '#b070f0']; for (var b = 0; b < 12; b++) { x.fillStyle = PC[b % 5]; x.fillRect(0, b * H / 12, W, H / 12 + 1); for (var z = 0; z < 40; z++) { x.fillStyle = shade(PC[b % 5], -.15); x.beginPath(); x.moveTo(z * 13, (b + 1) * H / 12); x.lineTo(z * 13 + 6, (b + 1) * H / 12 + 5); x.lineTo(z * 13 + 12, (b + 1) * H / 12); x.fill(); } } }
@@ -893,7 +893,7 @@ var MON3D = (function () {
   }
   CUSB[31] = fairyX; CUSB[32] = fairyX;
   // ---- KANGOUROUS BOXEURS : Boxeroo (jeune, gants rouges, petit dans la poche), Champiboxe (champion, ceinture dorée, bandeau)
-  function kangaroo(rig, root, id, c) { var champ = id === 34, FUR = toon('#ffffff', { map: bodyTex(c[0], c[1], 'fur', null, true), bump: .15 }), BEL = toon(c[1]), GL = toon(champ ? '#e02a2a' : c[2]), WH = toon('#ffffff');
+  function kangaroo(rig, root, id, c) { var champ = id === 34, FUR = toon('#ffffff', { map: bodyTex(c[0], c[1], 'furstripes', 'rgba(60,30,10,.45)', true), bump: .15 }), BEL = toon(c[1]), GL = toon(champ ? '#e02a2a' : c[2]), WH = toon('#ffffff');
     var bd = grp(root, 0, 0, 0); rig.body = bd; var k = champ ? 1.12 : 1;
     var B = E(bd, FUR, 0, .42 * k, -.02, .2 * k, .26 * k, .19 * k); rig.B = B; bd.rotation.x = -.1;
     [-1, 1].forEach(function (s, i) { var th = grp(bd, s * .12, .26, -.02); E(th, FUR, 0, 0, 0, .1, .14, .14, .01); var sh = grp(th, 0, -.1, .06); sh.rotation.x = .5; C(sh, FUR, .12, .045, .04, .008); var ft = E(sh, FUR, 0, -.14, .07, .05, .035, .14, .008); P(rig, 'leg', th, s, i); });
@@ -1453,11 +1453,15 @@ var MON3D = (function () {
     return H; }
 
   // ---- assembleur de quadrupède
+  // TORSE D'UN SEUL TENANT (fini les boules qui se chevauchent) : profil tourné le long de z, hanches -> poitrail, ventre = morceau de la même surface
+  function torsoZ(bd, mat, belly, y0, BL, BR, W, chest, hip, key) {
+    function prof(t0, t1, k) { var p = []; for (var i = 0; i <= 28; i++) { var t = t0 + (t1 - t0) * i / 28, e = Math.pow(Math.max(0, Math.sin(Math.PI * t)), .55), m = hip + (chest - hip) * (t * t * (3 - 2 * t)); p.push(new T.Vector2(Math.max(.0005, BR * e * m * k), (t - .5) * BL * 1.24)); } return p; }
+    var g = G('torso' + key, function () { var lg = new T.LatheGeometry(prof(0, 1, 1), 40); lg.computeVertexNormals(); return lg; });
+    var m = new T.Mesh(g, mat); m.rotation.x = Math.PI / 2; m.scale.set(W, 1, .95); m.position.set(0, y0 + BR * .04, 0); m.castShadow = true; bd.add(m); outline(m, .012);
+    if (belly) { var gb = G('torsoB' + key, function () { var lg = new T.LatheGeometry(prof(.16, .86, 1.014), 40, -1.05, 2.1); lg.computeVertexNormals(); return lg; }); var b = new T.Mesh(gb, belly); b.raycast = function () { }; m.add(b); }
+    return m; }
   function quad(rig, root, S) { var bd = grp(root, 0, 0, 0); rig.body = bd; var L = S.L, BL = S.bl, BR = S.br, W = S.w || 1, y0 = L + BR * .7, FUR = S.fur, CR = S.cr || FUR;
-    var B = E(bd, FUR, 0, y0, 0, BR * W, BR * .95, BL * .52); rig.B = B;
-    E(bd, FUR, 0, y0 + BR * .08, BL * .3, BR * W * (S.chest || 1.08), BR * (S.chest || 1.08), BR * .92, .01);
-    E(bd, FUR, 0, y0 + BR * .03, -BL * .3, BR * W * (S.hip || .98), BR * (S.hip || .98) * .96, BR * .9, .01);
-    if (S.belly !== false) E(bd, CR, 0, y0 - BR * .42, BL * .1, BR * .58 * W, BR * .4, BL * .36, 0);
+    var B = torsoZ(bd, FUR, S.belly !== false ? CR : null, y0, BL, BR, W, S.chest || 1.08, S.hip || .98, [BL, BR, W, S.chest || 1.08, S.hip || .98].map(function (v) { return v.toFixed(3); }).join('_')); rig.B = B;
     var lo = S.leg || {}, lt = S.lt || .05;
     [-1, 1].forEach(function (s, i) { legQ(rig, bd, s * BR * .55 * W, y0 - BR * .25, BL * .33, y0 - BR * .25, lt, S.legM || FUR, { paw: lo.paw, claw: lo.claw, hoof: lo.hoof, flip: lo.flipF, tufts: lo.tufts }, i);
       legQ(rig, bd, s * BR * .55 * W, y0 - BR * .2, -BL * .3, y0 - BR * .2, lt * (S.hl || 1.05), S.legM || FUR, { hind: 1, paw: lo.paw, claw: lo.claw, hoof: lo.hoof, flip: lo.flipH, tufts: lo.tufts }, i + 2); });
