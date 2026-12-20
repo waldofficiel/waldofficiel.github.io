@@ -124,6 +124,25 @@ var GFX = (function () {
     var emb = mesh(G('cemb', function () { return new T.CylinderGeometry(.45, .45, .1, 6); }), new T.MeshStandardMaterial({ color: 0xffd040, emissive: 0x6a4a00, emissiveIntensity: .4, metalness: .5, roughness: .35 }), cx, hW + .1, fz + .02); emb.rotation.x = Math.PI / 2;
     return { rh: .6, roofMat: wall }; }
   var flags3 = [];
+  // FAÇADES : volets, jardinières fleuries, appuis, soubassement en pierre, chaînages d'angle, bordures de toit, plates-bandes
+  function houseDeco(b, hW, rh, wallC) { var g = new T.Group(); mapG.add(g); var fz = b.y + b.h - .2, K = b.kind, wc = new T.Color(wallC);
+    var stone = std(0x9a948a), trim = std(0xfaf6ee), wood = std(0x6a4a30), shC = new T.Color(['#3a7a5a', '#3a5a9a', '#9a3a4a', '#6a4a8a', '#2a6a7a'][(b.x + b.y) % 5]);
+    addBox(g, b.w + .08, .26, b.h - .12, stone, b.x + b.w / 2, .13, b.y + (b.h - .2) / 2);
+    [b.x + .04, b.x + b.w - .04].forEach(function (cx) { addBox(g, .1, hW, .1, trim, cx, hW / 2, fz + .0); addBox(g, .1, hW, .1, trim, cx, hW / 2, b.y + .04); });
+    addBox(g, b.w + .1, .1, .08, trim, b.x + b.w / 2, hW - .04, fz + .02, false);
+    var ov = b.h / 2 + .35, L = Math.hypot(ov, rh + .08), ang = Math.atan2(rh + .08, ov);
+    [b.x - .26, b.x + b.w + .26].forEach(function (gx) { [-1, 1].forEach(function (sd) { var bd = addBox(g, .07, .1, L, std(0xf4f0e8), gx, hW + (rh - .08) / 2, b.y + (b.h - .2) / 2 + sd * ov / 2, false); bd.rotation.x = sd * ang; }); });
+    addBox(g, b.w + .55, .09, .12, std(0x5a3a2a), b.x + b.w / 2, hW + rh + .02, b.y + (b.h - .2) / 2, false);
+    if (b.doorX < 0) { } var shM = std(shC.getHex()), boxM = std(0x8a5a3a), FL = [0xff6a9a, 0xffe060, 0xffffff, 0xff9a40, 0xb070ff];
+    for (var j = 0; j < b.w; j++) { if (j === b.doorX) continue; var painted = (j + b.x) % 2 === 0 || K !== 'house'; if (!painted) continue;
+      var wx = b.x + j + .5, wy = hW * (1 - 52 / 128), ww = .6, wh = hW * 38 / 128;
+      addBox(g, ww + .08, .06, .1, trim, wx, wy - wh / 2 - .03, fz + .05, false); addBox(g, ww + .04, .05, .06, trim, wx, wy + wh / 2 + .02, fz + .03, false);
+      [-1, 1].forEach(function (sd) { addBox(g, .04, wh + .04, .05, trim, wx + sd * (ww / 2), wy, fz + .03, false); });
+      if (K === 'house') { [-1, 1].forEach(function (sd) { var sh = addBox(g, .22, wh + .06, .04, shM, wx + sd * (ww / 2 + .14), wy, fz + .04, false); for (var sl = 0; sl < 4; sl++) addBox(g, .18, .015, .02, std(shC.clone().offsetHSL(0, 0, -.1).getHex()), wx + sd * (ww / 2 + .14), wy - wh / 2 + .08 + sl * (wh - .1) / 3, fz + .065, false); });
+        addBox(g, ww + .04, .14, .18, boxM, wx, wy - wh / 2 - .13, fz + .1);
+        for (var f = 0; f < 6; f++) { var fl = new T.Mesh(G('wfl', function () { return new T.IcosahedronGeometry(.055, 0); }), std(FL[(f + j + b.x) % 5])); fl.position.set(wx - .24 + f * .096, wy - wh / 2 - .02 + (f % 2) * .03, fz + .12 + (f % 2) * .04); g.add(fl); var lf = new T.Mesh(G('wlf', function () { return new T.IcosahedronGeometry(.06, 0); }), std(0x3e9a3e, { flatShading: true })); lf.position.set(wx - .2 + f * .08, wy - wh / 2 - .06, fz + .14); g.add(lf); } } }
+    if (K === 'house') for (var k = 0; k < b.w; k++) { if (k === b.doorX || Math.abs(k - b.doorX) === 0) continue; var bx = b.x + k + .5; var bu = new T.Mesh(G('hbush', function () { return new T.IcosahedronGeometry(.26, 1); }), std(k % 2 ? 0x3f9a44 : 0x4aa84a)); bu.scale.set(1.3, .8, .7); bu.position.set(bx, .2, fz + .16); bu.castShadow = true; g.add(bu); if ((k + b.y) % 2) { var fl2 = new T.Mesh(G('hfl', function () { return new T.IcosahedronGeometry(.06, 0); }), std(FL[(k + b.x) % 5])); fl2.position.set(bx + .1, .38, fz + .25); g.add(fl2); } }
+    return g; }
   function buildingFront(b) {
     var K = b.kind, c = ART.cv(b.w * 64, 128), x = c.getContext('2d'), base = b.wallc || { house: '#f0e2c6', lab: '#e8eef6', center: '#fffaf6', shop: '#f4f8ff', gym: '#ded4ec', base: '#2a2238' }[K] || '#eee';
     x.fillStyle = base; x.fillRect(0, 0, c.width, 128);
@@ -662,6 +681,7 @@ var GFX = (function () {
       var rg = new T.ExtrudeGeometry(rs, { depth: b.w + .5, bevelEnabled: false }); rg.rotateY(Math.PI / 2); rg.translate(-(b.w + .5) / 2, 0, 0);
       var roof = new T.Mesh(rg, new T.MeshLambertMaterial({ color: 0xffffff, map: roofTex(b.roof) })); roofMat = roof.material;
       if (b.kind === 'house') { var ch2 = addBox(mapG, .35, .9, .35, std(0xa05a40), b.x + b.w * .75, hW + rh * .6, b.y + b.h * .35); } roof.position.set(b.x + b.w / 2, hW, b.y + (b.h - .2) / 2); roof.castShadow = true; mapG.add(roof);
+        houseDeco(b, hW, rh, wallC);
       } else { var sp = specialBld(b, hW, wallC, front, side); rh = sp.rh; roofMat = sp.roofMat; }
       var bg = new T.Group(); mapG.add(bg); var fz = b.y + b.h - .2, dx = b.x + (b.doorX >= 0 ? b.doorX : (b.w / 2 | 0)) + .5;
       // PORCHE : encadrement de porte en relief, auvent, paillasson, lampe — on voit tout de suite où entrer
@@ -977,7 +997,13 @@ var GFX = (function () {
   var QSOK = false; function qsInit() { if (QSOK || !window.QS) return QSOK; try { QS.load(T); ['buzzed', 'long', 'buns', 'simpleparted'].forEach(function (hs) { ['m', 'f'].forEach(function (sx) { QS.monReady({ o: 'suit', pat: 6, c1: '#888888', c2: '#444444', c3: '#222222', hair: hs, beard: 1 }, sx); }); }); QSOK = true; } catch (e) { console.warn(e); } return QSOK; }
   function qsReady(name) { if (!qsInit()) return false; var L = ART.LOOK[name]; if (!L) return false; var r = trainerRec(L); return QS.monReady(r.R, r.sex); }
   // construit le vrai perso 3D (pour l'artwork ou pour la scène de combat)
-  function trainerBody(name) { var L = ART.LOOK[name]; if (!L || !qsReady(name)) return null; var r = trainerRec(L), m = QS.mon(r.R, r.sex); if (!m) return null; m.L = L; return m; }
+  function trainerBody(name) { var L = ART.LOOK[name]; if (!L || !qsReady(name)) return null; var r = trainerRec(L), m = QS.mon(r.R, r.sex); if (!m) return null; m.L = L;
+    var kid = /^kid/.test(name) || L.kid; if (kid) { m.g.scale.multiplyScalar(.72); m.o.traverse(function (q) { if (q.isBone && q.name === 'Head') q.scale.setScalar(1.18); }); }
+    if (L.pack) { var sp = handBone(m, 'spine_03'); if (sp) { var ws = sp.getWorldScale(new T.Vector3()).x || 1, pk = new T.Group(); pk.scale.setScalar(1 / ws); sp.add(pk); var PM = new T.MeshStandardMaterial({ color: new T.Color(hx(L.pack)), roughness: .7 }), PD = new T.MeshStandardMaterial({ color: new T.Color(hx(L.pack)).offsetHSL(0, 0, -.15), roughness: .8 });
+      var bag = rbox(pk, .3, .36, .16, PM, 0, 0, 0, .06); bag.position.set(0, .02, -.2); var pocket = rbox(pk, .22, .14, .06, PD, 0, -.08, -.29, .03);
+      [-1, 1].forEach(function (sd) { var st = new T.Mesh(new T.TorusGeometry(.13, .016, 6, 16, Math.PI), PD); st.rotation.set(0, Math.PI / 2, 0); st.position.set(sd * .09, .06, -.08); pk.add(st); });
+      pk.rotation.x = 0; } }
+    return m; }
   function freeze(m, clip, t) { var a = m.A[clip] || m.A.Idle_Loop; if (!a) return; Object.keys(m.A).forEach(function (k) { m.A[k].stop(); }); a.reset(); a.play(); a.setEffectiveWeight(1); a.paused = false; m.mix.update(0); m.mix.setTime ? m.mix.setTime(t) : m.mix.update(t); a.paused = true; m.o.updateMatrixWorld(true); }
   function handBone(m, n) { var b = null; m.o.traverse(function (q) { if (q.isBone && q.name === n) b = q; }); return b; }
   function artFromBody(name, view, rim) { var m = trainerBody(name); if (!m) return null; var L = m.L, w = 448, h = 704;
