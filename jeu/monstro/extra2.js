@@ -231,7 +231,7 @@ var TILEACT = {
   // intro « VS » des champions, du Conseil, du rival et des boss
   function vsIntro(tr, short) { var TO = short ? 1.15 : 2.25;
     var ty = ARTY[MAP.id] || (/Dylan/.test(tr.name) ? 'rival' : /Masque|Brouill/.test(tr.name) ? 'nox' : tr.boss ? 'boss' : 'dresseur'), col = TYCOL[ty] || (ty === 'rival' ? '#3a7ae0' : ty === 'nox' ? '#9a40ff' : ty === 'dresseur' ? ((ZPAL[zoneKind()] || ZPAL.route)[0]) : '#ff3f8e');
-    var me = GFX.trainerArt('hero'), him = GFX.trainerArt(tr.look), t = 0, hit = 0, lab = TYN[ty] || (ty === 'rival' ? 'RIVAL' : ty === 'nox' ? 'BROUILLEURS' : ty === 'dresseur' ? 'DRESSEUR' : 'BOSS');
+    var me = GFX.trainerArt('hero'), him = GFX.trainerArt(tr.look), him2 = tr.look2 ? GFX.trainerArt(tr.look2) : null, t = 0, hit = 0, lab = TYN[ty] || (ty === 'rival' ? 'RIVAL' : ty === 'nox' ? 'BROUILLEURS' : ty === 'dresseur' ? 'DRESSEUR' : 'BOSS');
     function sil(img, colr) { var k2 = '_s' + colr; if (img[k2]) return img[k2]; var o = document.createElement('canvas'); o.width = img.width; o.height = img.height; var x = o.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = colr; x.fillRect(0, 0, o.width, o.height); return (img[k2] = o); }
     SND.whoosh && SND.whoosh();
     return new Promise(function (res) { var L = UI.push({ draw: function (c, dt) { t += dt; var X0 = -107, W = 854, H = 480, k = Math.min(1, t * 2.6), e = 1 - Math.pow(1 - k, 3), out = t > TO ? Math.min(1, (t - TO) * 4) : 0, i;
@@ -251,7 +251,7 @@ var TILEACT = {
         c.drawImage(img, -ww / 2, -hh, ww, hh); if (rev < 1) { c.globalAlpha = 1 - rev; c.drawImage(sil(img, '#ffffff'), -ww / 2, -hh, ww, hh); } c.restore(); }
       var bob = Math.sin(t * 3) * 3;
       art(me, 120, 520 + bob, 470, false, '#60b0ff', -(1 - e) * 420);
-      art(him, 560, 512 - bob, 470, true, col, (1 - e) * 420);
+      if (him2) { art(him2, 640, 520 - bob, 430, true, col, (1 - e) * 460); art(him, 500, 512 - bob, 455, true, col, (1 - e) * 420); } else art(him, 560, 512 - bob, 470, true, col, (1 - e) * 420);
       // bandeaux des noms
       function band(x, y, wdt, txt, sub, cl, dir) { c.save(); c.translate(x + dir * (1 - e) * 600, y); c.transform(1, 0, -.25, 1, 0, 0); c.fillStyle = 'rgba(10,4,20,.85)'; c.fillRect(0, 0, wdt, 46); c.fillStyle = cl; c.fillRect(0, 0, 7, 46); c.fillRect(0, 42, wdt, 4); c.restore();
         c.save(); c.translate(x + dir * (1 - e) * 600 + 18, y); c.fillStyle = '#fff'; c.font = 'italic 900 26px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.shadowColor = cl; c.shadowBlur = 10; c.fillText(txt, 0, 7); if (sub) { c.font = 'bold 12px sans-serif'; c.fillStyle = cl; c.shadowBlur = 0; c.fillText(sub, 4, -14); } c.restore(); }

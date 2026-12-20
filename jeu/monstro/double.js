@@ -107,7 +107,7 @@
     var hd = UI.push(hud()); run.hud = hd;
     SND.music(o.music || 'battle');
     await transition('trainer');
-    GFX.battleSetup(o.bg || 'route'); GFX.duo(true); GFX.setTrainer(tr.look);
+    GFX.battleSetup(o.bg || 'route'); GFX.duo(true); GFX.setTrainer(tr.look, tr.look2);
     await GFX.battleIntro();
     await bmsg(tr.name + ' veulent se battre ! C\'est un COMBAT DOUBLE !'); await GFX.trainerOut();
     await bmsg(tr.name + ' envoient ' + SP[foeTeam[0].id][0].toUpperCase() + ' et ' + SP[foeTeam[1].id][0].toUpperCase() + ' !');
@@ -162,7 +162,8 @@
     var d = n.def, tr = d.trainer; if (!tr || !tr.dbl) return tb0(n);
     if (d.text) await UI.say(d.text, { who: tr.name });
     var team = tr.team.map(function (e) { return newMon(e[0], e[1], { nat: 0 }); });
-    var r = await runDouble({ trainer: { name: tr.name, look: d.look, team: team, money: tr.money, win: d.win }, bg: MAP.battleBg || 'route' });
+    var mt = NPC[d.id + 'b'], look2 = mt && mt.def ? mt.def.look : null;
+    var r = await runDouble({ trainer: { name: tr.name, look: d.look, look2: look2, team: team, money: tr.money, win: d.win }, bg: MAP.battleBg || 'route' });
     if (r === 'win') { S.beat[MAP.id + d.id] = 1; if (d.after) await UI.say(d.after, { who: tr.name }); }
     await afterBattle(r); return r;
   };

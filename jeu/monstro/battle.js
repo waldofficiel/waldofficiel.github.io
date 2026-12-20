@@ -49,7 +49,7 @@ async function runBattle(o) {
   if (LG) await legendReveal(foeTeam[0].id);
   GFX.battleSetup(o.bg || 'route');
   GFX.setMon('foe', foeTeam[0].id, foeTeam[0].shiny);
-  if (!wild) { GFX.hideMon('foe'); GFX.setTrainer(tr.look); }
+  if (!wild) { GFX.hideMon('foe'); GFX.setTrainer(tr.look, tr.look2); }
   await GFX.battleIntro();
   if (wild) { await GFX.arrive('foe'); SND.cry(foeTeam[0].id); BB.F.shown = true; await bmsg((isLegend(foeTeam[0].id) ? 'Le légendaire ' : 'Un ') + SP[foeTeam[0].id][0].toUpperCase() + (isLegend(foeTeam[0].id) ? ' attaque !' : ' sauvage apparaît !')); if (foeTeam[0].shiny) await bmsg('Il brille de mille feux ! ✨'); }
   else { await bmsg(tr.name + ' veut se battre !'); await GFX.trainerOut(); await bmsg(tr.name + ' envoie ' + SP[foeTeam[0].id][0].toUpperCase() + ' !'); BB.F.shown = true; GFX.setMon('foe', foeTeam[0].id, foeTeam[0].shiny); await GFX.enter('foe'); SND.cry(foeTeam[0].id); }

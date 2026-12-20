@@ -160,14 +160,18 @@ async function afterBattle(r) {
 }
 async function trainerSpot(n) {
   SND.excl();
-  await bubble(n);
-  // le dresseur vient vers toi
-  while (Math.abs(n.x - P.x) + Math.abs(n.y - P.y) > 1) { n.px = n.x; n.py = n.y; n.x += DX[n.dir]; n.y += DY[n.dir]; n.mv = 1; n.mk = 0; await waitMs(330); }
+  var mate = n.def.trainer && n.def.trainer.dbl ? NPC[n.def.id + 'b'] : null; // combat double : le partenaire réagit aussi
+  if (mate) mate.dir = n.dir;
+  await bubble(n, mate ? 2 : 1);
+  // le dresseur vient vers toi (son partenaire le suit, à côté)
+  while (Math.abs(n.x - P.x) + Math.abs(n.y - P.y) > 1) { n.px = n.x; n.py = n.y; n.x += DX[n.dir]; n.y += DY[n.dir]; n.mv = 1; n.mk = 0;
+    if (mate && Math.abs(mate.x - P.x) + Math.abs(mate.y - P.y) > 2) { var nx = mate.x + DX[n.dir], ny = mate.y + DY[n.dir]; if (!(nx === P.x && ny === P.y)) { mate.px = mate.x; mate.py = mate.y; mate.x = nx; mate.y = ny; mate.mv = 1; mate.mk = 0; } }
+    await waitMs(330); }
   P.dir = [1, 0, 3, 2][n.dir];
   await trainerBattle(n);
 }
 function waitMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-function bubble(n) { return new Promise(function (res) { var t = 0; var L = UI.push({ draw: function (c, dt) { t += dt; UI.box(286, 120, 68, 64, 'light'); UI.txt('!', 320, 134, '#e0307a', 34, 'center'); if (t > .8) { UI.remove(L); res(); } } }); }); }
+function bubble(n, k) { k = k || 1; return new Promise(function (res) { var t = 0; var L = UI.push({ draw: function (c, dt) { t += dt; for (var i = 0; i < k; i++) { var bx = k === 1 ? 286 : 244 + i * 84, pop = Math.min(1, t * 6) , yy = 120 - (1 - pop) * 14; UI.box(bx, yy, 68, 64, 'light'); UI.txt('!', bx + 34, yy + 14, '#e0307a', 34, 'center'); } if (t > .8) { UI.remove(L); res(); } } }); }); }
 async function trainerBattle(n) {
   var d = n.def, tr = d.trainer;
   if (d.text) await UI.say(d.text, { who: tr.name });

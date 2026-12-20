@@ -899,7 +899,7 @@ var GFX = (function () {
     B.light.intensity = kind === 'cave' || kind === 'tower' || kind === 'legend' ? .6 : .95;
     battle.fog = new T.Fog(new T.Color(gc).offsetHSL(0, 0, -.1), 18, 40);
     battle.background = new T.Color(0x000000);
-    tr3Clear('tr3'); tr3Clear('pl3'); dslot('foe', 0); dslot('me', 0); duo(false); [B.foe2, B.me2].forEach(function (q) { q.visible = false; q.userData.sh.visible = false; });
+    tr3Clear('tr3'); tr3Clear('tr3b'); tr3Clear('pl3'); dslot('foe', 0); dslot('me', 0); duo(false); [B.foe2, B.me2].forEach(function (q) { q.visible = false; q.userData.sh.visible = false; });
     mode = 'battle';
     B.foe.visible = B.me.visible = false; B.foe.userData.sh.visible = B.me.userData.sh.visible = false;
     bcam.position.set(6, 4, 10); bcam.lookAt(1.4, 1, -2.5); B.camK = 0;
@@ -1058,7 +1058,8 @@ var GFX = (function () {
     return tw(.7, function (q) { m.g.position.x = x0 + dir * q * 5; }).then(function () { tr3Clear(k); }); }
   function playerThrow() { tr3Clear('pl3'); var m = null; try { m = tr3('hero', 'me'); } catch (e) { console.warn(e); } if (!m) return Promise.resolve(); B.pl3 = m;
     var to = new T.Vector3(-2.3, 1.2, .9); return tw(.25, function () { }).then(function () { return tr3Throw(m, to); }).then(function () { return tw(.15, function () { }); }).then(function () { var mm = B.pl3; tr3Clear('pl3'); return null; }); }
-  function setTrainer(look) { tr3Clear('tr3'); if (!look) { B.trainer.visible = false; return; } var m3 = null; try { m3 = tr3(look, 'foe'); } catch (e) { console.warn(e); } if (m3) { B.tr3 = m3; B.trainer.visible = false; return; } B.trainer.material.map = tex(trainerArt(look), false); B.trainer.material.needsUpdate = true; B.trainer.scale.set(1, 1, 1); B.trainer.geometry.dispose(); B.trainer.geometry = new T.PlaneGeometry(1.75, 2.92); B.trainer.position.set(3.1, 1.6, -4.6); B.trainer.visible = true; }
+  function setTrainer(look, look2) { tr3Clear('tr3'); tr3Clear('tr3b'); if (!look) { B.trainer.visible = false; return; } var m3 = null, m4 = null; try { m3 = tr3(look, 'foe'); if (look2) m4 = tr3(look2, 'foe'); } catch (e) { console.warn(e); }
+    if (m3) { B.tr3 = m3; B.trainer.visible = false; if (m4) { B.tr3b = m4; m3.g.position.set(2.9, .18, -6.6); m3.g.rotation.y = -.15; m4.g.position.set(5.3, .18, -6.1); m4.g.rotation.y = -.55; } return; } B.trainer.material.map = tex(trainerArt(look), false); B.trainer.material.needsUpdate = true; B.trainer.scale.set(1, 1, 1); B.trainer.geometry.dispose(); B.trainer.geometry = new T.PlaneGeometry(1.75, 2.92); B.trainer.position.set(3.1, 1.6, -4.6); B.trainer.visible = true; }
   function tw(d, f) { return new Promise(function (res) { tweens.push({ t: 0, d: d, f: f, done: res }); }); }
   function emit(x, y, z, col, n, spd, life, grav, spread) {
     var c = new T.Color(col);
@@ -1314,7 +1315,8 @@ var GFX = (function () {
   }
   var CAM0 = new T.Vector3(-.2, 2.8, 9.4);
   function battleIntro() { return tw(1.1, function (k) { var e = 1 - Math.pow(1 - k, 3); bcam.position.set(6 - 6.2 * e, 4 - 1.2 * e, 10 - .6 * e); bcam.lookAt(1.4 - 1.0 * e, 1.1 - .55 * e, -2.5 + .9 * e); }); }
-  function trainerOut() { if (B.tr3) { var m = B.tr3; return tr3Throw(m, new T.Vector3(3.1, 1.4, -4.6)).then(function () { return tr3Leave(m, 'tr3'); }); } var t = B.trainer; if (!t.visible) return Promise.resolve(); return tw(.45, function (k) { t.position.x = 2.6 + k * 6; }).then(function () { t.visible = false; }); }
+  function trainerOut() { if (B.tr3) { var m = B.tr3, m2 = B.tr3b; if (m2) { var a = B.duo ? DPOS.foe[0] : [3.1, -4.6], b = B.duo ? DPOS.foe[1] : [3.1, -4.6]; return Promise.all([tr3Throw(m, new T.Vector3(a[0], 1.3, a[1])), tw(.18, function () { }).then(function () { return tr3Throw(m2, new T.Vector3(b[0], 1.3, b[1])); })]).then(function () { return Promise.all([tr3Leave(m, 'tr3'), tr3Leave(m2, 'tr3b')]); }); }
+    return tr3Throw(m, new T.Vector3(3.1, 1.4, -4.6)).then(function () { return tr3Leave(m, 'tr3'); }); } var t = B.trainer; if (!t.visible) return Promise.resolve(); return tw(.45, function (k) { t.position.x = 2.6 + k * 6; }).then(function () { t.visible = false; }); }
   function flash(v) { postMat.uniforms.uFlash.value = v; }
   function shake(side, n) { var s = sideSpr(side), u = UA(s); return tw(.4, function (k) { u.ox = Math.sin(k * 50) * .1 * (1 - k); }).then(function () { resetUA(s); }); }
   var camShake = 0, POSTON = !/[?&]nopost/.test(location.search);
@@ -1329,7 +1331,7 @@ var GFX = (function () {
     if (postMat.uniforms.uFlash.value > .001 && (!tweens.length || B.cin)) postMat.uniforms.uFlash.value *= .85;
     var scene, camera;
     if (mode === 'battle') {
-      scene = battle; camera = bcam; if (B.tr3) B.tr3.mix.update(dt); if (B.pl3) B.pl3.mix.update(dt);
+      scene = battle; camera = bcam; if (B.tr3) B.tr3.mix.update(dt); if (B.tr3b) B.tr3b.mix.update(dt); if (B.pl3) B.pl3.mix.update(dt);
       // respiration des monstros + balancement de caméra
       [B.foe, B.me, B.foe2, B.me2].forEach(function (s, j) {
         if (!s.userData.base || !s.userData.rig) return; auraTick(s, dt); var u = UA(s), w = s.userData.w, b = s.userData.base, rig = s.userData.rig, leg = s.userData.leg;
