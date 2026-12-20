@@ -174,7 +174,7 @@
       var tp = new T.Mesh(new T.SphereGeometry(hr * 1.0, 32, 10, 0, Math.PI * 2, 0, Math.PI / 2), bm); tp.scale.y = .25; tp.position.y = hr * 1.19; g.add(tp);
       var br2 = new T.Mesh(new T.CylinderGeometry(hr * 1.12, hr * 1.62, hr * .32, 36, 1, true), bm); br2.material.side = T.DoubleSide; br2.position.y = hr * .5; g.add(br2);
       var band = new T.Mesh(new T.CylinderGeometry(hr * 1.105, hr * 1.115, hr * .14, 32, 1, true), new T.MeshStandardMaterial({ color: C('#c8101c'), roughness: .6 })); band.position.y = hr * .68; g.add(band); }
-    else if (kind === 'cap') { var cm = new T.MeshStandardMaterial({ color: C('#151515'), roughness: .7 });
+    else if (kind === 'cap') { var cm = new T.MeshStandardMaterial({ color: C(R.capC || '#151515'), roughness: .7 });
       var cd = new T.Mesh(new T.SphereGeometry(hr * 1.06, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), cm); cd.scale.set(1, .72, 1.06); cd.position.y = hr * .48; g.add(cd);
       var vz = new T.Mesh(new T.CylinderGeometry(hr * 1.62, hr * 1.62, .012, 28, 1, false, -Math.PI * .27, Math.PI * .54), cm); vz.position.set(0, hr * .5, -hr * .1); vz.rotation.x = .1; g.add(vz);
       var bt = new T.Mesh(new T.SphereGeometry(.014, 10, 8), cm); bt.position.y = hr * 1.24; g.add(bt); }
@@ -344,7 +344,7 @@
     var P = { c1: R.c1, c2: R.c2, c3: R.c3, A: R.A, B: R.B, met: 0, rgh: .6, em: R.em || 0, hc: R.hc || '#222' }, o = buildRec(R, sex, P); delete RC0._;
     o.updateMatrixWorld(true); var bb = new T.Box3().setFromObject(o), h = Math.max(.5, bb.max.y - bb.min.y); if (h > 2.4) h = sex === 'm' ? 1.81 : 1.77;
     var s = 1.95 / h, g = new T.Group(); o.scale.setScalar(s); g.add(o); g.rotation.y = 0; if (R.headS) o.traverse(function (q) { if (q.isBone && q.name === 'Head') q.scale.setScalar(R.headS); });
-    var mix = new T.AnimationMixer(o), CLP = clips(sex), A = {}; ['Zombie_Idle_Loop', 'Zombie_Walk_Fwd_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Zombie_Scratch', 'Death01', 'Hit_Chest', 'Crouch_Fwd_Loop', 'Crouch_Idle_Loop', 'Walk_Loop', 'Idle_Loop', 'Punch_Cross', 'Melee_Hook'].forEach(function (k) { if (CLP[k]) A[k] = mix.clipAction(CLP[k]); });
+    var mix = new T.AnimationMixer(o), CLP = clips(sex), A = {}; ['Zombie_Idle_Loop', 'Zombie_Walk_Fwd_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Zombie_Scratch', 'Death01', 'Hit_Chest', 'Crouch_Fwd_Loop', 'Crouch_Idle_Loop', 'Walk_Loop', 'Idle_Loop', 'Punch_Cross', 'Melee_Hook', 'OverhandThrow', 'Idle_FoldArms_Loop', 'Idle_Talking_Loop', 'Yes', 'Interact', 'Hit_Knockback', 'Dance_Loop'].forEach(function (k) { if (CLP[k]) A[k] = mix.clipAction(CLP[k]); });
     return { g: g, o: o, mix: mix, A: A }; };
   function toolOf(q) { while (q) { if (q.userData && q.userData.tool) return true; q = q.parent; } return false; }
   function isChild(q, p) { while (q) { if (q === p) return true; q = q.parent; } return false; }

@@ -37,7 +37,7 @@ var UI = (function () {
   function img(c, px, py, w, h, smooth) { x.imageSmoothingEnabled = !!smooth; x.drawImage(c, px, py, w, h); x.imageSmoothingEnabled = false; }
   function arrow(px, py, col) { x.fillStyle = col || '#ff4fa8'; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 10, py + 8); x.lineTo(px, py + 16); x.closePath(); x.fill(); }
   // ---------- touches ----------
-  function press(b) { if (!held[b]) q.push(b); held[b] = true; rep[b] = .32; }
+  var ord = []; function press(b) { if (!held[b]) q.push(b); held[b] = true; rep[b] = .32; var i = ord.indexOf(b); if (i >= 0) ord.splice(i, 1); ord.push(b); }
   function release(b) { held[b] = false; }
   function tickRepeat(dt) { ['up', 'down', 'left', 'right'].forEach(function (b) { if (held[b]) { rep[b] -= dt; if (rep[b] <= 0) { rep[b] = .09; if (layers.length) q.push(b); } } }); }
   function pop() { return q.shift(); }
@@ -87,6 +87,6 @@ var UI = (function () {
   async function yesno(s, opts) { await say(s); var L = still(s); var r = await choose(opts || ['OUI', 'NON']); remove(L); return r === 0; }
   async function pick(s, opts, o) { await say(s); var L = still(s); var r = await choose(opts, o); remove(L); return r; }
   return { init: init, box: box, txt: txt, wrap: wrap, hpBar: hpBar, typeTag: typeTag, img: img, arrow: arrow, rr: rr, ctx: function () { return x; },
-    press: press, release: release, tickRepeat: tickRepeat, held: held, pop: pop, clearQ: clearQ, push: push, remove: remove, top: top, draw: draw, input: input, layers: function () { return layers; },
+    press: press, release: release, ord: ord, tickRepeat: tickRepeat, held: held, pop: pop, clearQ: clearQ, push: push, remove: remove, top: top, draw: draw, input: input, layers: function () { return layers; },
     say: say, choose: choose, yesno: yesno, pick: pick, still: still };
 })();

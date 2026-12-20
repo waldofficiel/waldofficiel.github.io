@@ -231,15 +231,33 @@ var TILEACT = {
   // intro « VS » des champions, du Conseil, du rival et des boss
   function vsIntro(tr, short) { var TO = short ? 1.15 : 2.25;
     var ty = ARTY[MAP.id] || (/Dylan/.test(tr.name) ? 'rival' : /Masque|Brouill/.test(tr.name) ? 'nox' : tr.boss ? 'boss' : 'dresseur'), col = TYCOL[ty] || (ty === 'rival' ? '#3a7ae0' : ty === 'nox' ? '#9a40ff' : ty === 'dresseur' ? ((ZPAL[zoneKind()] || ZPAL.route)[0]) : '#ff3f8e');
-    var me = GFX.portrait3d('hero'), him = GFX.portrait3d(tr.look), t = 0, hit = 0, lab = TYN[ty] || (ty === 'rival' ? 'RIVAL' : ty === 'nox' ? 'BROUILLEURS' : ty === 'dresseur' ? 'DRESSEUR' : 'BOSS');
+    var me = GFX.trainerArt('hero'), him = GFX.trainerArt(tr.look), t = 0, hit = 0, lab = TYN[ty] || (ty === 'rival' ? 'RIVAL' : ty === 'nox' ? 'BROUILLEURS' : ty === 'dresseur' ? 'DRESSEUR' : 'BOSS');
+    function sil(img, colr) { var k2 = '_s' + colr; if (img[k2]) return img[k2]; var o = document.createElement('canvas'); o.width = img.width; o.height = img.height; var x = o.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = colr; x.fillRect(0, 0, o.width, o.height); return (img[k2] = o); }
     SND.whoosh && SND.whoosh();
-    return new Promise(function (res) { var L = UI.push({ draw: function (c, dt) { t += dt; var X0 = -107, W = 854, H = 480, k = Math.min(1, t * 3.2), e = 1 - Math.pow(1 - k, 3), out = t > TO ? Math.min(1, (t - TO) * 4) : 0;
+    return new Promise(function (res) { var L = UI.push({ draw: function (c, dt) { t += dt; var X0 = -107, W = 854, H = 480, k = Math.min(1, t * 2.6), e = 1 - Math.pow(1 - k, 3), out = t > TO ? Math.min(1, (t - TO) * 4) : 0, i;
       c.save(); c.fillStyle = '#0a0410'; c.fillRect(X0, 0, W, H);
-      for (var i = 0; i < 46; i++) { var yy = (i * 37 + t * 900 * (i % 3 + 1)) % H; c.fillStyle = 'rgba(255,255,255,' + (.05 + (i % 4) * .03) + ')'; c.fillRect(X0, yy, W, 2); }
-      // bande du haut (joueur) et du bas (adversaire)
-      c.save(); c.translate((1 - e) * -W, 0); var g1 = c.createLinearGradient(X0, 0, X0 + W, 0); g1.addColorStop(0, '#1a3aa0'); g1.addColorStop(1, '#40a0ff'); c.fillStyle = g1; c.beginPath(); c.moveTo(X0, 40); c.lineTo(X0 + W, 10); c.lineTo(X0 + W, 210); c.lineTo(X0, 240); c.fill(); c.drawImage(me, 40, 10, 150, 225); c.fillStyle = '#fff'; c.font = 'italic bold 26px sans-serif'; c.textAlign = 'left'; c.fillText(S.name, 210, 150); c.restore();
-      c.save(); c.translate((1 - e) * W, 0); var g2 = c.createLinearGradient(X0, 0, X0 + W, 0); g2.addColorStop(0, '#200a30'); g2.addColorStop(1, col); c.fillStyle = g2; c.beginPath(); c.moveTo(X0, 270); c.lineTo(X0 + W, 240); c.lineTo(X0 + W, 470); c.lineTo(X0, 480); c.fill(); c.drawImage(him, 450, 240, 160, 240); c.fillStyle = '#fff'; c.font = 'italic bold 26px sans-serif'; c.textAlign = 'right'; c.fillText(tr.name.toUpperCase(), 440, 380); c.fillStyle = col; c.font = 'bold 14px sans-serif'; c.fillText(lab, 440, 404); c.restore();
-      if (t > .35) { if (!hit) { hit = 1; SND.hit && SND.hit(1); } var vk = Math.min(1, (t - .35) * 6), sc = 1 + (1 - vk) * 2.5 + Math.sin(t * 20) * .02; c.save(); c.translate(320, 240); c.scale(sc, sc); c.rotate(-.1); c.font = 'italic 900 92px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 10; c.strokeStyle = '#1a0420'; c.strokeText('VS', 0, 0); var gv = c.createLinearGradient(0, -40, 0, 40); gv.addColorStop(0, '#ffffff'); gv.addColorStop(.5, '#ffd0f0'); gv.addColorStop(1, '#ff3f8e'); c.fillStyle = gv; c.shadowColor = col; c.shadowBlur = 30; c.fillText('VS', 0, 0); c.restore();
+      // deux moitiés en biais : bleu (toi) / couleur de l'adversaire, séparées par un éclair blanc
+      var sp = (1 - e) * 500, mx = 320 + Math.sin(t * 2) * 4;
+      c.save(); c.translate(-sp, 0); var g1 = c.createLinearGradient(X0, 0, mx, 0); g1.addColorStop(0, '#0a1a60'); g1.addColorStop(1, '#2f7ae8'); c.fillStyle = g1; c.beginPath(); c.moveTo(X0, 0); c.lineTo(mx + 70, 0); c.lineTo(mx - 70, H); c.lineTo(X0, H); c.fill(); c.restore();
+      c.save(); c.translate(sp, 0); var g2 = c.createLinearGradient(mx, 0, X0 + W, 0); g2.addColorStop(0, col); g2.addColorStop(1, '#200a30'); c.fillStyle = g2; c.beginPath(); c.moveTo(mx + 70, 0); c.lineTo(X0 + W, 0); c.lineTo(X0 + W, H); c.lineTo(mx - 70, H); c.fill(); c.restore();
+      // lignes de vitesse qui partent du centre
+      c.save(); c.translate(mx, 240); for (i = 0; i < 40; i++) { var an = i / 40 * 6.283 + t * .3, r0 = 60 + ((i * 53 + t * 900) % 500); c.strokeStyle = 'rgba(255,255,255,' + (.06 + (i % 3) * .04) + ')'; c.lineWidth = 2 + (i % 3) * 2; c.beginPath(); c.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); c.lineTo(Math.cos(an) * (r0 + 120), Math.sin(an) * (r0 + 120)); c.stroke(); } c.restore();
+      // éclair central
+      c.save(); c.shadowColor = '#fff'; c.shadowBlur = 24; c.fillStyle = '#fff'; c.beginPath(); var zz = [[70, 0], [20, 150], [50, 160], [-10, 330], [20, 335], [-70, 480], [-60, 480], [-30, 340], [-60, 330], [0, 170], [-30, 160], [80, 0]]; zz.forEach(function (q, n) { var yy2 = q[1] * Math.min(1, e * 1.4); n ? c.lineTo(mx + q[0] * .5, yy2) : c.moveTo(mx + q[0] * .5, yy2); }); c.fill(); c.restore();
+      // artworks : silhouette blanche puis couleur (comme les vieux jeux), ombre décalée de la couleur de l'équipe
+      var rev = Math.min(1, Math.max(0, (t - .45) * 3));
+      function art(img, x, y, hh, flip, tc, dx) { var ww = hh * img.width / img.height; c.save(); c.translate(x + dx, y); if (flip) c.scale(-1, 1);
+        c.globalAlpha = .55; c.drawImage(sil(img, tc), -ww / 2 + 14, -hh + 8, ww, hh); c.globalAlpha = 1;
+        c.drawImage(img, -ww / 2, -hh, ww, hh); if (rev < 1) { c.globalAlpha = 1 - rev; c.drawImage(sil(img, '#ffffff'), -ww / 2, -hh, ww, hh); } c.restore(); }
+      var bob = Math.sin(t * 3) * 3;
+      art(me, 120, 520 + bob, 470, false, '#60b0ff', -(1 - e) * 420);
+      art(him, 560, 512 - bob, 470, true, col, (1 - e) * 420);
+      // bandeaux des noms
+      function band(x, y, wdt, txt, sub, cl, dir) { c.save(); c.translate(x + dir * (1 - e) * 600, y); c.transform(1, 0, -.25, 1, 0, 0); c.fillStyle = 'rgba(10,4,20,.85)'; c.fillRect(0, 0, wdt, 46); c.fillStyle = cl; c.fillRect(0, 0, 7, 46); c.fillRect(0, 42, wdt, 4); c.restore();
+        c.save(); c.translate(x + dir * (1 - e) * 600 + 18, y); c.fillStyle = '#fff'; c.font = 'italic 900 26px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.shadowColor = cl; c.shadowBlur = 10; c.fillText(txt, 0, 7); if (sub) { c.font = 'bold 12px sans-serif'; c.fillStyle = cl; c.shadowBlur = 0; c.fillText(sub, 4, -14); } c.restore(); }
+      band(-80, 400, 290, S.name || 'Toi', '', '#60b0ff', -1); band(470, 40, 290, tr.name, lab, col, 1);
+      if (t > .35) { if (!hit) { hit = 1; SND.hit && SND.hit(1); GFX.shake && 0; } var vk = Math.min(1, (t - .35) * 6), sc = 1 + (1 - vk) * 2.5 + Math.sin(t * 20) * .02; c.save(); c.translate(mx, 240); c.scale(sc, sc); c.rotate(-.12); c.font = 'italic 900 104px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.lineWidth = 14; c.strokeStyle = '#140a1c'; c.strokeText('VS', 0, 0); var gv = c.createLinearGradient(0, -50, 0, 50); gv.addColorStop(0, '#fff8c0'); gv.addColorStop(.5, '#ffc020'); gv.addColorStop(1, '#ff5020'); c.fillStyle = gv; c.shadowColor = '#ffb020'; c.shadowBlur = 30; c.fillText('VS', 0, 0); c.restore();
         if (t < .55) { c.fillStyle = 'rgba(255,255,255,' + (1 - (t - .35) * 5) + ')'; c.fillRect(X0, 0, W, H); } }
       if (out) { c.fillStyle = 'rgba(255,255,255,' + out + ')'; c.fillRect(X0, 0, W, H); }
       c.restore(); if (t > TO + .25) { UI.remove(L); res(); } } }); });

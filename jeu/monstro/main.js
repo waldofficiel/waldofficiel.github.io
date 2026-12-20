@@ -68,7 +68,7 @@ function updateChars(dt) {
 // ------------------------------------------------------------ déplacement
 var DX = [0, 0, -1, 1], DY = [1, -1, 0, 0];
 var BTN2DIR = { down: 0, up: 1, left: 2, right: 3 };
-function heldDir() { var o = ['up', 'down', 'left', 'right']; for (var i = 0; i < 4; i++) if (UI.held[o[i]]) return BTN2DIR[o[i]]; return -1; }
+function heldDir() { var O = UI.ord || []; for (var j = O.length - 1; j >= 0; j--) if (BTN2DIR[O[j]] !== undefined && UI.held[O[j]]) return BTN2DIR[O[j]]; var o = ['up', 'down', 'left', 'right']; for (var i = 0; i < 4; i++) if (UI.held[o[i]]) return BTN2DIR[o[i]]; return -1; }
 var turnT = 0;
 function worldUpdate(dt) {
   // PNJ qui se baladent

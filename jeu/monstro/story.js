@@ -295,9 +295,12 @@ function bindInput() {
     function spin(t) { if (pid !== 'dpad2' || !liveOn()) return false; var r = pad.getBoundingClientRect(), x = (t.clientX - r.left - r.width / 2) / (r.width / 2); RT().v = Math.abs(x) < .2 ? 0 : -Math.max(-1, Math.min(1, x)); RT().t = performance.now(); var k = pad.querySelector('b'); if (k) k.style.transform = 'translate(' + Math.max(-1, Math.min(1, x)) * 30 + '%,0)'; return true; }
     function unspin() { if (pid === 'dpad2') { RT().v = 0; var k = pad.querySelector('b'); if (k) k.style.transform = ''; } }
     function set(d) { if (d === curD) return; if (curD) UI.release(curD); curD = d; pad.querySelectorAll('[data-d]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-d') === d); }); if (d) { UI.press(d); if (navigator.vibrate) navigator.vibrate(6); } var kb = pad.querySelector('b'); if (kb) kb.style.transform = d ? 'translate(' + (d === 'left' ? -22 : d === 'right' ? 22 : 0) + '%,' + (d === 'up' ? -22 : d === 'down' ? 22 : 0) + '%)' : ''; }
-    pad.addEventListener('touchstart', function (e) { e.preventDefault(); SND.ctx(); if (!spin(e.touches[0])) set(at(e.touches[0])); }, { passive: false });
-    pad.addEventListener('touchmove', function (e) { e.preventDefault(); if (!spin(e.touches[0])) set(at(e.touches[0])); }, { passive: false });
-    pad.addEventListener('touchend', function (e) { e.preventDefault(); unspin(); set(null); });
+    // on suit LE doigt posé sur la croix (identifiant), pas le premier doigt de l'écran : on peut courir avec B en même temps
+    var tid = null; function mine(e) { var L2 = e.targetTouches, i; for (i = 0; i < L2.length; i++) if (L2[i].identifier === tid) return L2[i]; return null; }
+    pad.addEventListener('touchstart', function (e) { e.preventDefault(); SND.ctx(); var t0 = e.changedTouches[0]; tid = t0.identifier; if (!spin(t0)) set(at(t0)); }, { passive: false });
+    pad.addEventListener('touchmove', function (e) { e.preventDefault(); var t1 = mine(e); if (!t1) return; if (!spin(t1)) set(at(t1)); }, { passive: false });
+    function tEnd(e) { e.preventDefault(); for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === tid) { tid = null; unspin(); set(null); } }
+    pad.addEventListener('touchend', tEnd); pad.addEventListener('touchcancel', tEnd);
     pad.addEventListener('mousedown', function (e) { SND.ctx(); if (!spin(e)) set(at(e)); var mv = function (ev) { if (!spin(ev)) set(at(ev)); }, upf = function () { unspin(); set(null); window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', upf); }; window.addEventListener('mousemove', mv); window.addEventListener('mouseup', upf); });
   } });
 }

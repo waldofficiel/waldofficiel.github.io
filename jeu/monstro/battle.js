@@ -54,7 +54,7 @@ async function runBattle(o) {
   if (wild) { await GFX.arrive('foe'); SND.cry(foeTeam[0].id); BB.F.shown = true; await bmsg((isLegend(foeTeam[0].id) ? 'Le légendaire ' : 'Un ') + SP[foeTeam[0].id][0].toUpperCase() + (isLegend(foeTeam[0].id) ? ' attaque !' : ' sauvage apparaît !')); if (foeTeam[0].shiny) await bmsg('Il brille de mille feux ! ✨'); }
   else { await bmsg(tr.name + ' veut se battre !'); await GFX.trainerOut(); await bmsg(tr.name + ' envoie ' + SP[foeTeam[0].id][0].toUpperCase() + ' !'); BB.F.shown = true; GFX.setMon('foe', foeTeam[0].id, foeTeam[0].shiny); await GFX.enter('foe'); SND.cry(foeTeam[0].id); }
   var pi = firstAlive(S.party);
-  await sendOut(pi);
+  BB.first = 1; await sendOut(pi);
   if (GFX.weather) GFX.weather('');
   var sp1 = effStat(BB.P, 'spe') >= effStat(BB.F, 'spe'); await XB.onEnter(sp1 ? BB.P : BB.F); await XB.onEnter(sp1 ? BB.F : BB.P);
   var res;
@@ -112,6 +112,7 @@ function legendReveal(id) { var t = 0, done = 0, s = typeof silh === 'function' 
 async function sendOut(i) {
   var m = S.party[i]; BB.P = fighter(m, 'me'); BB.P.idx = i; BB.part[i] = 1;
   await bmsg('Vas-y, ' + monName(m).toUpperCase() + ' !');
+  if (BB.first && GFX.playerThrow) { BB.first = 0; try { await GFX.playerThrow(); } catch (e) { } }
   GFX.setMon('me', m.id, m.shiny); BB.P.shown = true; SND.ball(); await GFX.enter('me'); SND.cry(m.id);
   if (BB.F && BB.F.shown) await XB.onEnter(BB.P);
 }
