@@ -1993,7 +1993,9 @@ var MON3D = (function () {
   // Taupix : mottes de terre collées sur le dos + petite queue
   POST[35] = function (rig, fo, c, id) { var bd = rig.body, top = topOf(bd), D = toon('#5a3a1e'); D.flatShading = true;
     [[.35, -.35, .06], [.22, .4, .07], [.5, .15, .05], [.28, -.05, .045], [.45, -.6, .04]].forEach(function (s, k) { var m = new T.Mesh(G('clod', function () { return new T.DodecahedronGeometry(1, 0); }), D); m.scale.set(s[2], s[2] * .8, s[2] * .45); m.rotation.z = k; stick(top, bd, m, s[0], s[1], s[2] * .2); });
-    var h = surf(top, bd, .14, 0); if (h) { var t = E(bd, fo.body.material, h.p.x, h.p.y, h.p.z - .02, .05, .05, .07, .01); t.rotation.x = .6; } };
+    // queue : rayon seulement contre le CORPS (avant il touchait une patte arrière → queue qui flottait)
+    top.updateMatrixWorld(true); var B = fo.body, o = bd.localToWorld(new T.Vector3(0, .22, -4)), dr = new T.Vector3(0, 0, 1).transformDirection(bd.matrixWorld), hit = new T.Raycaster(o, dr).intersectObject(B, false)[0];
+    if (hit) { var p = bd.worldToLocal(hit.point.clone()); var t = E(bd, B.material, p.x, p.y - .01, p.z + .035, .045, .045, .075, .01); t.rotation.x = .7; } };
   // Glouglou / Sardinou (poissons) : nageoires à rayons, opercules, reflets d'écailles
   [25, 86].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var B = fo.body, bs = B.scale, bp = B.position, FIN = toon(shade(c[0], -.12)), SH = toon('#ffffff', { em: '#a8e0ff', ei: .5 });
     [-1, 1].forEach(function (s) { var op = E(B.parent, toon(shade(c[0], -.2)), s * bs.x * .78, bp.y + bs.y * .05, bp.z + bs.z * .35, .012, bs.y * .55, bs.z * .22, .004); op.rotation.y = s * .6; });
