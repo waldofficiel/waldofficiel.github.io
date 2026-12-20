@@ -1962,6 +1962,18 @@ var MON3D = (function () {
   [10, 11, 12].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var B = fo.body, P0 = B.parent, bp = B.position, bs = B.scale, MA = B.material, MB = toon(shade(c[0], -.1));
     for (var r = 0; r < 4; r++) for (var k = 0; k < 7; k++) { var an = (k / 6 - .5) * 1.9 + (r % 2 ? .13 : 0), v = .55 - r * .26, cr = Math.sqrt(Math.max(.05, 1 - v * v)); if (Math.abs(an) > 1.05 && r === 3) continue;
       var fg = grp(P0, bp.x + Math.sin(an) * bs.x * cr * 1.0, bp.y + v * bs.y, bp.z - Math.cos(an) * bs.z * cr * 1.0); fg.rotation.order = 'YXZ'; fg.rotation.set(Math.PI - .25, Math.PI - an, 0); featherG(fg, r % 2 ? MB : MA, bs.y * .34, bs.x * .17); } }; });
+  // Zappy / Zapzap : bande sombre sur le dos (comme un vrai hamster) + éclair peint ; décalque si le dos est une ellipsoïde
+  function backTex(kind, col) { var key = 'bk' + kind + col; if (TX[key]) return TX[key]; var c2 = cv(128), x = c2.getContext('2d');
+    if (kind === 'stripe') { var g = x.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.3, col); g.addColorStop(.7, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(30, 0, 68, 128); }
+    else { x.fillStyle = col; x.beginPath(); [[70, 4], [34, 66], [60, 66], [44, 124], [96, 50], [68, 50], [86, 4]].forEach(function (q, i) { i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); }); x.closePath(); x.fill(); x.lineWidth = 6; x.strokeStyle = '#1a1020'; x.stroke(); }
+    return (TX[key] = tex(c2)); }
+  [13, 14].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var B = fo.body; if (!B || !B.isMesh || !(B.geometry.type === 'SphereGeometry' || B.userData.def != null)) return; decal(B, [0, .2, -1], .28, .9, backTex('stripe', 'rgba(30,20,20,.35)')); }; });
+  [18, 19].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var B = fo.body; if (!B || !B.isMesh || !(B.geometry.type === 'SphereGeometry' || B.userData.def != null)) return;
+    decal(B, [0, .15, -1], .3, .9, backTex('stripe', 'rgba(20,70,90,.55)'));
+    if (id === 19) decal(B, [0, .05, -1], .4, .5, backTex('bolt', '#ffd838')).renderOrder = 3; }; });
+  // Cailloux / Rocard / Montagnor : cailloux incrustés et touffes de mousse sur le dos
+  [20, 21, 22].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var B = fo.body, P0 = B.parent, bp = B.position, bs = B.scale, RK = toon(shade(c[0], -.12)); RK.flatShading = true; var MS = toon('#5f9a40'); MS.flatShading = true;
+    var R = mulb(id * 13); for (var k = 0; k < 7; k++) { var a = (R() - .5) * 2.2, v = R() * .9 - .2, cr = Math.sqrt(Math.max(.1, 1 - v * v)) * .93, m = new T.Mesh(G('pebI', function () { return new T.DodecahedronGeometry(1, 0); }), k % 3 ? RK : MS); m.position.set(bp.x + Math.sin(a) * bs.x * cr, bp.y + v * bs.y, bp.z - Math.cos(a) * bs.z * cr); var ss = (k % 3 ? .03 : .045) + R() * .025; m.scale.set(ss, ss * (k % 3 ? .8 : .45), ss); m.rotation.set(R() * 3, R() * 3, 0); m.castShadow = true; P0.add(m); outline(m, .005); } }; });
   // Glouglou / Sardinou (poissons) : nageoires à rayons, opercules, reflets d'écailles
   [25, 86].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var B = fo.body, bs = B.scale, bp = B.position, FIN = toon(shade(c[0], -.12)), SH = toon('#ffffff', { em: '#a8e0ff', ei: .5 });
     [-1, 1].forEach(function (s) { var op = E(B.parent, toon(shade(c[0], -.2)), s * bs.x * .78, bp.y + bs.y * .05, bp.z + bs.z * .35, .012, bs.y * .55, bs.z * .22, .004); op.rotation.y = s * .6; });
