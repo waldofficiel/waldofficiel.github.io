@@ -115,3 +115,29 @@
     return ia.apply(this, arguments);
   };
 })();
+// ---------------------------------------------------------------- les méchants qui bloquent partent EN COURANT
+(function () {
+  function free(x, y) { if (blocked(x, y)) return false; if (x === P.x && y === P.y) return false; for (var k in NPC) { var q = NPC[k]; if (q.vis && q.x === x && q.y === y) return false; } return true; }
+  // chemin de fuite : marche en largeur jusqu'à une case loin du joueur (au moins 6 cases)
+  function fleePath(n) { var key = function (x, y) { return x + ',' + y; }, seen = {}, Q = [[n.x, n.y, []]], best = null, bd = -1; seen[key(n.x, n.y)] = 1;
+    while (Q.length) { var c = Q.shift(); var dp = Math.abs(c[0] - P.x) + Math.abs(c[1] - P.y); if (c[2].length && dp > bd) { bd = dp; best = c[2]; } if (c[2].length >= 9 || dp >= 9) continue;
+      for (var d = 0; d < 4; d++) { var x = c[0] + DX[d], y = c[1] + DY[d]; if (seen[key(x, y)] || !free(x, y)) continue; seen[key(x, y)] = 1; Q.push([x, y, c[2].concat([d])]); } }
+    return best || []; }
+  function run(n, path, spd) { n.spd = spd || 2.1; return path.reduce(function (p, d) { return p.then(function () { n.dir = d; n.px = n.x; n.py = n.y; n.x += DX[d]; n.y += DY[d]; n.mv = 1; n.mk = 0; return waitMs(330 / n.spd); }); }, Promise.resolve()); }
+  window.runAway = async function (n, flag) { if (!n || !n.vis) return; var p = fleePath(n); if (SND.sfx) try { SND.sfx('run'); } catch (e) { }
+    await run(n, p, 2.2); n.vis = false; n.spd = 1; GFX.hideChar(n.def.id); if (flag) setF(flag); };
+  var FLEE = {
+    garde1: ['badge1', 'BROUILLEUR', ['Q-quoi ?! Le badge de Rocco ?!', 'Je… je file prévenir le Masque ! Tu vas voir ce que tu vas voir !']],
+    gardeTour: ['badge3', 'BROUILLEUR', ['Trois badges ?! C\'est pas possible…', 'Sauve qui peut ! Je n\'ai rien vu, rien entendu !']],
+    garde2: ['badge2', 'GUIDE TONIO', ['Oh ! Le BADGE VAGUE ! Bravo, tu le mérites.', 'La route du Mont Zébulon est à toi. Je retourne au refuge !'], 1.2]
+  };
+  // les gardes ne disparaissent plus d'un coup : ils restent jusqu'à ce qu'on les voie partir
+  Object.keys(MAPS).forEach(function (m) { (MAPS[m].npcs || []).forEach(function (d) { if (FLEE[d.id]) d.hideIf = 'fled_' + d.id; }); });
+  var em = window.enterMap;
+  window.enterMap = enterMap = function () { var r = em.apply(this, arguments);
+    Object.keys(FLEE).forEach(function (id) { var n = NPC[id], f = FLEE[id]; if (!n || !n.vis || !F(f[0]) || F('fled_' + id)) return;
+      script(async function () { await waitMs(500); n.dir = (P.x < n.x ? 2 : P.x > n.x ? 3 : P.y < n.y ? 1 : 0); if (f[0] !== 'badge2') await bubble(n);
+        for (var i = 0; i < f[2].length; i++) await UI.say(f[2][i], { who: f[1] });
+        var p = fleePath(n); await run(n, p, f[3] || 2.2); n.vis = false; n.spd = 1; GFX.hideChar(id); setF('fled_' + id); }); });
+    return r; };
+})();

@@ -121,7 +121,7 @@
     while (!BB.over && guard++ < 400) { await turn(); if (!aliveF().length) BB.over = 'win'; else if (!aliveP().length) BB.over = 'lose'; }
     var res = BB.over || 'win';
     UI.remove(hd); run.hud = null;
-    if (res === 'win') { SND.music('victory'); await UI.say(tr.name + ' ont perdu !'); if (tr.win) await UI.say(tr.win, { who: tr.name }); S.money += tr.money; await UI.say('Tu gagnes ' + tr.money + ' P !'); }
+    if (res === 'win') { SND.music('victory'); try { await GFX.trainerBack(tr.look, tr.look2); } catch (e) { } await UI.say(tr.name + ' ont perdu !'); if (tr.win) await UI.say(tr.win, { who: tr.name }); S.money += tr.money; await UI.say('Tu gagnes ' + tr.money + ' P !'); }
     if (res === 'lose') { await UI.say('Tu n\'as plus de monstro en forme…'); var lost = Math.floor(S.money / 2); S.money -= lost; await UI.say('Tu perds ' + lost + ' P… et tout devient noir.'); }
     for (var k = 0; k < BB.evo.length; k++) { var m = S.party[BB.evo[k]]; var to = evoOf(m); if (to && m.hp > 0) await evolve(m, to); }
     BB = null; GFX.setMode('world');

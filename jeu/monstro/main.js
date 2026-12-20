@@ -74,7 +74,7 @@ function worldUpdate(dt) {
   // PNJ qui se baladent
   for (var k in NPC) {
     var n = NPC[k];
-    if (n.mv) { n.mk += dt * 3.2; n.fr += dt * 8; if (n.mk >= 1) { n.mv = 0; } continue; }
+    if (n.mv) { n.mk += dt * 3.2 * (n.spd || 1); n.fr += dt * 8 * (n.spd || 1); if (n.mk >= 1) { n.mv = 0; } continue; }
     if (n.def.walk && n.vis && !BUSY) { n.t -= dt; if (n.t <= 0) { n.t = 1.5 + R() * 3; var d = ri(0, 3); n.dir = d; var nx = n.x + DX[d], ny = n.y + DY[d]; if (Math.abs(nx - n.def.x) <= 2 && Math.abs(ny - n.def.y) <= 2 && !blocked(nx, ny) && !(nx === P.x && ny === P.y) && !(P.moving && nx === P.tx && ny === P.ty)) { n.px = n.x; n.py = n.y; n.x = nx; n.y = ny; n.mv = 1; n.mk = 0; } } }
   }
   if (P.moving) {

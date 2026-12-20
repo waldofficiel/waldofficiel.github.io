@@ -66,7 +66,7 @@ async function runBattle(o) {
   UI.remove(hud);
   // fin du combat
   if (res === 'win') {
-    if (!wild) { SND.music('victory'); await UI.say(tr.name + ' a perdu !'); if (tr.win) await UI.say(tr.win, { who: tr.name }); S.money += tr.money; await UI.say('Tu gagnes ' + tr.money + ' P !'); }
+    if (!wild) { SND.music('victory'); try { await GFX.trainerBack(tr.look, tr.look2); } catch (e) { } await UI.say(tr.name + ' a perdu !'); if (tr.win) await UI.say(tr.win, { who: tr.name }); S.money += tr.money; await UI.say('Tu gagnes ' + tr.money + ' P !'); }
   }
   if (res === 'lose') { await UI.say('Tu n\'as plus de monstro en forme…'); var lost = Math.floor(S.money / 2); S.money -= lost; await UI.say('Tu perds ' + lost + ' P… et tout devient noir.'); }
   // évolutions après le combat

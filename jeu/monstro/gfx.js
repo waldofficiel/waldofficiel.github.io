@@ -913,7 +913,7 @@ var GFX = (function () {
       for (var k5 = 0; k5 < 9; k5++) { var sp5 = spots[k5]; rock(sp5[0], sp5[1], 1.2 + (k5 % 3) * .4, kind === 'ash' ? 0x5a4a44 : 0x4a3e3a);
         if ((k5 + V) % 2 === 0) { var cry = new T.Mesh(G('bcry', function () { var gg = new T.OctahedronGeometry(.5, 0); gg.scale(.5, 1.5, .5); return gg; }), new T.MeshStandardMaterial({ color: cc, emissive: cc, emissiveIntensity: .7 })); cry.position.set(sp5[0] + .8, .8, sp5[1] + .5); cry.rotation.z = .3; g.add(cry); } } }
   }
-  function battleSetup(kind) {
+  function battleSetup(kind) { tr3Clear("tr3"); tr3Clear("tr3b"); tr3Clear("pl3");
     var bk2 = kind + (MAP && GYMTH[MAP.id] ? MAP.id : '') + ((BV + 1) % 3); if (bk2 !== BGK) { B.bg.material.map = bgTex(kind, (BV + 1) % 3); B.bg.material.needsUpdate = true; BGK = bk2; }
     var gc = { route: 0x6cc058, forest: 0x3f8a40, cave: 0x5a4a40, nox: 0x4a3a58, tower: 0x4a3070, ash: 0x8a7a74, water: 0x4a90d8, gym: 0x6a6050, legend: 0x2a1a30, desert: 0xd8b070, beach: 0xe8d8a0, snow: 0xeef4fa, palais: 0x8a7040 }[kind] || 0x6cc058;
     BV = (BV + 1 + Math.floor(Math.random() * 2)) % 3; try { battleScen(kind, BV); } catch (e) { console.warn(e); }
@@ -1083,21 +1083,46 @@ var GFX = (function () {
     return (ARTC[key + '~'] = o); }
   // VRAIS DRESSEURS 3D dans la scène de combat : l'adversaire debout derrière son terrain (bras croisés / il parle), il lance sa Monstro-Ball ;
   // toi de dos au premier plan au début du combat, tu lances la tienne
-  function tr3Clear(k) { var m = B[k]; if (!m) return; battle.remove(m.g); m.mix.stopAllAction(); B[k] = null; }
-  function tr3Play(m, clip, once) { var a = m.A[clip]; if (!a) return 0; Object.keys(m.A).forEach(function (q) { if (m.A[q] !== a) m.A[q].fadeOut(.2); }); a.reset(); a.enabled = true; if (once) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } a.fadeIn(.2); a.play(); return a.getClip().duration; }
-  function tr3(look, side) { var m = trainerBody(look); if (!m) return null; m.g.scale.multiplyScalar(side === 'foe' ? 1.25 : 1.08); battle.add(m.g); m.g.traverse(function (q) { if (q.isMesh) { q.castShadow = true; } });
-    m.side = side; if (side === 'foe') { m.g.position.set(4.3, .18, -6.4); m.g.rotation.y = -.35; } else { m.g.position.set(-3.4, 0, 1.9); m.g.rotation.y = Math.PI * .82; }
-    var hb = handBone(m, 'hand_r'); if (hb) { var bl = ball3d(.11), ws = hb.getWorldScale(new T.Vector3()).x || 1; bl.scale.multiplyScalar(1 / ws); bl.position.set(0, .1 / ws, .02 / ws); bl.visible = false; hb.add(bl); m.ball = bl; m.hand = hb; }
-    tr3Play(m, side === 'foe' ? ((look.length % 2) ? 'Idle_FoldArms_Loop' : 'Idle_Talking_Loop') : 'Idle_Loop'); return m; }
-  // lancer : animation du bras + Monstro-Ball qui vole en cloche jusqu'au terrain
-  function tr3Throw(m, to) { if (!m) return Promise.resolve(); if (m.ball) m.ball.visible = true; var d = tr3Play(m, 'OverhandThrow', true) || 1.2, rel = Math.min(.55, d * .42);
-    return tw(rel, function () { }).then(function () { if (m.ball) m.ball.visible = false; var p0 = m.hand ? m.hand.getWorldPosition(new T.Vector3()) : m.g.position.clone().add(new T.Vector3(0, 1.6, 0)), bl = ball3d(.17); battle.add(bl); SND.ball && SND.ball();
-      return tw(.55, function (k) { bl.position.set(p0.x + (to.x - p0.x) * k, p0.y + (to.y - p0.y) * k + Math.sin(k * Math.PI) * 1.6, p0.z + (to.z - p0.z) * k); bl.rotation.x += .4; bl.rotation.z += .2; })
-        .then(function () { battle.remove(bl); emit(to.x, to.y, to.z, 0xffffff, 40, 3, .5, 0, 1); ring(to.x, to.y, to.z, 0xffffff, 2.5); }); }); }
-  function tr3Leave(m, k) { if (!m) return Promise.resolve(); var x0 = m.g.position.x, dir = m.side === 'foe' ? 1 : -1; tr3Play(m, 'Jog_Fwd_Loop'); m.g.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-    return tw(.7, function (q) { m.g.position.x = x0 + dir * q * 5; }).then(function () { tr3Clear(k); }); }
+  // ---- dresseurs 3D en combat : lancer de Monstro-Ball façon jeux récents (bras qui accompagne, balle qui tourne en cloche, traînée, ouverture en lumière) ----
+  var TRC = {};   // modèles gardés en mémoire (plus de gros ralentissement à chaque combat)
+  function tr3Clear(k) { var m = B[k]; if (!m) return; battle.remove(m.g); m.mix.stopAllAction(); m.busy = false; B[k] = null; }
+  function tr3Play(m, clip, once, fade) { var a = m.A[clip]; if (!a) return 0; fade = fade == null ? .25 : fade; Object.keys(m.A).forEach(function (q) { if (m.A[q] !== a && m.A[q].isRunning()) m.A[q].fadeOut(fade); }); a.reset(); a.enabled = true; a.paused = false; a.setEffectiveWeight(1); a.setEffectiveTimeScale(1); if (once) { a.setLoop(T.LoopOnce); a.clampWhenFinished = true; } else a.setLoop(T.LoopRepeat); a.fadeIn(fade); a.play(); return a.getClip().duration; }
+  // moment où la main part vers l'avant le plus vite = moment où la balle quitte la main
+  function relTime(m) { if (m.relT != null) return m.relT; var a = m.A.OverhandThrow; if (!a || !m.hand) return (m.relT = .5); var d = a.getClip().duration, best = 0, bt = d * .45, prev = null, v = new T.Vector3();
+    Object.keys(m.A).forEach(function (q) { m.A[q].stop(); }); a.reset(); a.play(); a.paused = true;
+    for (var i = 0; i <= 30; i++) { a.time = d * i / 30; m.mix.update(0); m.o.updateMatrixWorld(true); m.hand.getWorldPosition(v); if (prev && i / 30 > .2 && i / 30 < .85) { var sp = v.distanceTo(prev); if (sp > best) { best = sp; bt = d * i / 30; } } prev = v.clone(); }
+    a.stop(); return (m.relT = bt); }
+  function tr3(look, side) {
+    var m = TRC[look] && !TRC[look].busy ? TRC[look] : null;
+    if (!m) { m = trainerBody(look); if (!m) return null; m.s0 = m.g.scale.x; m.g.traverse(function (q) { if (q.isMesh) q.castShadow = true; });
+      var hb = handBone(m, 'hand_r'); if (hb) { var bl = ball3d(.11), ws = hb.getWorldScale(new T.Vector3()).x || 1; bl.scale.multiplyScalar(1 / ws); bl.position.set(0, .1 / ws, .02 / ws); bl.visible = false; hb.add(bl); m.ball = bl; m.hand = hb; }
+      relTime(m); TRC[look] = m; }
+    m.busy = true; m.side = side; m.g.scale.setScalar(m.s0 * (side === 'foe' ? 1.25 : 1.12)); battle.add(m.g);
+    if (side === 'foe') { m.g.position.set(5.0, .18, -5.2); m.g.rotation.y = -.45; m.g.scale.setScalar(m.s0 * 1.55); }
+    else { m.g.position.set(.9, 0, 4.4); m.g.rotation.y = -2.45; }   // toi : grand, au premier plan à gauche, vu de dos de trois quarts
+    if (m.ball) m.ball.visible = false; m.mix.stopAllAction();
+    tr3Play(m, side === 'foe' ? (m.L && m.L.mean ? 'Idle_FoldArms_Loop' : ((look.length % 2) ? 'Idle_FoldArms_Loop' : 'Idle_Talking_Loop')) : 'Idle_Loop', false, 0); return m; }
+  var _tc = new T.Vector3();
+  function tr3Throw(m, to) { if (!m) return Promise.resolve(); if (m.ball) m.ball.visible = true; var d = tr3Play(m, 'OverhandThrow', true, .18) || 1.2, rel = Math.min(d * .8, relTime(m));
+    // petit élan : le corps se tourne vers la cible pendant la prise d'élan
+    var r0 = m.g.rotation.y, aim = Math.atan2(to.x - m.g.position.x, to.z - m.g.position.z), dr = Math.atan2(Math.sin(aim - r0), Math.cos(aim - r0)) * .35;
+    return tw(rel, function (k) { var e = k * k * (3 - 2 * k); m.g.rotation.y = r0 + dr * e; }).then(function () {
+      if (m.ball) m.ball.visible = false; var p0 = m.hand ? m.hand.getWorldPosition(new T.Vector3()) : m.g.position.clone().add(new T.Vector3(0, 1.6, 0)), bl = ball3d(.17); battle.add(bl); bl.position.copy(p0); SND.ball && SND.ball();
+      var dist = p0.distanceTo(to), hgt = 1.2 + dist * .16, dur = .5 + dist * .022, c = new T.Vector3((p0.x + to.x) / 2, Math.max(p0.y, to.y) + hgt, (p0.z + to.z) / 2), last = 0;
+      return tw(dur, function (k) { var t = 1 - Math.pow(1 - k, 1.6), u = 1 - t;   // part vite, ralentit en arrivant
+          bl.position.set(u * u * p0.x + 2 * u * t * c.x + t * t * to.x, u * u * p0.y + 2 * u * t * c.y + t * t * to.y, u * u * p0.z + 2 * u * t * c.z + t * t * to.z);
+          bl.rotation.x -= .55 * (1 - k * .5); bl.rotation.y += .08; var sc = 1 + Math.sin(k * Math.PI) * .25; bl.scale.setScalar(.17 * sc);
+          if (k - last > .05) { last = k; emit(bl.position.x, bl.position.y, bl.position.z, 0xbfe6ff, 3, .3, .35, 0, .05); } })
+        .then(function () { // la balle s'arrête en l'air, s'ouvre, éclair de lumière
+          var top = bl.children[0]; return tw(.16, function (k) { bl.position.y = to.y + Math.sin(k * Math.PI) * .12; bl.rotation.x *= .7; if (top) top.rotation.x = -k * 1.2; }); })
+        .then(function () { var fl = new T.Mesh(G('flashS', function () { return new T.SphereGeometry(1, 20, 12); }), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthWrite: false, blending: T.AdditiveBlending })); fl.position.copy(to); battle.add(fl);
+          emit(to.x, to.y, to.z, 0xffffff, 50, 3.2, .55, 0, 1); emit(to.x, to.y, to.z, 0x8fd0ff, 30, 2.2, .7, 0, 1); ring(to.x, to.y, to.z, 0xffffff, 2.8);
+          return tw(.28, function (k) { fl.scale.setScalar(.2 + k * 1.6); fl.material.opacity = .95 * (1 - k); bl.scale.setScalar(.17 * (1 - k)); }).then(function () { battle.remove(fl); battle.remove(bl); }); }); }); }
+  function tr3Leave(m, k) { if (!m) return Promise.resolve(); var x0 = m.g.position.x, z0 = m.g.position.z, dir = m.side === 'foe' ? 1 : -1, r0 = m.g.rotation.y, r1 = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    tr3Play(m, 'Jog_Fwd_Loop', false, .3);
+    return tw(.8, function (q) { var e = Math.min(1, q * 3); m.g.rotation.y = r0 + Math.atan2(Math.sin(r1 - r0), Math.cos(r1 - r0)) * e; m.g.position.x = x0 + dir * q * q * 6; }).then(function () { m.busy = false; tr3Clear(k); }); }
   function playerThrow() { tr3Clear('pl3'); var m = null; try { m = tr3('hero', 'me'); } catch (e) { console.warn(e); } if (!m) return Promise.resolve(); B.pl3 = m;
-    var to = new T.Vector3(-2.3, 1.2, .9); return tw(.25, function () { }).then(function () { return tr3Throw(m, to); }).then(function () { return tw(.15, function () { }); }).then(function () { var mm = B.pl3; tr3Clear('pl3'); return null; }); }
+    var to = new T.Vector3(-2.3, 1.2, .9); return tw(.35, function () { }).then(function () { return tr3Throw(m, to); }).then(function () { return tw(.2, function () { }); }).then(function () { return tr3Leave(m, 'pl3'); }); }
   function setTrainer(look, look2) { tr3Clear('tr3'); tr3Clear('tr3b'); if (!look) { B.trainer.visible = false; return; } var m3 = null, m4 = null; try { m3 = tr3(look, 'foe'); if (look2) m4 = tr3(look2, 'foe'); } catch (e) { console.warn(e); }
     if (m3) { B.tr3 = m3; B.trainer.visible = false; if (m4) { B.tr3b = m4; m3.g.position.set(2.9, .18, -6.6); m3.g.rotation.y = -.15; m4.g.position.set(5.3, .18, -6.1); m4.g.rotation.y = -.55; } return; } B.trainer.material.map = tex(trainerArt(look), false); B.trainer.material.needsUpdate = true; B.trainer.scale.set(1, 1, 1); B.trainer.geometry.dispose(); B.trainer.geometry = new T.PlaneGeometry(1.75, 2.92); B.trainer.position.set(3.1, 1.6, -4.6); B.trainer.visible = true; }
   function tw(d, f) { return new Promise(function (res) { tweens.push({ t: 0, d: d, f: f, done: res }); }); }
@@ -1355,6 +1380,15 @@ var GFX = (function () {
   }
   var CAM0 = new T.Vector3(-.2, 2.8, 9.4);
   function battleIntro() { return tw(1.1, function (k) { var e = 1 - Math.pow(1 - k, 3); bcam.position.set(6 - 6.2 * e, 4 - 1.2 * e, 10 - .6 * e); bcam.lookAt(1.4 - 1.0 * e, 1.1 - .55 * e, -2.5 + .9 * e); }); }
+  // fin de combat façon jeux récents : le dresseur revient en courant sur son terrain et parle
+  function trainerBack(look, look2) { try { if (B.foe2) { B.foe2.visible = false; if (B.foe2.userData.sh) B.foe2.userData.sh.visible = false; } } catch (e) { } hideMon('foe');
+    tr3Clear('tr3'); tr3Clear('tr3b'); var ms = [];
+    try { var a = tr3(look, 'foe'); if (a) { B.tr3 = a; ms.push([a, look2 ? 2.4 : 3.1, -4.6]); } if (look2) { var b = tr3(look2, 'foe'); if (b) { B.tr3b = b; ms.push([b, 4.4, -4.3]); } } } catch (e) { console.warn(e); }
+    if (!ms.length) return Promise.resolve();
+    ms.forEach(function (q) { var m = q[0]; m.g.position.set(q[1] + 7, .18, q[2]); m.g.rotation.y = -Math.PI / 2; tr3Play(m, 'Jog_Fwd_Loop', false, 0); });
+    return tw(.75, function (k) { var e = 1 - Math.pow(1 - k, 2.2); ms.forEach(function (q) { var m = q[0]; m.g.position.x = q[1] + 7 * (1 - e); if (k > .7) m.g.rotation.y = -Math.PI / 2 + (Math.PI / 2 - .35) * ((k - .7) / .3); }); })
+      .then(function () { ms.forEach(function (q, i) { var m = q[0]; m.g.rotation.y = -.35; tr3Play(m, (m.L && m.L.mean) ? 'Idle_FoldArms_Loop' : 'Idle_Talking_Loop', false, .25); }); }); }
+  function trainerGone() { tr3Clear('tr3'); tr3Clear('tr3b'); }
   function trainerOut() { if (B.tr3) { var m = B.tr3, m2 = B.tr3b; if (m2) { var a = B.duo ? DPOS.foe[0] : [3.1, -4.6], b = B.duo ? DPOS.foe[1] : [3.1, -4.6]; return Promise.all([tr3Throw(m, new T.Vector3(a[0], 1.3, a[1])), tw(.18, function () { }).then(function () { return tr3Throw(m2, new T.Vector3(b[0], 1.3, b[1])); })]).then(function () { return Promise.all([tr3Leave(m, 'tr3'), tr3Leave(m2, 'tr3b')]); }); }
     return tr3Throw(m, new T.Vector3(3.1, 1.4, -4.6)).then(function () { return tr3Leave(m, 'tr3'); }); } var t = B.trainer; if (!t.visible) return Promise.resolve(); return tw(.45, function (k) { t.position.x = 2.6 + k * 6; }).then(function () { t.visible = false; }); }
   function flash(v) { postMat.uniforms.uFlash.value = v; }
@@ -1418,5 +1452,5 @@ var GFX = (function () {
   return { flashV: flashV, init: init, resize: resize, loadMap: loadMap, makeChar: makeChar, setChar: setChar, hideChar: hideChar, follow: follow, render: render, removeAt: removeAt, setMode: setMode,
     _focus: function () { return FOCUS ? FOCUS.t : -1; },
     roar: function (cid) { var c = chars[cid]; if (c) { c.userData.roarT = 2.6; FOCUS = { c: c, t: 5.5 }; } wShake = .35; }, mystic: function () { },
-    chibi: chibi, portrait3d: portrait3d, trainerArt: trainerArt, qsReady: qsReady, qsInit: qsInit, trainerBody: trainerBody, monPic: monPic, monLive: monLive, monSil: monSil, battleSetup: battleSetup, legendFx: legendFx, dslot: dslot, duo: duo,  arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, playerThrow: playerThrow, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
+    chibi: chibi, portrait3d: portrait3d, trainerArt: trainerArt, qsReady: qsReady, qsInit: qsInit, trainerBody: trainerBody, monPic: monPic, monLive: monLive, monSil: monSil, battleSetup: battleSetup, legendFx: legendFx, dslot: dslot, duo: duo,  arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, playerThrow: playerThrow, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, trainerBack: trainerBack, trainerGone: trainerGone, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
 })();
