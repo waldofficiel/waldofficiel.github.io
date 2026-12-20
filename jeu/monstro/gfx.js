@@ -335,12 +335,12 @@ var GFX = (function () {
   function shade(c, k) { var C = new T.Color(); C.setStyle(hexs(c)); C.convertLinearToSRGB(); var h = {}; C.getHSL(h); C.setHSL(h.h, h.s, Math.max(0, Math.min(1, h.l + k))); return '#' + C.getHexString(); }
   var FACES = {};
   function faceTex(L, shut) { // texture de la sphère de la tête : le visage est centré sur u = .25 (vers +z)
-    var key = JSON.stringify([L.skin, L.eye, L.glasses, L.old, L.fem, L.boss, L.grumpy, shut, L.mask, L.beard, L.frk, L.must, L.shades]); if (FACES[key]) return FACES[key];
+    var key = JSON.stringify([L.skin, L.eye, L.glasses, L.old, L.fem, L.boss, L.grumpy, L.mean, shut, L.mask, L.beard, L.frk, L.must, L.shades]); if (FACES[key]) return FACES[key];
     var c = ART.cv(512, 256), x = c.getContext('2d'), cx = 128, ey = 138, gap = 30;
     x.fillStyle = hexs(L.skin); x.fillRect(0, 0, 512, 256);
     var gr = x.createRadialGradient(cx, 150, 10, cx, 150, 120); gr.addColorStop(0, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 512, 256);
     // joues
-    [-1, 1].forEach(function (s) { var g2 = x.createRadialGradient(cx + s * 46, 166, 1, cx + s * 46, 166, 16); g2.addColorStop(0, 'rgba(255,110,130,.55)'); g2.addColorStop(1, 'rgba(255,110,130,0)'); x.fillStyle = g2; x.fillRect(cx + s * 46 - 18, 148, 36, 36); });
+    if (!L.mean) [-1, 1].forEach(function (s) { var g2 = x.createRadialGradient(cx + s * 46, 166, 1, cx + s * 46, 166, 16); g2.addColorStop(0, 'rgba(255,110,130,.55)'); g2.addColorStop(1, 'rgba(255,110,130,0)'); x.fillStyle = g2; x.fillRect(cx + s * 46 - 18, 148, 36, 36); });
     var eyeC = L.eye || '#3a2a1e';
     [-1, 1].forEach(function (s) { var ex = cx + s * gap;
       if (shut) { x.strokeStyle = '#1c1020'; x.lineWidth = 3.5; x.lineCap = 'round'; x.beginPath(); x.moveTo(ex - 11, ey + 2); x.quadraticCurveTo(ex, ey + 9, ex + 11, ey + 2); x.stroke(); return; }
@@ -352,12 +352,17 @@ var GFX = (function () {
       if (L.fem) { x.strokeStyle = '#1c1020'; x.lineWidth = 3; x.beginPath(); x.moveTo(ex + s * 10, ey - 12); x.lineTo(ex + s * 16, ey - 17); x.stroke(); }
       // sourcils
       x.strokeStyle = hexs(L.brow || shade(L.hair, -.15)); x.lineWidth = L.old ? 6 : 4; x.lineCap = 'round'; x.beginPath();
-      var ang = L.grumpy || L.boss ? 6 : -2; x.moveTo(ex - 10, ey - 25 + (L.grumpy || L.boss ? -s * 0 : 0) + (s < 0 ? -ang : ang) * .0); x.quadraticCurveTo(ex, ey - 30, ex + 10, ey - 25 + (L.grumpy || L.boss ? (s < 0 ? 4 : -4) * -1 : 0)); x.stroke(); });
+      if (L.mean) { // MÉCHANT : paupière qui coupe l'œil en biais + gros sourcils en V
+        var yIn = ey - 3, yOut = ey - 15; x.fillStyle = hexs(L.skin); x.beginPath(); x.moveTo(ex - 17, ey - 26); x.lineTo(ex + 17, ey - 26); x.lineTo(ex + 17, s < 0 ? yIn : yOut); x.lineTo(ex - 17, s < 0 ? yOut : yIn); x.closePath(); x.fill();
+        x.strokeStyle = '#1c1020'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(ex - 14, s < 0 ? yOut + 1 : yIn); x.lineTo(ex + 14, s < 0 ? yIn : yOut + 1); x.stroke();
+        x.strokeStyle = hexs(L.brow || shade(L.hair, -.25)); x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(ex - s * 15, ey - 12); x.lineTo(ex + s * 15, ey - 28); x.stroke(); return; }
+      var ang = L.grumpy || L.boss ? 7 : 0; x.moveTo(ex - 10, ey - 25 + (s < 0 ? -ang : ang)); x.quadraticCurveTo(ex, ey - 30, ex + 10, ey - 25 + (s < 0 ? ang : -ang)); x.stroke(); });
     if (L.old) [-1, 1].forEach(function (s) { x.strokeStyle = '#f2f2f2'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx + s * 18, ey - 22); x.lineTo(cx + s * 40, ey - 26); x.stroke(); });
     // bouche + nez
     x.fillStyle = 'rgba(200,110,90,.5)'; x.beginPath(); x.ellipse(cx, 158, 3, 2.2, 0, 0, 7); x.fill();
     if (L.must) { x.fillStyle = hexs(L.must); x.beginPath(); x.ellipse(cx - 11, 172, 13, 6, .25, 0, 7); x.ellipse(cx + 11, 172, 13, 6, -.25, 0, 7); x.fill(); }
-    else { x.strokeStyle = '#7a2a30'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); if (L.boss) { x.moveTo(cx - 8, 176); x.quadraticCurveTo(cx + 2, 172, cx + 10, 170); } else { x.moveTo(cx - 8, 172); x.quadraticCurveTo(cx, 180, cx + 8, 172); } x.stroke(); }
+    else { x.strokeStyle = '#7a2a30'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); if (L.mean) { x.lineWidth = 3.5; x.moveTo(cx - 12, 172); x.quadraticCurveTo(cx + 2, 178, cx + 13, 168); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(cx + 7, 172); x.lineTo(cx + 11, 170); x.lineTo(cx + 9, 176); x.fill(); x.beginPath(); }
+      else if (L.boss) { x.moveTo(cx - 8, 176); x.quadraticCurveTo(cx + 2, 172, cx + 10, 170); } else { x.moveTo(cx - 8, 172); x.quadraticCurveTo(cx, 180, cx + 8, 172); } x.stroke(); }
     if (L.glasses) { x.strokeStyle = '#2a2630'; x.lineWidth = 3.5; [-1, 1].forEach(function (s) { x.strokeRect(cx + s * gap - 16, ey - 16, 32, 30); }); x.beginPath(); x.moveTo(cx - gap + 16, ey - 4); x.lineTo(cx + gap - 16, ey - 4); x.stroke(); x.fillStyle = 'rgba(200,230,255,.18)'; [-1, 1].forEach(function (s) { x.fillRect(cx + s * gap - 15, ey - 15, 30, 28); }); }
     if (L.frk) { x.fillStyle = 'rgba(150,80,50,.45)'; for (var q = 0; q < 14; q++) { var fs = q % 2 ? 1 : -1; x.beginPath(); x.arc(cx + fs * (34 + (q * 7) % 22), 152 + (q * 5) % 14, 2, 0, 7); x.fill(); } }
     if (L.beard) { x.fillStyle = hexs(L.beard); x.beginPath(); x.moveTo(cx - 60, 150); x.quadraticCurveTo(cx - 58, 205, cx, 214); x.quadraticCurveTo(cx + 58, 205, cx + 60, 150); x.quadraticCurveTo(cx + 40, 168, cx + 20, 168); x.quadraticCurveTo(cx, 186, cx - 20, 168); x.quadraticCurveTo(cx - 40, 168, cx - 60, 150); x.fill(); x.fillStyle = '#7a2a30'; x.beginPath(); x.ellipse(cx, 180, 8, 3, 0, 0, 7); x.fill(); }

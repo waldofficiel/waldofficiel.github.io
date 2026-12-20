@@ -175,9 +175,10 @@
       var br2 = new T.Mesh(new T.CylinderGeometry(hr * 1.12, hr * 1.62, hr * .32, 36, 1, true), bm); br2.material.side = T.DoubleSide; br2.position.y = hr * .5; g.add(br2);
       var band = new T.Mesh(new T.CylinderGeometry(hr * 1.105, hr * 1.115, hr * .14, 32, 1, true), new T.MeshStandardMaterial({ color: C('#c8101c'), roughness: .6 })); band.position.y = hr * .68; g.add(band); }
     else if (kind === 'cap') { var cm = new T.MeshStandardMaterial({ color: C(R.capC || '#151515'), roughness: .7 });
-      var cd = new T.Mesh(new T.SphereGeometry(hr * 1.08, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), cm); cd.scale.set(1, .74, 1.08); cd.position.y = hr * .46; g.add(cd);
-      var vz = new T.Mesh(new T.CylinderGeometry(hr * 1.5, hr * 1.5, .012, 28, 1, false, -Math.PI * .27, Math.PI * .54), cm); vz.position.set(0, hr * .47, -hr * .06); vz.rotation.x = .1; g.add(vz);
-      var bt = new T.Mesh(new T.SphereGeometry(.014, 10, 8), cm); bt.position.y = hr * 1.25; g.add(bt); }
+      // casquette ajustée : calotte qui épouse le crâne (pas de champignon), visière courte un peu bombée
+      var cd = new T.Mesh(new T.SphereGeometry(hr * .88, 32, 16, 0, Math.PI * 2, 0, Math.PI * .56), cm); cd.scale.set(1, .84, 1.1); cd.position.set(0, hr * .2, -hr * .02); g.add(cd);
+      var vz = new T.Mesh(new T.CylinderGeometry(hr * .7, hr * .7, .014, 24, 1, false, -Math.PI * .5, Math.PI), cm); vz.scale.set(1.05, 1, 1); vz.position.set(0, hr * .22, hr * .82); vz.rotation.x = .2; g.add(vz);
+      var bt = new T.Mesh(new T.SphereGeometry(.011, 10, 8), cm); bt.position.y = hr * .93; g.add(bt); }
     else if (kind === 'ski' || kind === 'lunettes' || kind === 'visiere') { var ey = -hr * .12, fz = hr * .88;
       var lm = kind === 'visiere' ? new T.MeshStandardMaterial({ color: C('#7ae8ff'), metalness: .6, roughness: .05, transparent: true, opacity: .6, emissive: C('#1a6080'), emissiveIntensity: .8 }) : new T.MeshStandardMaterial({ color: C(kind === 'ski' ? '#3aa8ff' : '#0c0d12'), metalness: .9, roughness: .06, emissive: C(kind === 'ski' ? '#1a60d0' : '#000'), emissiveIntensity: kind === 'ski' ? .55 : 0 });
       if (kind === 'lunettes') { [-1, 1].forEach(function (sd) { var l = new T.Mesh(new T.SphereGeometry(hr * .26, 20, 12), lm); l.scale.set(1, .72, .32); l.position.set(sd * hr * .3, ey, fz); g.add(l); });
