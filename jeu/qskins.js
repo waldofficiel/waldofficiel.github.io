@@ -339,6 +339,10 @@
       if (o.armed && !o.veh && !o.swim) return { up: true, legs: loco.clip, clip: loco.clip, ts: loco.ts, low: (o.sprint || sp > 6.2) && !o.slide && !o.shoot && !o.ads && !o.air ? 1 : 0, lean: o.slide ? .42 : o.air ? .22 : sp > 6.2 ? .2 : .3 };
       return loco; }
   };
+  /* skin de la boutique tout seul (rendus, miniatures) : même sortie que QS.mon, avec toutes les animations */
+  QS.model = function (id) { var d = LIST[id]; if (!T || !d) return null; if (!ready(d)) { need(d); return null; } var o = build(id); o.updateMatrixWorld(true);
+    var bb = new T.Box3().setFromObject(o), h = Math.max(.5, bb.max.y - bb.min.y); if (h > 2.4) h = d.sex === 'm' ? 1.81 : 1.77; var g = new T.Group(); o.scale.setScalar(1.95 / h); g.add(o);
+    var mix = new T.AnimationMixer(o), CLP = clips(d.sex), A = {}; for (var k in CLP) A[k] = mix.clipAction(CLP[k]); return { g: g, o: o, mix: mix, A: A }; };
   /* modèle seul (sans perso du jeu) : créatures humaines du Mode Histoire. R = recette, sex = 'm'/'f'. Renvoie null tant que ce n'est pas chargé. */
   QS.monReady = function (R, sex) { if (!T) return false; RC0._ = R; var d = { base: '_', sex: sex }, ok = ready(d); if (!ok) need(d); delete RC0._; return ok; };
   QS.mon = function (R, sex) { if (!T) return null; var d = { base: '_', sex: sex }; RC0._ = R; if (!ready(d)) { need(d); delete RC0._; return null; }

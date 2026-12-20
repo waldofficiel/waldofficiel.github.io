@@ -148,9 +148,11 @@ TALK.roi = async function (n) {
   if (!(F('c1') && F('c2') && F('c3') && F('c4'))) { await UI.say('Bats d\'abord tout le Conseil des 4.', { who: 'LE ROI QUETZAL' }); return; }
   await UI.say('Tu as vaincu le Masque, le Conseil… et tu montes jusqu\'à mon trône.', { who: 'LE ROI QUETZAL' });
   await UI.say('Le monde nous a oubliés, ' + S.name + '. Mais ce combat, lui, tout Mistro s\'en souviendra.', { who: 'LE ROI QUETZAL' });
-  if (!await boss(n, 'Le Roi Quetzal', 'old', [[90, 68], [87, 68], [39, 69], [45, 67], [32, 67], [93, 70]], 20000, 'Incroyable… Tu es le nouveau ROI de Mistro !', { boss: 1, music: 'boss', bg: 'legend' })) return;
-  setF('roi'); SND.caught();
-  await UI.say('Le Roi Quetzal pose sa couronne de plumes sur ta tête.');
+  if (!await boss(n, 'Le Roi Quetzal', ART.LOOK.roi ? 'roi' : 'old', [[90, 68], [87, 68], [39, 69], [45, 67], [32, 67], [93, 70]], 20000, 'Incroyable… Tu es le nouveau ROI de Mistro !', { boss: 1, music: 'boss', bg: 'legend' })) return;
+  setF('roi');
+  var st0 = S.party.find(function (m) { return [3, 6, 9, 2, 5, 8, 1, 4, 7].indexOf(m.id) >= 0; });
+  if (st0) await UI.say(({ 1: 'Ton petit Pixou', 2: 'Ton Pixflam', 3: 'Ton JIMIPIX', 4: 'Ta Gouttifrise', 5: 'Ton Frisoulot', 6: 'Ton DAYMONDES', 7: 'Ta Chatouille', 8: 'Ta Chaminette', 9: 'Ton vieux CHACHA' })[st0.id] + '… Je connais son secret. Le Prof Pistache n\'est pas le premier à avoir essayé. Moi aussi, autrefois, j\'avais un starter « pas comme les autres ». C\'est pour ça que je t\'attendais.', { who: 'LE ROI QUETZAL' });
+  SND.music('evodone'); await UI.say('Le Roi Quetzal pose sa couronne de plumes sur ta tête.');
   await UI.say('Félicitations, ' + S.name + ' ! Tu entres au PANTHÉON de Mistro, avec tes monstros.', { who: 'LE ROI QUETZAL' });
   S.party.forEach(healMon);
   await credits();

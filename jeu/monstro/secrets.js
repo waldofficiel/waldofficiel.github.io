@@ -82,6 +82,26 @@
     if (F('masque')) return UI.say('Le Prof Pistache… on lui faisait confiance. On lui prêtait nos outils, nos chats, nos enfants pour ses « études »… Brrr.', { who: who });
     return UI.say('Ton monstro a l\'air de bien t\'aimer. Prends soin de lui, hein. Au Bourg, on dit que les starters ont une âme.', { who: who });
   };
+
+  // 5) Une histoire racontée de ville en ville (région 2) : la légende du Roi Quetzal et des deux titans
+  var LORE = {
+    maisonV4: ['marin', 'VIEUX MARIN TOMÁS', ['Il y a mille ans, Mistro et Mastro étaient UN seul monstro. Un soleil et une lune dans le même corps.', 'Un jour, il s\'est déchiré en deux. Depuis, quand l\'un dort, l\'autre veille. Et quand les deux se réveillent… la mer devient violette.']],
+    maisonV5: ['old', 'ANCIENNE XOCHI', ['Les têtes de pierre de la jungle ne sont pas des statues. Ce sont des Titanolmec endormis.', 'Le premier Roi les a apaisés avec un chant. Personne ne connaît plus les paroles… sauf peut-être le Roi Quetzal.']],
+    maisonV6: null,
+    maisonV7: ['old', 'MONTAGNARDE INÉS', ['Là-haut, sur le Col des Neiges, on entend parfois un rugissement. Les jeunes disent que c\'est le vent.', 'Moi j\'ai vu Glacior, une fois. Il m\'a regardée. Puis il a soufflé et j\'ai eu un rhume pendant six ans.']],
+    maisonV8: ['kid', 'PETIT RAÚL', ['Mon papa dit que le Roi Quetzal était un dresseur comme toi, avant. Un gamin d\'un petit bourg du bord de mer.', 'Il dit aussi que le Roi attend quelqu\'un depuis très longtemps. Quelqu\'un avec un starter « pas comme les autres ».']]
+  };
+  Object.keys(LORE).forEach(function (mp) { var L = LORE[mp]; if (!L) return; addNpc(mp, { id: 'lore' + mp, x: 2, y: 3, dir: 3, look: L[0], talk: 'lore_' + mp });
+    TALK['lore_' + mp] = async function () { for (var i = 0; i < L[2].length; i++) await UI.say(L[2][i], { who: L[1] }); if (!F('lore' + mp)) { setF('lore' + mp); var n = 0; for (var k in LORE) if (LORE[k] && F('lore' + k)) n++; if (n === 4) { await UI.say('Tu as entendu toute la légende… Tiens, un vieux souvenir de famille.', { who: L[1] }); give('bonbon', 3); SND.caught(); await UI.say(S.name + ' reçoit 3 SUPER BONBONS !'); } } }; });
+  // 7) Le Centre : un PNJ qui se plaint du Wi-Fi, un autre qui parle d'un célèbre jeu
+  addNpc('centre', { id: 'ados', x: 4, y: 6, dir: 1, look: 'punk', talk: 'ados' });
+  TALK.ados = async function () {
+    var l = ['Le Wi-Fi du Centre, c\'est « MONSTRO_GRATUIT ». Le mot de passe c\'est « mistro123 ». Je dis ça, je dis rien.',
+      'Tu sais qu\'il existe un gars qui fait des vidéos sur TikTok avec un bob noir et des lunettes de ski ? Il paraît qu\'il a fait un jeu de monstres…',
+      'J\'ai battu le Roi avec un seul Sardinou. Non je mens. Mais j\'y ai cru très fort.',
+      'Si tu appuies sur START au bon moment pendant l\'écran titre… non rien. Laisse tomber.'];
+    await UI.say(l[(S.steps / 11 | 0) % l.length], { who: 'ADO BLASÉ' });
+  };
   // 4) Les livres : plus de secrets
   var BOOKS = ['« Journal du Prof Pistache, page 12 : Le sérum fonctionne. Le chat a perdu toutes ses dents sauf une. Effet secondaire acceptable. »',
     '« Les Brouilleurs : guide du parfait sbire. Chapitre 1 : toujours ricaner. Chapitre 2 : ricaner plus fort. »',

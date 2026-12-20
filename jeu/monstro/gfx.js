@@ -1023,11 +1023,12 @@ var GFX = (function () {
     var rt2 = new T.WebGLRenderTarget(w, h), sc = new T.Scene(), c3 = new T.PerspectiveCamera(18, w / h, .1, 80);
     sc.add(new T.HemisphereLight(0xfff8f0, 0x705a80, 1.35)); var dl = new T.DirectionalLight(0xfff0e0, 1.9); dl.position.set(view === 'back' ? -2 : 2.4, 3.5, 5); sc.add(dl);
     var fl = new T.DirectionalLight(0xffe8e0, .9); fl.position.set(-1.5, 1.2, 6); sc.add(fl);
-    var rl = new T.DirectionalLight(new T.Color(rim || 0x9ad0ff), 1.6); rl.position.set(view === 'back' ? 3.5 : -3.5, 2.5, -4); sc.add(rl); var rl2 = new T.DirectionalLight(0xffc0e8, .9); rl2.position.set(3.5, 1, -3); sc.add(rl2);
+    if (L.mean) { dl.intensity = 1.1; var ul = new T.DirectionalLight(0xff3050, 1.3); ul.position.set(.5, -2.5, 4); sc.add(ul); rim = 0xff2040; }
+    var rl = new T.DirectionalLight(new T.Color(rim || 0x9ad0ff), L.mean ? 2.4 : 1.6); rl.position.set(view === 'back' ? 3.5 : -3.5, 2.5, -4); sc.add(rl); var rl2 = new T.DirectionalLight(0xffc0e8, .9); rl2.position.set(3.5, 1, -3); sc.add(rl2);
     sc.add(m.g); var pz = (name.length * 7 + name.charCodeAt(0)) % 3;
     if (view === 'back') { m.g.rotation.y = Math.PI + .55; freeze(m, 'OverhandThrow', .22); var hb = handBone(m, 'hand_r'); if (hb) { var bb = ball3d(.11); var ws = hb.getWorldScale(new T.Vector3()).x; bb.scale.multiplyScalar(1 / ws); bb.position.set(0, .1 / ws, .02 / ws); hb.add(bb); } }
     else { m.g.rotation.y = -.38;
-      if (L.boss || L.hatK === 'crown' || pz === 0) freeze(m, 'Idle_FoldArms_Loop', 1.2);
+      if (L.mean || L.boss || L.hatK === 'crown' || pz === 0) { freeze(m, 'Idle_FoldArms_Loop', 1.2); if (L.mean) { m.o.traverse(function (b) { if (b.isBone && b.name === 'Head') b.rotateX(.22); }); m.g.rotation.y = -.15; } }
       else if (pz === 1) { freeze(m, 'Idle_Talking_Loop', 1.6); var hb2 = handBone(m, 'hand_r'); if (hb2) { var b3 = ball3d(.11), ws2 = hb2.getWorldScale(new T.Vector3()).x; b3.scale.multiplyScalar(1 / ws2); b3.position.set(0, .1 / ws2, .02 / ws2); hb2.add(b3); } }
       else freeze(m, 'Idle_Talking_Loop', .4); }
     m.g.updateMatrixWorld(true); var bx = new T.Box3().setFromObject(m.o); if (!isFinite(bx.min.y) || bx.max.y - bx.min.y > 3) { bx.min.set(-.5, 0, -.5); bx.max.set(.5, 1.95, .5); }
@@ -1040,7 +1041,7 @@ var GFX = (function () {
     toon2D(id.data, w, h); x.putImageData(id, 0, 0);
     var o = ART.cv(w, h), ox = o.getContext('2d'); for (var a = 0; a < 16; a++) { var an = a / 16 * 6.283; ox.drawImage(cv, Math.cos(an) * 3.5, Math.sin(an) * 3.5); } ox.globalCompositeOperation = 'source-in'; ox.fillStyle = '#120818'; ox.fillRect(0, 0, w, h); ox.globalCompositeOperation = 'source-over'; ox.drawImage(cv, 0, 0);
     // éclat de lumière (style illustration) : léger voile clair en haut, ombre colorée en bas
-    ox.globalCompositeOperation = 'source-atop'; var gd = ox.createLinearGradient(0, 0, 0, h); gd.addColorStop(0, 'rgba(255,250,235,.10)'); gd.addColorStop(.5, 'rgba(255,255,255,0)'); gd.addColorStop(1, 'rgba(70,20,110,.25)'); ox.fillStyle = gd; ox.fillRect(0, 0, w, h); ox.globalCompositeOperation = 'source-over';
+    ox.globalCompositeOperation = 'source-atop'; var gd = ox.createLinearGradient(0, 0, 0, h); gd.addColorStop(0, 'rgba(255,250,235,.10)'); gd.addColorStop(.5, 'rgba(255,255,255,0)'); gd.addColorStop(1, L.mean ? 'rgba(140,10,40,.38)' : 'rgba(70,20,110,.25)'); if (L.mean) gd.addColorStop(0, 'rgba(20,0,30,.28)'); ox.fillStyle = gd; ox.fillRect(0, 0, w, h); ox.globalCompositeOperation = 'source-over';
     sc.remove(m.g); return o; }
   var ARTC = {};
   function trainerArt(name, view, rim) { view = view || 'front'; var key = name + '|' + view; if (ARTC[key]) return ARTC[key]; var L = ART.LOOK[name]; if (!L || !R3) return ART.portrait(name);
