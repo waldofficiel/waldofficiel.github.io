@@ -43,6 +43,8 @@
     /* soldiers de CS WILD GO (pas en boutique) */
     csT: { o: 'suit', pat: 9, c1: '#b49a6a', c2: '#7a6440', c3: '#2a241c', c4: '#d8c49a', bal: 1, acc: ['gilet'], accC: '#5a4a30', add: ['Feet_Boots'], B: '#3a2e20', tone: .8 },
     csCT: { o: 'suit', pat: 9, c1: '#3a4a66', c2: '#26324a', c3: '#121620', c4: '#5a6a86', acc: ['casqueM', 'gilet', 'lunettes'], accC: '#1c2232', add: ['Feet_Boots'], B: '#14161c', hair: 'buzzed', hc: '#2a1a10', tone: .75 },
+    /* MODE HISTOIRE : le héros des Terres Sauvages (style viking / temps anciens) */
+    viking: { o: 'ranger', A: '#4e4a36', B: '#3a2616', hair: 'long', hc: '#6a4220', tone: .8, beard: 1, hide: ['Hood'], add: ['Feet_Boots', 'Belt', 'Pauldron', 'Bracer'] },
     /* anciens skins refaits sur le même corps, le même squelette et les mêmes animations */
     wald: { o: 'suit', pat: 6, c1: '#c8101c', c2: '#1a2030', c3: '#efe8d8', c4: '#f4f4f4', opt: [0, 0, 1, 1], hair: 'buzzed', hc: '#5a3a26', tone: .85, beard: 1, acc: ['bob', 'ski', 'chaine'], shoes: '#efe8d8', sole: '#1c1c22', lace: '#c8101c' },
     lea: { o: 'suit', pat: 6, c1: '#f3efe8', c2: '#5d7fb8', c3: '#18181c', c4: '#eeb08a', opt: [0, 0, 0, 0], hair: 'long', hc: '#5a3424', tone: .95, add: ['Feet'], B: '#18181c', acc: ['chaine'] },
@@ -53,7 +55,7 @@
     cheffe: { o: 'suit', pat: 4, c1: '#ffd400', c2: '#20335a', c3: '#e8eef2', hair: 'buzzedfemale', hc: '#5a3a1a', tone: .75, add: ['Feet'], acc: 'chantier' } };
   var VAR = [['', null], [' Néon', 'neon'], [' Or', 'or']], TAGS = ['Rare', 'Épique', 'Légendaire'], RCOL = ['#3d8bff', '#b44dff', '#ffa21f'], PRICE = [500, 900, 1500];
   var LIST = {}; BASES.forEach(function (b, bi) { VAR.forEach(function (v, vi) { var r = Math.min(2, b[3] + (vi === 2 ? 2 : vi)); LIST['q' + bi + '_' + vi] = { name: b[2] + v[0], base: b[0], sex: b[1], v: v[1], rar: r, tag: TAGS[r], rc: RCOL[r], price: PRICE[r] + vi * 100 }; }); });
-  [['csT', 'm', 'Soldat Sable', 1, 1], ['csCT', 'm', 'Soldat Marine', 1, 1], ['wald', 'm', 'Wald Off', 2], ['lea', 'f', 'Léa', 0], ['stan', 'm', 'Stan', 1], ['flubb', 'm', 'Flubb', 2], ['rico', 'm', 'Rico', 1], ['nova', 'f', 'Nova', 2]].forEach(function (b) { LIST[b[0]] = { name: b[2], base: b[0], sex: b[1], v: null, rar: b[3], tag: TAGS[b[3]], rc: RCOL[b[3]], price: PRICE[b[3]], old: 1, hide: b[4] }; });
+  [['csT', 'm', 'Soldat Sable', 1, 1], ['viking', 'm', 'Héros des Terres', 2, 1], ['csCT', 'm', 'Soldat Marine', 1, 1], ['wald', 'm', 'Wald Off', 2], ['lea', 'f', 'Léa', 0], ['stan', 'm', 'Stan', 1], ['flubb', 'm', 'Flubb', 2], ['rico', 'm', 'Rico', 1], ['nova', 'f', 'Nova', 2]].forEach(function (b) { LIST[b[0]] = { name: b[2], base: b[0], sex: b[1], v: null, rar: b[3], tag: TAGS[b[3]], rc: RCOL[b[3]], price: PRICE[b[3]], old: 1, hide: b[4] }; });
   var NEON = ['#ff2bd6', '#25d8ff', '#39ff6a', '#ffd400', '#b44dff', '#ff5a1f'];
   /* hauteurs du corps au repos (T-pose, mètres) */
   var BODY = { m: { neck: 1.52, head: [0, 1.715, .005], hr: .125 }, f: { neck: 1.485, head: [0, 1.675, .01], hr: .118 } };

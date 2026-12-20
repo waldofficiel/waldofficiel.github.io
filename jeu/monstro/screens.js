@@ -369,11 +369,16 @@ function silh(id, col) {
   x.save(); x.shadowColor = col; x.shadowBlur = 14; x.drawImage(src, 0, 0); x.restore(); x.drawImage(src, 0, 0);
   return (SILH[k] = cv);
 }
-function yinYang(c, x, y, r, t) { c.save(); c.translate(x, y); c.rotate(t * .12); c.globalAlpha = .42;
-  c.fillStyle = '#fbf8ff'; c.beginPath(); c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); c.arc(0, r / 2, r / 2, Math.PI / 2, -Math.PI / 2, true); c.arc(0, -r / 2, r / 2, Math.PI / 2, -Math.PI / 2); c.fill();
-  c.fillStyle = '#06020c'; c.beginPath(); c.arc(0, 0, r, Math.PI / 2, Math.PI * 1.5); c.arc(0, -r / 2, r / 2, -Math.PI / 2, Math.PI / 2, true); c.arc(0, r / 2, r / 2, -Math.PI / 2, Math.PI / 2); c.fill();
-  c.fillStyle = '#06020c'; c.beginPath(); c.arc(0, -r / 2, r * .14, 0, 6.29); c.fill(); c.fillStyle = '#fbf8ff'; c.beginPath(); c.arc(0, r / 2, r * .14, 0, 6.29); c.fill();
-  c.globalAlpha = .5; c.strokeStyle = '#ffd0f0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, 6.29); c.stroke(); c.restore(); }
+function yinYang(c, x, y, r, t) { // plus de symbole : le fond est coupé par une courbe en S (clair côté Mistro, sombre côté Mastro) qui fait penser au yin-yang
+  function bx(yy) { var k = yy / 480; return x + 120 * Math.sin((k - .5) * 6.283 + Math.sin(t * .4) * .25) * (1 - Math.abs(k - .5) * .3); }
+  c.save(); var yy;
+  c.beginPath(); c.moveTo(-107, 0); for (yy = 0; yy <= 480; yy += 8) c.lineTo(bx(yy), yy); c.lineTo(-107, 480); c.closePath();
+  var g1 = c.createLinearGradient(0, 0, 0, 480); g1.addColorStop(0, 'rgba(236,222,255,.30)'); g1.addColorStop(1, 'rgba(170,140,230,.16)'); c.fillStyle = g1; c.fill();
+  c.beginPath(); c.moveTo(747, 0); for (yy = 0; yy <= 480; yy += 8) c.lineTo(bx(yy), yy); c.lineTo(747, 480); c.closePath();
+  var g2 = c.createLinearGradient(0, 0, 0, 480); g2.addColorStop(0, 'rgba(10,2,16,.5)'); g2.addColorStop(1, 'rgba(70,6,26,.4)'); c.fillStyle = g2; c.fill();
+  c.beginPath(); for (yy = 0; yy <= 480; yy += 8) { if (yy) c.lineTo(bx(yy), yy); else c.moveTo(bx(0), 0); }
+  c.strokeStyle = 'rgba(255,214,140,.22)'; c.lineWidth = 14; c.stroke(); c.strokeStyle = 'rgba(255,224,170,.75)'; c.lineWidth = 2.5; c.stroke();
+  c.restore(); }
 // ombre d'un légendaire pour l'écran titre (vraie 3D animée passée en noir)
 var SHC = {};
 function shadowLeg(c, L, i, TT) {
