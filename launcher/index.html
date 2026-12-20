@@ -252,6 +252,7 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
   }
   prof('in'); acct();
   fetch('../jeu/version.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
+    try { var qv = new URLSearchParams(location.search).get('r'); if (j && j.v && String(j.v) !== qv) { var u = new URL(location.href); u.searchParams.set('r', j.v); location.replace(u.toString()); return; } } catch (e) {}   /* nouvelle version du site : on recharge la page sous une nouvelle adresse (fini le vieux launcher gardé en mémoire) */
     LATEST = j.v; SIZE = 0; for (var k in (j.files || {})) SIZE += j.files[k][1];
     $('verTop').textContent = 'v' + j.v;
     if (APP) { ui(); var v = inst(); if (v >= 0 && v !== LATEST) install(null); }   // mise à jour automatique au lancement
