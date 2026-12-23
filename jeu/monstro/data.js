@@ -400,6 +400,7 @@ var ITEMS = {
   masterball:['Master Ball',0,'Capture à coup sûr. Une seule existe…',{ball:255}],
   repousse:['Repousse',350,'Éloigne les monstros faibles pendant 100 pas.',{repel:100}],
   bonbon:['Super Bonbon',4800,'Fait monter un monstro d\'un niveau.',{rare:1}],
+  menthe:['Change-Nature',5000,'Change la nature d\'un monstro : tu choisis celle que tu veux.',{nat:1}],
   pfeu:['Pierre Feu',2100,'Fait évoluer certains monstros.',{stone:'feu'}],
   peau:['Pierre Eau',2100,'Fait évoluer certains monstros.',{stone:'eau'}],
   pplante:['Pierre Plante',2100,'Fait évoluer certains monstros.',{stone:'plante'}],

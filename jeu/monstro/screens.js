@@ -126,7 +126,7 @@ async function bagScreen(o) {
     var e = ITEMS[r][3];
     if (o.battle) {
       if (e.ball) return { it: r };
-      if (e.tm || e.key || e.repel || e.stone || e.rare || e.hold) { await UI.say('Pas maintenant !'); continue; }
+      if (e.tm || e.key || e.repel || e.stone || e.rare || e.hold || e.nat) { await UI.say('Pas maintenant !'); continue; }
       var t = await partyScreen({ item: r, title: 'UTILISER SUR… ?' }); if (t < 0) continue;
       if (!itemUsable(r, S.party[t])) { await UI.say('Ça n\'aura aucun effet.'); continue; }
       return { it: r, target: t };
@@ -136,6 +136,8 @@ async function bagScreen(o) {
     if (e.key) { await UI.say(r === 'orbe' ? 'L\'Orbe Mastro pulse doucement… On entend un cœur battre dedans.' : 'C\'est important.'); continue; }
     if (e.ball) { await UI.say('À utiliser en combat contre un monstro sauvage.'); continue; }
     if (e.hold) { var hg = await partyScreen({ item: r, title: 'DONNER À… ?' }); if (hg < 0) continue; var hm = S.party[hg], old = hm.item; S.bag[r]--; hm.item = r; if (old) { S.bag[old] = (S.bag[old] || 0) + 1; await UI.say(monName(hm) + ' lâche ' + ITEMS[old][0] + ' et prend ' + ITEMS[r][0] + '.'); } else await UI.say(monName(hm) + ' tient maintenant ' + ITEMS[r][0] + '.'); continue; }
+    if (e.nat) { var nt = await partyScreen({ item: r, title: 'CHANGER LA NATURE DE… ?' }); if (nt < 0) continue; var nm = S.party[nt], nn = await natPick(nm); if (nn < 0 || nn === nm.nat) continue;
+      S.bag[r]--; nm.nat = nn; var hr = nm.s ? nm.s[0] - nm.hp : 0; calcStats(nm); nm.hp = Math.max(1, Math.min(nm.s[0], nm.s[0] - hr)); SND.heal(); await UI.say(monName(nm).toUpperCase() + ' est maintenant de nature ' + NATURES[nn][0].toUpperCase() + ' ' + natInfo(nn) + ' !'); continue; }
     if (e.repel) { S.bag[r]--; S.repel = e.repel; await UI.say('Les monstros faibles vont t\'éviter pendant ' + e.repel + ' pas.'); continue; }
     var tg = await partyScreen({ item: r, title: 'UTILISER SUR… ?' }); if (tg < 0) continue;
     var m = S.party[tg];
@@ -484,4 +486,19 @@ function titleLayer() {
     if (bt === 'up' || bt === 'down') { sel = (sel + 1) % n; SND.tick(); }
     else if (bt === 'a' || bt === 'start') { if (SND.duoRoar) SND.duoRoar(); else SND.blip(); return has ? sel : 1; }
   });
+}
+
+// ------------------------------------------------ Change-Nature : liste des 25 natures avec leur effet
+var NATS = ['', 'Atq', 'Déf', 'Atq Spé', 'Déf Spé', 'Vit'];
+function natInfo(k) { var n = NATURES[k]; return n[1] ? '(+' + NATS[n[1]] + ' -' + NATS[n[2]] + ')' : '(neutre)'; }
+function natPick(m) {
+  return new Promise(function (res) { var i = m.nat || 0, sc = 0, N = NATURES.length, V = 8;
+    var L = UI.push({ draw: function () { if (i < sc) sc = i; if (i >= sc + V) sc = i - V + 1;
+        UI.box(40, 20, 560, 440, 'light'); UI.txt('NATURE DE ' + monName(m).toUpperCase() + ' ?', 320, 44, '#e0307a', 15, 'center');
+        for (var j = 0; j < V; j++) { var k = sc + j; if (k >= N) break; var y = 92 + j * 42, n = NATURES[k];
+          if (k === i) { UI.ctx().fillStyle = 'rgba(224,48,122,.14)'; UI.ctx().fillRect(56, y - 18, 528, 36); UI.arrow(70, y, '#e0307a'); }
+          UI.txt(n[0] + (k === m.nat ? '  ★' : ''), 92, y, '#2a1a3a', 15); UI.txt(natInfo(k), 570, y, n[1] ? '#7a3ab0' : '#888', 13, 'right'); }
+        UI.txt((i + 1) + ' / ' + N + '   ★ = nature actuelle', 320, 440, '#776', 11, 'center'); },
+      key: function (b) { if (b === 'up') { i = (i + N - 1) % N; SND.tick(); } else if (b === 'down') { i = (i + 1) % N; SND.tick(); }
+        else if (b === 'a') { UI.remove(L); SND.blip(); res(i); } else if (b === 'b') { UI.remove(L); SND.back(); res(-1); } } }); });
 }

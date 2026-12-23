@@ -58,6 +58,14 @@ var TALK = {
   },
   boutique: async function () { var id = (S.retour && S.retour[0]) || 'ville1'; await shop(SHOPS[id] ? id : 'ville1'); },
   pc: async function () { await pcMenu(); },
+  voyageur: async function () { var who = 'VOYAGEUR ÉMILE';
+    if (F('voyCadeau')) { await UI.say('Ah, les voyages… Chaque ville a son odeur. Ici, ça sent le sel et la crème solaire. Utilise bien tes Change-Nature !', { who: who }); return; }
+    await UI.say('Salut ! Moi, j\'ADORE les voyageurs. Ceux qui partent loin, sac sur le dos, avec leurs monstros… ça me rend tout ému.', { who: who });
+    await UI.say('Toi aussi tu voyages, hein ? Ça se voit à tes chaussures. Tiens, un petit cadeau de voyageur à voyageur !', { who: who });
+    setF('voyCadeau'); give('ball', 10); give('menthe', 5); SND.caught();
+    await UI.say(S.name + ' reçoit 10 MONSTRO-BALLS et 5 CHANGE-NATURE !');
+    await UI.say('Le Change-Nature, tu l\'utilises dans ton sac : tu choisis un monstro, puis la nature que tu veux. Entre parenthèses, tu vois ce que ça monte et ce que ça baisse !', { who: who });
+  },
   centreNpc: async function () {
     var l = [
       'Les petits monstros de la télé, ceux que tout le monde connaît… c\'est NOTRE famille. Les P… — CHUT ! J\'ai failli dire leur nom. Oublie ce que t\'as entendu.',

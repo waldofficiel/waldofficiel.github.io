@@ -190,7 +190,8 @@ M('centre', { name: 'Centre Monstro', inside: 1, floor: 't', wall: 'center', mus
     { id: 'infirmiere', x: 6, y: 1, dir: 0, look: 'nurse', talk: 'soin', fixed: 1 },
     { id: 'vendeur', x: 9, y: 1, dir: 0, look: 'clerk', talk: 'boutique', fixed: 1 },
     { id: 'pc', x: 2, y: 3, dir: 0, obj: 'pc', talk: 'pc' },
-    { id: 'centreNpc', x: 8, y: 6, dir: 2, look: 'hiker', talk: 'centreNpc' }]
+    { id: 'centreNpc', x: 8, y: 6, dir: 2, look: 'hiker', talk: 'centreNpc' },
+    { id: 'voyageur', x: 5, y: 5, dir: 0, look: 'tourist', talk: 'voyageur' }]
 });
 
 M('arene1', { name: 'Arène de Frisette', inside: 1, floor: 'g', floorV: 0, wall: 'gym', music: 'gym', rows: [
