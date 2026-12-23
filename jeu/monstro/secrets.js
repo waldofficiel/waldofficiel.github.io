@@ -135,6 +135,7 @@
   Object.keys(MAPS).forEach(function (m) { (MAPS[m].npcs || []).forEach(function (d) { if (FLEE[d.id]) d.hideIf = 'fled_' + d.id; }); });
   var em = window.enterMap;
   window.enterMap = enterMap = function () { var r = em.apply(this, arguments);
+    try { var LK = ['hero']; Object.keys(NPC).forEach(function (k) { var d = NPC[k].def || {}; if (d.look) LK.push(d.look); if (d.trainer && d.trainer.look) LK.push(d.trainer.look); if (d.trainer && d.trainer.look2) LK.push(d.trainer.look2); }); GFX.trainerPreload(LK); } catch (e) { }
     Object.keys(FLEE).forEach(function (id) { var n = NPC[id], f = FLEE[id]; if (!n || !n.vis || !F(f[0]) || F('fled_' + id)) return;
       script(async function () { await waitMs(500); n.dir = (P.x < n.x ? 2 : P.x > n.x ? 3 : P.y < n.y ? 1 : 0); if (f[0] !== 'badge2') await bubble(n);
         for (var i = 0; i < f[2].length; i++) await UI.say(f[2][i], { who: f[1] });

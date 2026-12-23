@@ -297,7 +297,7 @@ var TILEACT = {
       }
       c.restore(); if (t > 1.2) { UI.remove(L); res(); } } }); }); }
   var tr0 = transition;
-  transition = function (kind) { try { if (kind === 'trainer' && BB && BB.tr) return vsIntro(BB.tr, !BB.tr.boss); if (!kind || kind === 'wild') return wildIntro(); } catch (e) { console.warn(e); } return tr0(kind); };
+  transition = function (kind) { try { if (kind === 'trainer' && BB && BB.tr) { var trr = BB.tr; return GFX.trainerWait(['hero', trr.look, trr.look2], 9000).then(function () { return vsIntro(trr, !trr.boss); }); } if (!kind || kind === 'wild') return wildIntro(); } catch (e) { console.warn(e); } return tr0(kind); };
   // cinématique des attaques signatures / très puissantes
   var SIG = { pyrolunettes: 1, moustachefouet: 1, dentunique: 1, dentdor: 1, chaosmonstro: 2, harmonie: 2, omnirayon: 2, plumesacree: 2, teteolmec: 2, calin: 1, luchador: 1, coulee: 1, dracometeore: 1, raidrats: 1, chantancetres: 1, afrosplash: 1, regardceleste: 1 };
   var TCOL = { normal: '#d8d0c0', feu: '#ff6a20', eau: '#3a90ff', plante: '#50d040', elec: '#ffd820', glace: '#90e8ff', combat: '#e03a2a', poison: '#b040e0', sol: '#d0a050', vol: '#a0b0ff', psy: '#ff50b0', insecte: '#a0c020', roche: '#b09a60', spectre: '#7a50d0', dragon: '#7038f8', tenebres: '#5a4060', acier: '#c0c8d8', fee: '#ff90d0' };
