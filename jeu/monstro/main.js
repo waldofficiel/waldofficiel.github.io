@@ -93,6 +93,13 @@ function worldUpdate(dt) {
   P.dir = d; turnT = -1;
   tryMove(d);
 }
+var ZONES = [
+  { map: 'bourg', n: 'garde0', t: function (x, y) { return y <= 1 && x >= 8 && x <= 13; } },       // pas de hautes herbes sans monstro
+  { map: 'ville2', n: 'garde2', t: function (x, y) { return y <= 1 && x >= 9 && x <= 14; } },      // Mont Zébulon : Badge Vague
+  { map: 'route2', n: 'rival2', t: function (x, y) { return x >= 37 && y >= 11 && y <= 14; } },    // combat du rival avant Lagune
+  { map: 'grotte', n: 'vipere', t: function (x, y) { return x >= 24; } },                            // Vipère avant les Terres
+  { map: 'tour1', n: 'rival3', t: function (x, y) { return y <= 3; } },                              // le rival avant l'escalier
+  { map: 'victoire', n: 'gardeVic', t: function (x, y) { return x >= 2; } }];                        // Route Victoire fermée
 function tryMove(d) {
   var nx = P.x + DX[d], ny = P.y + DY[d];
   // bord de la carte -> carte voisine
@@ -105,6 +112,9 @@ function tryMove(d) {
     if (!t2 || BLOCK.indexOf(t2) >= 0) { SND.bump(); return; }
     enterMap(e.to, tx, ty, d); return;
   }
+  // passages gardés : impossible de contourner un garde ou un combat obligatoire par une case libre à côté
+  var zn = ZONES.find(function (z) { var n = NPC[z.n]; return z.map === MAP.id && n && n.vis && z.t(nx, ny); });
+  if (zn) { var zz = NPC[zn.n]; SND.bump(); script(function () { zz.dir = zz.x > P.x ? 2 : zz.x < P.x ? 3 : zz.y > P.y ? 1 : 0; return talk(zz); }); return; }
   var t = tileAt(nx, ny);
   if (P.surf && t !== '~' && !blocked(nx, ny)) { P.surf = false; }
   else if (blocked(nx, ny, true)) { SND.bump(); return; }
@@ -120,7 +130,7 @@ function afterStep() {
   var w = (MAP.warps || []).find(function (q) { return q.x === P.x && q.y === P.y; });
   if (w) { SND.door(); fade(function () { enterMap(w.to, w.tx, w.ty, P.dir); onEnter(); }); return; }
   // dresseurs qui te voient
-  for (var k in NPC) { var n = NPC[k]; if (n.vis && n.def.trainer && !S.beat[MAP.id + n.def.id] && sees(n)) { script(function (nn) { return function () { return trainerSpot(nn); }; }(n)); return; } }
+  for (var k in NPC) { var n = NPC[k]; if (n.vis && n.def.trainer && !S.beat[MAP.id + n.def.id] && S.party.some(function (q) { return q.hp > 0; }) && sees(n)) { script(function (nn) { return function () { return trainerSpot(nn); }; }(n)); return; } }
   // rencontres
   var enc = MAP.enc || {}, list = null, rate = 0;
   if (t === ',' && !MAP.forestZone && enc.grass) { list = enc.grass; rate = .12; }
@@ -174,6 +184,7 @@ function waitMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function bubble(n, k) { k = k || 1; return new Promise(function (res) { var t = 0; var L = UI.push({ draw: function (c, dt) { t += dt; for (var i = 0; i < k; i++) { var bx = k === 1 ? 286 : 244 + i * 84, pop = Math.min(1, t * 6) , yy = 120 - (1 - pop) * 14; UI.box(bx, yy, 68, 64, 'light'); UI.txt('!', bx + 34, yy + 14, '#e0307a', 34, 'center'); } if (t > .8) { UI.remove(L); res(); } } }); }); }
 async function trainerBattle(n) {
   var d = n.def, tr = d.trainer;
+  if (!S.party.some(function (q) { return q.hp > 0; })) { await UI.say('Tu n\'as aucun monstro en forme ! Va d\'abord te soigner.', { who: tr.name }); return 'none'; }
   if (d.text) await UI.say(d.text, { who: tr.name });
   var team = tr.team.map(function (e) { return newMon(e[0], e[1], { nat: 0 }); });
   var r = await runBattle({ trainer: { name: tr.name, look: d.look, team: team, money: tr.money, win: d.win, boss: tr.boss }, bg: MAP.battleBg || (MAP.inside ? 'gym' : 'route') });
@@ -201,7 +212,7 @@ function knowsMove(mv) { return S.party.find(function (m) { return m.hp > 0 && m
 async function fieldMove(mv, x, y) {
   var info = { coupe: ['Ce petit arbre pourrait être coupé.', 'CS01'], eclateroc: ['Ce rocher est fissuré. Il pourrait être brisé.', 'CS02'], surf: ['L\'eau est d\'un bleu profond…', 'CS03'] }[mv];
   var m = knowsMove(mv);
-  if (!m) { await UI.say(info[0]); return; }
+  if (!m || !S.bag[{ coupe: 'cs01', eclateroc: 'cs02', surf: 'cs03' }[mv]]) { await UI.say(info[0]); return; }
   if (!await UI.yesno(info[0] + '\nUtiliser ' + MOVES[mv][0].toUpperCase() + ' ?')) return;
   await UI.say(monName(m).toUpperCase() + ' utilise ' + MOVES[mv][0].toUpperCase() + ' !'); SND.cry(m.id);
   if (mv === 'surf') { P.surf = true; P.fx = P.x; P.fy = P.y; P.tx = x; P.ty = y; P.k = 0; P.moving = 1; return; }
@@ -220,6 +231,7 @@ async function talk(n) {
 }
 async function legendEvent(n) {
   var id = n.def.mon;
+  if (!S.party.some(function (q) { return q.hp > 0; })) { await UI.say('Une présence immense… Mais tes monstros sont trop épuisés pour l\'affronter. Va d\'abord les soigner.'); return; }
   // le légendaire se réveille : la terre tremble, il rugit, éclair blanc
   await UI.say('…Une présence immense remplit l\'air. Le sol se met à trembler…');
   GFX.roar(n.def.id); SND.roar(id);
@@ -228,7 +240,7 @@ async function legendEvent(n) {
   var r = await wildBattle(id, n.def.lvl, { bg: id === 58 ? 'legend' : id === 60 ? 'legend' : MAP.battleBg || 'route', music: 'legend' });
   if (r === 'caught') { n.vis = false; setF('got' + id); }
   else if (r === 'win') { await UI.say(SP[id][0].toUpperCase() + ' disparaît dans un éclair… Il reviendra peut-être.'); n.vis = false; S.flags['gone' + id] = 1; }
-  if (id === 58 && !F('fin')) await ending();
+  if (id === 58 && !F('fin') && (r === 'caught' || r === 'win')) await ending();
   if (F('got56') + F('got57') + F('got58') + F('got59') >= 0 && S.seen[56] && S.seen[57] && S.seen[58] && S.seen[59] && !F('quatre')) { setF('quatre'); await UI.say('Tu as vu les quatre légendaires… Un grondement vient de la mer, au sud du Bourg.'); }
 }
 // ------------------------------------------------------------ boucle principale

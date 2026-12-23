@@ -4,6 +4,7 @@ function rn() { return 'DYLAN'; }
 function team(list) { return list.map(function (e) { return newMon(e[0], e[1], { nat: 0 }); }); }
 async function boss(n, name, look, list, money, win, o) {
   o = o || {};
+  if (!S.party.some(function (q) { return q.hp > 0; })) { await UI.say('Tes monstros sont K.O. ! Va d\'abord les soigner au Centre.', { who: name }); return null; }
   var r = await runBattle({ trainer: { name: name, look: look, team: team(list), money: money, win: win, boss: o.boss }, bg: o.bg || MAP.battleBg || 'gym', music: o.music });
   await afterBattle(r);
   return r === 'win';
@@ -47,8 +48,12 @@ var TALK = {
     await UI.say('Bienvenue au Centre Monstro ! On soigne tes monstros gratuitement, mi amor.', { who: 'INFIRMIÈRE ROSA' });
     if (!S.party.length) { await UI.say('Euh… tu n\'as aucun monstro, toi.', { who: 'INFIRMIÈRE ROSA' }); return; }
     if (!await UI.yesno('On soigne tes monstros ?')) { await UI.say('À bientôt !', { who: 'INFIRMIÈRE ROSA' }); return; }
-    SND.heal(); S.party.forEach(healMon); S.heal = ['centre', 6, 3]; S.healRet = S.retour;
-    await waitMs(900);
+    await UI.say('Je prends tes monstros, un petit instant…', { who: 'INFIRMIÈRE ROSA' });
+    var nu = NPC.infirmiere, d0 = nu ? nu.dir : 0, mu = SND.cur(), okA = false;
+    if (nu && MAP.id === 'centre') { nu.dir = 3; SND.music(''); try { okA = await GFX.healAnim(S.party); } catch (e) { okA = false; } }
+    if (!okA) { SND.heal(); await waitMs(900); }
+    S.party.forEach(healMon); S.heal = ['centre', 6, 3]; S.healRet = S.retour;
+    if (nu) nu.dir = d0; if (okA) { await waitMs(350); SND.music(mu); }
     await UI.say('Et voilà ! Tes monstros sont en pleine forme. Reviens quand tu veux !', { who: 'INFIRMIÈRE ROSA' });
   },
   boutique: async function () { var id = (S.retour && S.retour[0]) || 'ville1'; await shop(SHOPS[id] ? id : 'ville1'); },
@@ -90,7 +95,7 @@ var TALK = {
     await UI.say('Hé ! ' + S.name + ' ! Tu as entendu ? Le Prof a disparu ! Son labo est fermé depuis deux jours.', { who: rn() });
     await UI.say('Je crois que les Brouilleurs l\'ont kidnappé. Ou alors… non, rien. Battons-nous, ça m\'aide à réfléchir !', { who: rn() });
     var s = rivalStarter();
-    if (await boss(n, 'Rival Dylan', 'rival', [[13, 14], [10, 14], [s + 1, 16]], 900, 'Ok, ok… T\'es fort. Mais je vais m\'entraîner !', { bg: 'forest', boss: 1 })) {}
+    if (await boss(n, 'Rival Dylan', 'rival', [[13, 14], [10, 14], [s + 1, 16]], 900, 'Ok, ok… T\'es fort. Mais je vais m\'entraîner !', { bg: 'forest', boss: 1 }) === null) return;
     setF('rival2'); setF('profgone'); n.vis = false; GFX.hideChar('rival2');
     await UI.say('Allez, rendez-vous à Ville Lagune. Et méfie-toi des types en violet.', { who: rn() });
   },
@@ -140,7 +145,7 @@ var TALK = {
   rival3: async function (n) {
     await UI.say(S.name + '… J\'ai compris. Le Masque, c\'est quelqu\'un qu\'on connaît. Mais avant de monter, montre-moi que tu es prêt !', { who: rn() });
     var s = rivalStarter();
-    await boss(n, 'Rival Dylan', 'rival', [[14, 30], [12, 30], [47, 30], [s + 2, 33]], 2000, 'Tu es prêt. Vas-y. Je soigne tes monstros.', { bg: 'tower', boss: 1 });
+    if (await boss(n, 'Rival Dylan', 'rival', [[14, 30], [12, 30], [47, 30], [s + 2, 33]], 2000, 'Tu es prêt. Vas-y. Je soigne tes monstros.', { bg: 'tower', boss: 1 }) === null) return;
     setF('rival3'); n.vis = false; S.party.forEach(healMon); SND.heal();
     await UI.say('Tes monstros sont soignés. Je garde l\'entrée. Personne ne te suivra.', { who: rn() });
   },

@@ -116,6 +116,11 @@ var SND = (function () {
     back: function () { sfx(function (t) { note(660, t, .05, 'square', .04); note(440, t + .05, .05, 'square', .04); }); },
     bump: function () { sfx(function (t) { note(110, t, .08, 'square', .06); }); },
     hit: function (k) { sfx(function (t) { noise(t, .18 + (k || 0) * .1, .25); note(180, t, .15, 'sawtooth', .08); }); },
+    // soin au Centre : bip à chaque ball posée, puis petit air ORIGINAL de la machine
+    healTick: function (i) { sfx(function (t) { note(hz(79 + i * 2), t, .09, 'square', .05); note(hz(91 + i * 2), t + .05, .07, 'triangle', .04); }); },
+    healJingle: function () { sfx(function (t) { var M = [[72, 0], [79, .18], [76, .36], [84, .54], [83, .9], [79, 1.08], [84, 1.26], [88, 1.62]];
+      M.forEach(function (q) { note(hz(q[0]), t + q[1], .32, 'square', .055); note(hz(q[0] + 12), t + q[1], .2, 'triangle', .025); });
+      [48, 55, 60, 64].forEach(function (b, i) { note(hz(b), t + i * .45, .5, 'triangle', .07); }); note(hz(60), t + 1.62, 1.1, 'triangle', .07); note(hz(67), t + 1.62, 1.1, 'triangle', .05); note(hz(76), t + 1.62, 1.1, 'sine', .05); }); },
     heal: function () { sfx(function (t) { [72, 76, 79, 84, 79, 84].forEach(function (n, i) { note(hz(n), t + i * .11, .2, 'square', .05); }); }); },
     level: function () { sfx(function (t) { [72, 76, 79, 84].forEach(function (n, i) { note(hz(n), t + i * .08, .25, 'square', .06); }); }); },
     ball: function () { sfx(function (t) { note(500, t, .3, 'triangle', .1); note(900, t + .05, .2, 'square', .03); }); },

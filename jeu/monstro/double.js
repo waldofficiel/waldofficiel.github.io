@@ -159,7 +159,7 @@
   placeDuos();
   var tb0 = trainerBattle;
   trainerBattle = async function (n) {
-    var d = n.def, tr = d.trainer; if (!tr || !tr.dbl) return tb0(n);
+    var d = n.def, tr = d.trainer; if (!tr || !tr.dbl) return tb0(n); if (!S.party.some(function (q) { return q.hp > 0; })) return tb0(n);
     if (d.text) await UI.say(d.text, { who: tr.name });
     var team = tr.team.map(function (e) { return newMon(e[0], e[1], { nat: 0 }); });
     var mt = NPC[d.id + 'b'], look2 = mt && mt.def ? mt.def.look : null;

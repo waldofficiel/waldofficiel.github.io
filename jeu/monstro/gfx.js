@@ -3,7 +3,7 @@ var GFX = (function () {
   (function () { var C = THREE.Color.prototype, sh = C.setHex, ss = C.setStyle; C.setHex = function (h) { sh.call(this, h); return this.convertSRGBToLinear(); }; C.setStyle = function (st) { ss.call(this, st); return this.convertSRGBToLinear(); }; })();
   var T = THREE, R3, W = 640, H = 480, rt, postScene, postCam, postMat;
   var world = new T.Scene(), battle = new T.Scene(), cam = new T.PerspectiveCamera(36, 4 / 3, .1, 200), bcam = new T.PerspectiveCamera(40, 4 / 3, .1, 200);
-  var WIND = { value: 0 }, SWAY = [], PETALS = null, SHAFTS = [], doorArrows = [], slideDoors = [], spinners = [], bldFade = [], wShake = 0, BASEL = null, MYS = 0, FOCUS = null;
+  var WIND = { value: 0 }, SWAY = [], PETALS = null, SHAFTS = [], doorArrows = [], slideDoors = [], spinners = [], bldFade = [], wShake = 0, BASEL = null, MYS = 0, FOCUS = null, HFOC = null;
   var mapG = null, chars = {}, sun, hemi, amb, torch, waterMats = [], grassIM = null, clock = 0, mode = 'world', camT = new T.Vector3(), camInit = false;
   var tweens = [];
   function tex(c, nearest) { var t = new T.CanvasTexture(c); if (nearest) { t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.generateMipmaps = false; } t.encoding = T.sRGBEncoding; return t; }
@@ -586,8 +586,14 @@ var GFX = (function () {
             var ln = m.rows[y].indexOf('T'), ln2 = m.rows[y].lastIndexOf('T'), mid = Math.round((ln + ln2) / 2);
             if (x === mid) { var lgS = new T.Mesh(G('lgcirc', function () { return new T.CircleGeometry(.2, 24); }), std(0xffffff)); lgS.position.set(px, .44, pz + .42); mapG.add(lgS); if (m.wall === 'center') { addBox(mapG, .22, .07, .01, std(0xf04080), px, .44, pz + .425, false); addBox(mapG, .07, .22, .01, std(0xf04080), px, .44, pz + .425, false); } else { var lb = ball3d(.12); lb.position.set(px, .44, pz + .44); lb.rotation.x = Math.PI / 2; mapG.add(lb); } }
             if (m.wall === 'center' && x === mid) { // machine de soins sur le comptoir
-              addBox(mapG, .7, .2, .4, std(0xe8e8f0), px, 1.0, pz - .1); for (var hs = 0; hs < 6; hs++) { var hb2 = ball3d(.055); hb2.position.set(px - .25 + (hs % 3) * .25, 1.15, pz - .18 + (hs >> 1 & 1) * .14); mapG.add(hb2); }
-              addBox(mapG, .3, .36, .06, std(0x30343e), px + .42, 1.08, pz - .2); addBox(mapG, .24, .24, .01, new T.MeshBasicMaterial({ color: 0x60ffb0 }), px + .42, 1.12, pz - .165, false); }
+              addBox(mapG, .7, .2, .4, std(0xe8e8f0), px, 1.0, pz - .1);
+              // machine de soins ANIMÉE : 6 creux, les Monstro-Balls y sont posées pendant le soin (GFX.healAnim)
+              var HMb = []; for (var hs = 0; hs < 6; hs++) { var sx2 = px - .25 + (hs % 3) * .25, sz2 = pz - .18 + (hs >> 1 & 1) * .14; var hole = new T.Mesh(G('hmHole', function () { return new T.CylinderGeometry(.06, .06, .012, 16); }), std(0x8a90a8)); hole.position.set(sx2, 1.105, sz2); mapG.add(hole);
+                var hb2 = ball3d(.055); hb2.position.set(sx2, 1.15, sz2); hb2.visible = false; hb2.userData.home = hb2.position.clone(); mapG.add(hb2); HMb.push(hb2); }
+              addBox(mapG, .3, .36, .06, std(0x30343e), px + .42, 1.08, pz - .2);
+              var hcv = document.createElement('canvas'); hcv.width = 256; hcv.height = 256; var htx = new T.CanvasTexture(hcv); var hscr = addBox(mapG, .24, .24, .01, new T.MeshBasicMaterial({ map: htx }), px + .42, 1.12, pz - .165, false);
+              var hl = new T.PointLight(0xff70c0, 0, 2.2); hl.position.set(px, 1.5, pz + .2); mapG.add(hl);
+              window.HEALM = { balls: HMb, cv: hcv, tx: htx, light: hl, g: mapG, p: new T.Vector3(px + .1, 1.1, pz - .1) }; healScreen(null, 0); }
             if (m.wall === 'shop' && x === ln2) { addBox(mapG, .4, .26, .34, std(0x30343e), px, 1.03, pz); addBox(mapG, .3, .12, .02, new T.MeshBasicMaterial({ color: 0x80ffd0 }), px, 1.1, pz + .175, false); }
             if (x === ln) { var bell = new T.Mesh(G('bell', function () { return new T.SphereGeometry(.07, 12, 8, 0, 6.3, 0, 1.6); }), new T.MeshPhongMaterial({ color: 0xf8d040, shininess: 100 })); bell.position.set(px + .2, .9, pz + .2); mapG.add(bell); }
           } else { // table en bois avec pieds, nappe et petit objet
@@ -757,6 +763,7 @@ var GFX = (function () {
     wShake = Math.max(0, wShake - dt * .6); var shx = (Math.random() - .5) * wShake, shy = (Math.random() - .5) * wShake;
     cam.position.set(camT.x + shx, hgt + shy, camT.z + dist * .92); cam.lookAt(camT.x + shx * .5, 0, camT.z - .4);
     if (FOCUS) { FOCUS.t -= dt; var fp = FOCUS.c.position, fk = Math.min(1, FOCUS.t, 5.5 - FOCUS.t) ; fk = Math.max(0, Math.min(1, fk * 1.5)); var cp = new T.Vector3(fp.x + 4.2 + shx, 3.4 + shy, fp.z + 5.2); cam.position.lerp(cp, fk); var lk = new T.Vector3(camT.x, 0, camT.z - .4).lerp(new T.Vector3(fp.x, 1.5, fp.z), fk); cam.lookAt(lk); if (FOCUS.t <= 0) FOCUS = null; }
+    if (HFOC && window.HEALM) { HFOC.k = Math.max(0, Math.min(1, HFOC.k + (HFOC.on ? 1 : -1) * dt * 2.2)); var ek = HFOC.k * HFOC.k * (3 - 2 * HFOC.k), hp = window.HEALM.p; if (ek > 0) { cam.position.lerp(new T.Vector3(hp.x + 1.05, hp.y + 1.25, hp.z + 1.75), ek); var hl2 = new T.Vector3(camT.x, 0, camT.z - .4).lerp(hp, ek); cam.lookAt(hl2); } else if (!HFOC.on) HFOC = null; }
     sun.position.set(camT.x - 6, 14, camT.z + 8); sun.target.position.set(camT.x, 0, camT.z);
     torch.position.set(x + .5, 2.2, y + .5);
   }
@@ -1099,7 +1106,7 @@ var GFX = (function () {
       relTime(m); TRC[look] = m; }
     m.busy = true; m.side = side; m.g.scale.setScalar(m.s0 * (side === 'foe' ? 1.25 : 1.12)); battle.add(m.g);
     if (side === 'foe') { m.g.position.set(5.0, .18, -5.2); m.g.rotation.y = -.45; m.g.scale.setScalar(m.s0 * 1.55); }
-    else { m.g.position.set(.9, 0, 4.4); m.g.rotation.y = -2.45; }   // toi : grand, au premier plan à gauche, vu de dos de trois quarts
+    else { m.g.position.set(-1.25, 0, 4.5); m.g.rotation.y = -2.96; }   // toi : de dos, juste derrière ton terrain, face à l'adversaire (comme dans les jeux de monstres de poche)   // toi : grand, au premier plan à gauche, vu de dos de trois quarts
     if (m.ball) m.ball.visible = false; m.mix.stopAllAction();
     tr3Play(m, side === 'foe' ? (m.L && m.L.mean ? 'Idle_FoldArms_Loop' : ((look.length % 2) ? 'Idle_FoldArms_Loop' : 'Idle_Talking_Loop')) : 'Idle_Loop', false, 0); return m; }
   var _tc = new T.Vector3();
@@ -1122,13 +1129,39 @@ var GFX = (function () {
     tr3Play(m, 'Jog_Fwd_Loop', false, .3);
     return tw(.8, function (q) { var e = Math.min(1, q * 3); m.g.rotation.y = r0 + Math.atan2(Math.sin(r1 - r0), Math.cos(r1 - r0)) * e; m.g.position.x = x0 + dir * q * q * 6; }).then(function () { m.busy = false; tr3Clear(k); }); }
   function playerThrow() { tr3Clear('pl3'); var m = null; try { m = tr3('hero', 'me'); } catch (e) { console.warn(e); } if (!m) return Promise.resolve(); B.pl3 = m;
-    var to = new T.Vector3(-2.3, 1.2, .9); return tw(.35, function () { }).then(function () { return tr3Throw(m, to); }).then(function () { return tw(.2, function () { }); }).then(function () { return tr3Leave(m, 'pl3'); }); }
+    var to = new T.Vector3(-2.3, 1.2, .9); return tw(.35, function () { }).then(function () { return tr3Throw(m, to); }).then(function () { tr3Play(m, 'Idle_Loop', false, .35); tw(.5, function () { }).then(function () { if (B.pl3 === m) plSlide(m); }); }); }
+  // comme dans les jeux de l'époque : après le lancer, le dresseur reste de dos et glisse hors de l'écran (il ne part pas en courant)
+  function plSlide(m) { var x0 = m.g.position.x, z0 = m.g.position.z; return tw(.55, function (q) { var e = q * q; m.g.position.x = x0 - e * 4.2; m.g.position.z = z0 + e * 1.4; }).then(function () { m.busy = false; tr3Clear('pl3'); }); }
   // attend que les vrais persos (stylés) soient prêts, au plus maxMs : plus jamais la version chibi de secours au VS ni en combat
   function trainerWait(looks, maxMs) { var t0 = Date.now(); looks = (looks || []).filter(function (l) { return l && ART.LOOK[l]; });
     return new Promise(function (res) { (function chk() { var ok = true; try { looks.forEach(function (l) { if (!qsReady(l)) ok = false; }); } catch (e) { ok = true; } if (ok || Date.now() - t0 > (maxMs || 9000)) res(ok); else setTimeout(chk, 120); })(); }); }
   function trainerPreload(looks) { try { (looks || []).forEach(function (l) { if (l && ART.LOOK[l]) qsReady(l); }); } catch (e) { } }
   function setTrainer(look, look2) { tr3Clear('tr3'); tr3Clear('tr3b'); if (!look) { B.trainer.visible = false; return; } var m3 = null, m4 = null; try { m3 = tr3(look, 'foe'); if (look2) m4 = tr3(look2, 'foe'); } catch (e) { console.warn(e); }
     if (m3) { B.tr3 = m3; B.trainer.visible = false; if (m4) { B.tr3b = m4; m3.g.position.set(2.9, .18, -6.6); m3.g.rotation.y = -.15; m4.g.position.set(5.3, .18, -6.1); m4.g.rotation.y = -.55; } return; } B.trainer.material.map = tex(trainerArt(look), false); B.trainer.material.needsUpdate = true; B.trainer.scale.set(1, 1, 1); B.trainer.geometry.dispose(); B.trainer.geometry = new T.PlaneGeometry(1.75, 2.92); B.trainer.position.set(3.1, 1.6, -4.6); B.trainer.visible = true; }
+  // ---------------------------------------------------------------- SOIN AU CENTRE (machine animée)
+  function healScreen(party, k, t) { var H = window.HEALM; if (!H) return; var c = H.cv.getContext('2d'), W = 256; c.fillStyle = '#0c1a24'; c.fillRect(0, 0, W, W);
+    c.strokeStyle = 'rgba(96,255,176,.18)'; for (var y = 0; y < W; y += 8) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+    if (!party) { c.fillStyle = '#60ffb0'; c.font = 'bold 30px monospace'; c.textAlign = 'center'; c.fillText('PRÊT', W / 2, W / 2 + 10); H.tx.needsUpdate = true; return; }
+    c.fillStyle = '#ff8ad0'; c.font = 'bold 26px monospace'; c.textAlign = 'center'; c.fillText(k >= 1 ? 'TERMINÉ !' : 'SOIN…', W / 2, 30);
+    party.forEach(function (m, i) { var x = 8 + (i % 3) * 82, y = 44 + (i / 3 | 0) * 104, im = m._hpic; if (im) try { c.drawImage(im, x + 6, y, 68, 68); } catch (e) { }
+      var hp0 = m._hp0 / m.s[0], hp = hp0 + (1 - hp0) * Math.min(1, k * 1.2); c.fillStyle = '#203040'; c.fillRect(x + 4, y + 74, 72, 10); c.fillStyle = hp > .5 ? '#60ff90' : hp > .2 ? '#ffd040' : '#ff5050'; c.fillRect(x + 4, y + 74, 72 * hp, 10); });
+    if (k < 1) { var sy = (t * 160) % W; c.fillStyle = 'rgba(96,255,176,.25)'; c.fillRect(0, sy, W, 6); }
+    H.tx.needsUpdate = true; }
+  function healAnim(party) { var H = window.HEALM; if (!H || !H.g || !H.g.parent) return Promise.resolve(false);
+    HFOC = { k: 0, on: true }; party = party.slice(0, 6); party.forEach(function (m) { m._hp0 = Math.max(0, m.hp); try { m._hpic = monPic(m.id, false, m.shiny); } catch (e) { m._hpic = null; } });
+    var n = party.length, chain = waitT(.55);
+    // la machine reçoit les balls une par une, avec un petit bip
+    party.forEach(function (m, i) { chain = chain.then(function () { var b = H.balls[i]; b.visible = true; try { SND.healTick(i); } catch (e) { } var h = b.userData.home;
+      return tw(.28, function (k) { var e = 1 - Math.pow(1 - k, 3); b.position.set(h.x, h.y + .35 * (1 - e) + Math.sin(k * Math.PI) * .06, h.z); b.scale.setScalar(.055 * (.4 + .6 * e)); b.rotation.y = k * 6; }); }); });
+    return chain.then(function () { try { SND.healJingle(); } catch (e) { } var T0 = clock;
+      // les balls brillent en rythme, l'écran montre les monstros et leurs PV qui remontent
+      return tw(2.4, function (k) { var t = clock - T0, pulse = .5 + .5 * Math.sin(t * 14);
+        H.balls.forEach(function (b, i) { if (!b.visible) return; b.children.forEach(function (o) { if (o.material && o.material.emissive) o.material.emissive.setRGB(1 * pulse * (1 - k * .3), .45 * pulse, .8 * pulse); }); b.position.y = b.userData.home.y + Math.abs(Math.sin(t * 7 + i)) * .025; });
+        H.light.intensity = 1.6 * pulse * (1 - k * .5); healScreen(party, k, t); }); })
+      .then(function () { healScreen(party, 1, 0); H.balls.forEach(function (b) { b.children.forEach(function (o) { if (o.material && o.material.emissive) o.material.emissive.setRGB(0, 0, 0); }); }); H.light.intensity = 0; return waitT(.5); })
+      .then(function () { return tw(.25, function (k) { H.balls.forEach(function (b) { if (b.visible) b.scale.setScalar(.055 * (1 - k)); }); }); })
+      .then(function () { H.balls.forEach(function (b) { b.visible = false; b.scale.setScalar(.055); }); healScreen(null, 0); party.forEach(function (m) { delete m._hp0; delete m._hpic; }); if (HFOC) HFOC.on = false; return true; }); }
+  function waitT(s) { return tw(s, function () { }); }
   function tw(d, f) { return new Promise(function (res) { tweens.push({ t: 0, d: d, f: f, done: res }); }); }
   function emit(x, y, z, col, n, spd, life, grav, spread) {
     var c = new T.Color(col);
@@ -1456,5 +1489,5 @@ var GFX = (function () {
   return { flashV: flashV, init: init, resize: resize, loadMap: loadMap, makeChar: makeChar, setChar: setChar, hideChar: hideChar, follow: follow, render: render, removeAt: removeAt, setMode: setMode,
     _focus: function () { return FOCUS ? FOCUS.t : -1; },
     roar: function (cid) { var c = chars[cid]; if (c) { c.userData.roarT = 2.6; FOCUS = { c: c, t: 5.5 }; } wShake = .35; }, mystic: function () { },
-    chibi: chibi, portrait3d: portrait3d, trainerArt: trainerArt, trainerWait: trainerWait, trainerPreload: trainerPreload, qsReady: qsReady, qsInit: qsInit, trainerBody: trainerBody, monPic: monPic, monLive: monLive, monSil: monSil, battleSetup: battleSetup, legendFx: legendFx, dslot: dslot, duo: duo,  arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, playerThrow: playerThrow, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, trainerBack: trainerBack, trainerGone: trainerGone, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
+    chibi: chibi, portrait3d: portrait3d, trainerArt: trainerArt, healAnim: healAnim, trainerWait: trainerWait, trainerPreload: trainerPreload, qsReady: qsReady, qsInit: qsInit, trainerBody: trainerBody, monPic: monPic, monLive: monLive, monSil: monSil, battleSetup: battleSetup, legendFx: legendFx, dslot: dslot, duo: duo,  arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, playerThrow: playerThrow, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, trainerBack: trainerBack, trainerGone: trainerGone, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
 })();
