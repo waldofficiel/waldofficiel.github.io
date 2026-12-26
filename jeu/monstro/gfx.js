@@ -588,10 +588,10 @@ var GFX = (function () {
             if (m.wall === 'center' && x === mid) { // machine de soins sur le comptoir
               addBox(mapG, .7, .2, .4, std(0xe8e8f0), px, 1.0, pz - .1);
               // machine de soins ANIMÉE : 6 creux, les Monstro-Balls y sont posées pendant le soin (GFX.healAnim)
-              var HMb = []; for (var hs = 0; hs < 6; hs++) { var sx2 = px - .25 + (hs % 3) * .25, sz2 = pz - .18 + Math.floor(hs / 3) * .14; var hole = new T.Mesh(G('hmHole', function () { return new T.CylinderGeometry(.06, .06, .012, 16); }), std(0x8a90a8)); hole.position.set(sx2, 1.105, sz2); mapG.add(hole);
+              var HMb = []; for (var hs = 0; hs < 6; hs++) { var sx2 = px - .22 + (hs % 3) * .22, sz2 = pz - .19 + Math.floor(hs / 3) * .15; var hole = new T.Mesh(G('hmHole', function () { return new T.CylinderGeometry(.06, .06, .012, 16); }), std(0x8a90a8)); hole.position.set(sx2, 1.105, sz2); mapG.add(hole);
                 var hb2 = ball3d(.055); hb2.position.set(sx2, 1.15, sz2); hb2.visible = false; hb2.userData.home = hb2.position.clone(); mapG.add(hb2); HMb.push(hb2); }
-              addBox(mapG, .3, .36, .06, std(0x30343e), px + .42, 1.08, pz - .2);
-              var hcv = document.createElement('canvas'); hcv.width = 256; hcv.height = 256; var htx = new T.CanvasTexture(hcv); var hscr = addBox(mapG, .24, .24, .01, new T.MeshBasicMaterial({ map: htx }), px + .42, 1.12, pz - .165, false);
+              addBox(mapG, .3, .36, .06, std(0x30343e), px + .57, 1.08, pz - .2);
+              var hcv = document.createElement('canvas'); hcv.width = 256; hcv.height = 256; var htx = new T.CanvasTexture(hcv); var hscr = addBox(mapG, .24, .24, .01, new T.MeshBasicMaterial({ map: htx }), px + .57, 1.12, pz - .165, false);
               var hl = new T.PointLight(0xff70c0, 0, 2.2); hl.position.set(px, 1.5, pz + .2); mapG.add(hl);
               window.HEALM = { balls: HMb, cv: hcv, tx: htx, light: hl, g: mapG, p: new T.Vector3(px + .1, 1.1, pz - .1) }; healScreen(null, 0); }
             if (m.wall === 'shop' && x === ln2) { addBox(mapG, .4, .26, .34, std(0x30343e), px, 1.03, pz); addBox(mapG, .3, .12, .02, new T.MeshBasicMaterial({ color: 0x80ffd0 }), px, 1.1, pz + .175, false); }

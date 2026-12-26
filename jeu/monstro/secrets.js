@@ -34,12 +34,13 @@
     if (b < 2) return 'À l\'est de Frisette, la Route 2 (Bois Murmure) mène à VILLE LAGUNE. MARINE y attend avec ses monstros Eau : pense à l\'Électrik et à la Plante.';
     if (!F('vipere')) return 'Au nord de Lagune, le Mont Zébulon cache la GROTTE MISTRO. Avec ÉCLATE-ROC, casse les rochers fissurés. Les Brouilleurs y creusent…';
     if (b < 3) return 'Traverse les Terres Contaminées jusqu\'à CENDREVILLE. BRAISE et ses monstros Feu : l\'Eau et la Roche, c\'est ton ami.';
-    if (!F('masque')) return 'La TOUR MISTRO t\'est ouverte. Le Masque t\'attend au sommet. Fais le plein de potions avant de monter !';
     var T = ['PLAYA SOL (Volta, type Électrik)', 'RUINAS DEL SOL (Itzel, type Fée/Psy)', 'MERCADO FIESTA (Don Ramón, lutteurs)', 'PICO NEVADO (Nieve, type Glace)', 'OASIS DORADA (Sol, type Dragon)'];
     if (b < 8) return 'À l\'est de Cendreville, de nouvelles terres ! Prochaine arène : ' + T[Math.max(0, b - 3)] + '. Le TAXI VOLANT du Centre t\'emmène dans les villes déjà visitées.';
-    if (!F('roi')) return 'Tu as les 8 badges ! Après Oasis Dorada, prends la ROUTE VICTOIRE jusqu\'au PALAIS DU ROI. Le Conseil des 4 t\'attend.';
+    if (!F('masque')) return 'Tu as les 8 badges : la TOUR MISTRO des Terres Contaminées t\'est ouverte ! Le Masque, le chef des Brouilleurs, t\'attend au sommet. Fais le plein de RANIME et de potions !';
+    if (!F('fin')) return 'Le Masque est tombé, mais MASTRO s\'est réveillé au sommet de la Tour. Calme-le pour sauver Mistro !';
+    if (!F('roi')) return 'Mistro est sauvé ! Prends la ROUTE VICTOIRE après Oasis Dorada : la LIGUE MONSTRO t\'attend au bout (Conseil des 4 puis le Roi). Le Mariachi du Bourg a un cadeau pour toi.';
     var n = 0; for (var k in S.caught) if (S.caught[k]) n++;
-    if (n < NDEX) return 'Tu es une légende ! Il te manque ' + (NDEX - n) + ' monstros au Monstrodex. Les champions veulent une revanche… et on dit que quelqu\'un attend au Palais.';
+    if (n < NDEX) return 'Tu es une légende ! Il te manque ' + (NDEX - n) + ' monstros au Monstrodex. La LIGUE se rejoue autant que tu veux (sors du Palais et reviens). Les champions veulent une revanche, le Chasseur de Trésors du Bourg cache un trésor… et on dit que quelqu\'un attend au Palais.';
     return 'Tu as TOUT fait. Tous les monstros, tous les badges… Il ne te reste qu\'une chose : recommencer avec une autre équipe. Ou trouver le code secret. ↑↑↓↓…';
   }
   window.MM_GOAL = goal;
