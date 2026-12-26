@@ -137,7 +137,7 @@ async function bagScreen(o) {
     if (e.ball) { await UI.say('À utiliser en combat contre un monstro sauvage.'); continue; }
     if (e.hold) { var hg = await partyScreen({ item: r, title: 'DONNER À… ?' }); if (hg < 0) continue; var hm = S.party[hg], old = hm.item; S.bag[r]--; hm.item = r; if (old) { S.bag[old] = (S.bag[old] || 0) + 1; await UI.say(monName(hm) + ' lâche ' + ITEMS[old][0] + ' et prend ' + ITEMS[r][0] + '.'); } else await UI.say(monName(hm) + ' tient maintenant ' + ITEMS[r][0] + '.'); continue; }
     if (e.nat) { var nt = await partyScreen({ item: r, title: 'CHANGER LA NATURE DE… ?' }); if (nt < 0) continue; var nm = S.party[nt], nn = await natPick(nm); if (nn < 0 || nn === nm.nat) continue;
-      S.bag[r]--; nm.nat = nn; var hr = nm.s ? nm.s[0] - nm.hp : 0; calcStats(nm); nm.hp = Math.max(1, Math.min(nm.s[0], nm.s[0] - hr)); SND.heal(); await UI.say(monName(nm).toUpperCase() + ' est maintenant de nature ' + NATURES[nn][0].toUpperCase() + ' ' + natInfo(nn) + ' !'); continue; }
+      S.bag[r]--; nm.nat = nn; var hr = nm.s ? nm.s[0] - nm.hp : 0; nm.s = calcStats(nm); nm.hp = Math.max(1, Math.min(nm.s[0], nm.s[0] - hr)); SND.heal(); await UI.say(monName(nm).toUpperCase() + ' est maintenant de nature ' + NATURES[nn][0].toUpperCase() + ' ' + natInfo(nn) + ' !'); continue; }
     if (e.repel) { S.bag[r]--; S.repel = e.repel; await UI.say('Les monstros faibles vont t\'éviter pendant ' + e.repel + ' pas.'); continue; }
     var tg = await partyScreen({ item: r, title: 'UTILISER SUR… ?' }); if (tg < 0) continue;
     var m = S.party[tg];

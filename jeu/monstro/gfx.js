@@ -588,7 +588,7 @@ var GFX = (function () {
             if (m.wall === 'center' && x === mid) { // machine de soins sur le comptoir
               addBox(mapG, .7, .2, .4, std(0xe8e8f0), px, 1.0, pz - .1);
               // machine de soins ANIMÉE : 6 creux, les Monstro-Balls y sont posées pendant le soin (GFX.healAnim)
-              var HMb = []; for (var hs = 0; hs < 6; hs++) { var sx2 = px - .25 + (hs % 3) * .25, sz2 = pz - .18 + (hs >> 1 & 1) * .14; var hole = new T.Mesh(G('hmHole', function () { return new T.CylinderGeometry(.06, .06, .012, 16); }), std(0x8a90a8)); hole.position.set(sx2, 1.105, sz2); mapG.add(hole);
+              var HMb = []; for (var hs = 0; hs < 6; hs++) { var sx2 = px - .25 + (hs % 3) * .25, sz2 = pz - .18 + Math.floor(hs / 3) * .14; var hole = new T.Mesh(G('hmHole', function () { return new T.CylinderGeometry(.06, .06, .012, 16); }), std(0x8a90a8)); hole.position.set(sx2, 1.105, sz2); mapG.add(hole);
                 var hb2 = ball3d(.055); hb2.position.set(sx2, 1.15, sz2); hb2.visible = false; hb2.userData.home = hb2.position.clone(); mapG.add(hb2); HMb.push(hb2); }
               addBox(mapG, .3, .36, .06, std(0x30343e), px + .42, 1.08, pz - .2);
               var hcv = document.createElement('canvas'); hcv.width = 256; hcv.height = 256; var htx = new T.CanvasTexture(hcv); var hscr = addBox(mapG, .24, .24, .01, new T.MeshBasicMaterial({ map: htx }), px + .42, 1.12, pz - .165, false);

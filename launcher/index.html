@@ -228,12 +228,12 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
     var v = inst(), b = $('play'), un = $('libUn');
     if (BUSY) { b.disabled = true; return; }
     b.disabled = false; $('bar').style.display = 'none';
-    if (v < 0) { b.textContent = '⬇ INSTALLER'; $('ver').innerHTML = 'Wald Royal n\'est pas encore installé' + (SIZE ? ' · <b>' + mo(SIZE) + '</b>' : ''); $('libVer').textContent = 'Pas installé' + (SIZE ? ' · ' + mo(SIZE) : '') + ' · touche pour installer'; }
-    else if (LATEST && v !== LATEST) { b.textContent = '⟳ METTRE À JOUR'; $('ver').innerHTML = 'Mise à jour disponible : v' + v + ' → <b>v' + LATEST + '</b>'; $('libVer').textContent = 'Installé · mise à jour disponible'; }
-    else { b.textContent = '▶ JOUER'; $('ver').innerHTML = 'Wald Royal installé · version <b>' + v + '</b> ✔'; $('libVer').textContent = 'Installé · version ' + v + ' · à jour'; }
+    if (v < 0) { b.textContent = '⬇ INSTALLER'; $('ver').innerHTML = 'Les jeux Wald Game ne sont pas encore installés' + (SIZE ? ' · <b>' + mo(SIZE) + '</b>' : ''); $('libVer').textContent = 'Pas installé' + (SIZE ? ' · ' + mo(SIZE) : '') + ' · touche pour installer'; }
+    else if (LATEST && v !== LATEST) { b.textContent = '⟳ METTRE À JOUR'; $('ver').innerHTML = 'Mise à jour des jeux Wald Game : v' + v + ' → <b>v' + LATEST + '</b>'; $('libVer').textContent = 'Installé · mise à jour disponible'; }
+    else { b.textContent = '▶ JOUER'; $('ver').innerHTML = 'Jeux Wald Game installés · version <b>' + v + '</b> ✔'; $('libVer').textContent = 'Installé · version ' + v + ' · à jour'; }
     if (un) un.hidden = v < 0;
   }
-  window.WGprog = function (p, m) { $('bar').style.display = 'block'; $('bar').firstChild.style.width = Math.max(2, p) + '%'; $('ver').innerHTML = (inst() < 0 ? 'Installation de Wald Royal… ' : 'Mise à jour… ') + '<b>' + p + ' %</b>' + (m ? ' · ' + m : ''); $('libVer').textContent = (inst() < 0 ? 'Installation… ' : 'Mise à jour… ') + p + ' %'; };
+  window.WGprog = function (p, m) { $('bar').style.display = 'block'; $('bar').firstChild.style.width = Math.max(2, p) + '%'; $('ver').innerHTML = (inst() < 0 ? 'Installation des jeux Wald Game… ' : 'Mise à jour des jeux Wald Game… ') + '<b>' + p + ' %</b>' + (m ? ' · ' + m : ''); $('libVer').textContent = (inst() < 0 ? 'Installation… ' : 'Mise à jour… ') + p + ' %'; };
   window.WGdone = function () { BUSY = false; ui(); if (AFTER !== null) { var m = AFTER; AFTER = null; go(m); } };
   window.WGfail = function (m) { BUSY = false; AFTER = null; ui(); $('ver').innerHTML = '⚠ Échec du téléchargement (' + m + '). Vérifie ta connexion et réessaie.'; };
   function install(then) { if (BUSY) return; BUSY = true; AFTER = then === undefined ? null : then; $('play').disabled = true; $('play').textContent = inst() < 0 ? 'INSTALLATION…' : 'MISE À JOUR…'; window.WGprog(0, ''); try { WG.install(); } catch (e) { window.WGfail('appli'); } }
