@@ -99,10 +99,11 @@ function main(A) {
   var NP = 40, PZ = []; for (i = 0; i < NP; i++) PZ.push(new V3());
   var PU = { uP: { value: PZ }, uW: { value: new THREE.Vector4() } };   // uW : torsion, repli, piqué
   var PV = 'uniform vec3 uP[' + NP + '];uniform vec4 uW;\nvec3 pose(vec3 v,inout vec3 n){float k=clamp((v.y+.06)/1.36,0.,1.)*' + (NP - 1) + '.;int i=int(min(floor(k),' + (NP - 2) + '.));vec3 q=mix(uP[i],uP[i+1],k-float(i));float tw=uW.x*smoothstep(.15,.9,v.y)-.087;float ct=cos(tw),st=sin(tw);float x=.12+(v.x-.12)*ct-v.z*st,z=v.z*ct+(v.x-.12)*st;x+=-uW.y*.26*max(v.y-.40,0.)+uW.y*.10*exp(-pow((v.y-.45)/.2,2.))-uW.z*1.25*max(v.y-.22,0.);float c=cos(q.z),s=sin(q.z);n=vec3(n.x*ct-n.z*st,n.y,n.z*ct+n.x*st);n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c);return vec3(x,q.x-z*s+.028,q.y+z*c+.032);}\n';
+  var BU = { uTA: { value: new V3(1, 1, 1) }, uTB: { value: new V3(1, 1, 1) }, uTC: { value: new V3(1, 1, 1) }, uTM: { value: 0 }, uTCk: { value: 0 }, uEm: { value: 0 } };
   function birdMat(w) { var m = new THREE.MeshStandardMaterial({ roughness: .62, metalness: 0, side: THREE.DoubleSide });
-    m.onBeforeCompile = function (s) { if (w) { s.uniforms.uP = PU.uP; s.uniforms.uW = PU.uW; }
+    m.onBeforeCompile = function (s) { if (w) { s.uniforms.uP = PU.uP; s.uniforms.uW = PU.uW; } for (var bk in BU) s.uniforms[bk] = BU[bk]; s.uniforms.uTt = U.uT;
       s.vertexShader = 'attribute vec3 aK,aU;varying vec3 vK,vU;\n' + (w ? PV : '') + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvK=aK*aK;vU=aU;' + (w ? 'vec3 pp=pose(position,objectNormal);' : '')).replace('#include <begin_vertex>', w ? 'vec3 transformed=pp;' : '#include <begin_vertex>');
-      s.fragmentShader = 'varying vec3 vK,vU;float h1(float x){return fract(sin(x*12.9898)*43758.5);}\n' + s.fragmentShader.replace('#include <color_fragment>', 'float av=abs(vU.y*2.-1.);float br=(vU.x-av*.13)*95.+vU.z*400.;float fw=clamp(1.5-fwidth(br)*1.2,0.,1.);float bb=mix(.5,mix(h1(floor(br)),h1(floor(br)+1.),smoothstep(0.,1.,fract(br))),fw);float ft=step(vU.z,.95);float g=(bb*.95+.38+pow(max(av,vU.x*vU.x*vU.x),5.)*.75+(vU.z-.45)*.45)*(.72+vU.x*.35)+max(0.,1.-av*16.)*.5;diffuseColor.rgb*=vK*mix(1.,g*(vK.g>.4?1.:1.75),ft);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.28,roughness,step(vU.z,.95));'); };
+      s.fragmentShader = 'uniform vec3 uTA,uTB,uTC;uniform float uTM,uTCk,uEm,uTt;varying vec3 vK,vU;float h1(float x){return fract(sin(x*12.9898)*43758.5);}\n' + s.fragmentShader.replace('#include <color_fragment>', 'float lk=dot(vK,vec3(.3,.59,.11));vec3 tk=mix(uTA,uTB,smoothstep(.03,.75,lk));tk=mix(tk,uTC,uTCk*smoothstep(.62,.98,vU.x));vec3 vK2=mix(vK,tk,uTM);float av=abs(vU.y*2.-1.);float br=(vU.x-av*.13)*95.+vU.z*400.;float fw=clamp(1.5-fwidth(br)*1.2,0.,1.);float bb=mix(.5,mix(h1(floor(br)),h1(floor(br)+1.),smoothstep(0.,1.,fract(br))),fw);float ft=step(vU.z,.95);float g=(bb*.95+.38+pow(max(av,vU.x*vU.x*vU.x),5.)*.75+(vU.z-.45)*.45)*(.72+vU.x*.35)+max(0.,1.-av*16.)*.5;diffuseColor.rgb*=vK2*mix(1.,g*(vK.g>.4?1.:1.75),ft);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vK2*uEm*(.55+.45*sin(uTt*6.+vU.x*9.+vU.y*4.));').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.28,roughness,step(vU.z,.95));'); };
     return m; }
   var bird = new THREE.Group(), gB = geoB(A[4]), gW = geoB(A[5]);
   function add(g, w, mir) { var m = new THREE.Mesh(g, birdMat(w)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if (mir) m.scale.y = -1;
@@ -137,9 +138,10 @@ function main(A) {
   var tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(tgp, 3)); var thP = new THREE.Points(tg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT, uP: { value: TH }, uH: pm.uniforms.uH }, vertexShader: 'uniform vec4 uP[9];uniform float uT,uH;varying float vA;void main(){vec4 c=uP[int(position.x+.5)];float k=fract(position.z+uT*(.035+position.y*.02));float a=position.y*62.8+k*14.+uT*.5;float r=c.w*(.35+.65*fract(position.y*7.3))*(.7+.5*k);vec3 w=c.xyz+vec3(cos(a)*r,k*320.,sin(a)*r);vec4 p=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(.9*uH/max(1.,-p.z),26.);vA=smoothstep(0.,.12,k)*smoothstep(1.,.7,k)*smoothstep(6.,30.,-p.z);}', fragmentShader: 'varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.5,1.05,.5)*smoothstep(1.,0.,r)*vA*.55,1.);}' })); thP.frustumCulled = false; scene.add(thP);
   function therm(x, z) { var cx = Math.floor(x / CS), cz = Math.floor(z / CS), n = 0; for (var a = -1; a < 2; a++) for (var b = -1; b < 2; b++) { var r = rng((cx + a) * 7349 + (cz + b) * 9151 + 77), X = (cx + a + .2 + r() * .6) * CS, Z = (cz + b + .2 + r() * .6) * CS; TH[n++].set(X, hAt(X, Z) - 5, Z, 26 + r() * 16); } }
   /* plumes d'or (vol libre) */
-  var FEN = 7, FE = [], feM = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: .35, roughness: .3, side: THREE.DoubleSide }); feM.color.setRGB(1, .62, .12); feM.emissive.setRGB(.9, .42, .05);
+  var FEN = 10, FE = [], feM = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: .35, roughness: .3, side: THREE.DoubleSide }); feM.color.setRGB(1, .62, .12); feM.emissive.setRGB(.9, .42, .05);
   var feG = (function () { var n = 16, p = [], ix = []; for (var i = 0; i <= n; i++) { var u = i / n, w = .16 * Math.min(1, u * 4) * Math.pow(1 - Math.pow(u, 3), .6); for (var j = -2; j <= 2; j++) p.push(w * j / 2 + .05 * u * u, u - .5, .09 * Math.sin(u * 2.6) + .05 * (1 - j * j / 4) * Math.min(1, u * 5)); if (i) for (j = 0; j < 4; j++) { var a = (i - 1) * 5 + j; ix.push(a, a + 1, a + 5, a + 1, a + 6, a + 5); } } var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; })();
-  for (i = 0; i < FEN; i++) { m = new THREE.Mesh(feG, feM); m.scale.setScalar(4.2); m.visible = false; scene.add(m); FE.push({ m: m, on: false }); }
+  var feR = feM.clone(); feR.color.setRGB(.7, .3, 1); feR.emissive.setRGB(.9, .2, 1.1);
+  for (i = 0; i < FEN; i++) { m = new THREE.Mesh(feG, i ? feM : feR); m.scale.setScalar(i ? 4.2 : 6); m.visible = false; scene.add(m); FE.push({ m: m, on: false, rb: !i }); }
 
   /* ---------- NUAGES VOLUMÉTRIQUES + IMAGE FINALE ---------- */
   var quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.Camera(); quad.frustumCulled = false; qs.add(quad);
@@ -198,7 +200,7 @@ function main(A) {
 
   /* ---------- COMMANDES ---------- */
   var IN = { x: 0, y: 0, flap: 0, dive: 0 }, KEY = {}, JS = null, BF = {}, INV = LS.g('inv', '0') === '1';
-  addEventListener('keydown', function (e) { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; KEY[e.code] = 1; audio(); if (e.code === 'Escape' || e.code === 'KeyP') { if (S.st === 'jeu') pause(true); else if (S.st === 'pause') pause(false); } if ((e.code === 'Enter' || e.code === 'Space') && S.st === 'fin' && S.tf > 1) { start(S.mode); } });
+  addEventListener('keydown', function (e) { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; KEY[e.code] = 1; audio(); var dg = /^Digit([1-8])$/.exec(e.code); if (dg && S.st === 'jeu') { var fk = Object.keys(FIG)[+dg[1] - 1]; if (fk) doTrick(fk); } if (e.code === 'KeyE' && S.st === 'jeu' && TKS()) doTrick(TKS()); if (e.code === 'Escape' && MEN[S.st] && S.st !== 'menu') { menu(); return; } if (e.code === 'Escape' || e.code === 'KeyP') { if (S.st === 'jeu') pause(true); else if (S.st === 'pause') pause(false); } if ((e.code === 'Enter' || e.code === 'Space') && S.st === 'fin' && S.tf > 1) { start(S.mode); } });
   addEventListener('keyup', function (e) { KEY[e.code] = 0; }); addEventListener('blur', function () { KEY = {}; JS = null; BF = {}; });
   var pad = $('vue'); pad.addEventListener('pointerdown', function (e) { audio(); if (S.st !== 'jeu') return; if (e.pointerType === 'mouse') { KEY[e.button === 2 ? 'M2' : 'M1'] = 1; return; } if (!JS) { JS = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stick(); } });
   addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { MS.x = cl((e.clientX / innerWidth * 2 - 1) * 1.5, -1, 1); MS.y = cl((1 - e.clientY / innerHeight * 2) * 1.5, -1, 1); MS.on = 1; return; } if (JS && JS.id === e.pointerId) { var r = Math.min(innerWidth, innerHeight) * .17, dx = e.clientX - JS.x, dy = e.clientY - JS.y, l = Math.hypot(dx, dy); if (l > r) { JS.x += dx * (1 - r / l); JS.y += dy * (1 - r / l); dx *= r / l; dy *= r / l; } JS.dx = dx / r; JS.dy = dy / r; stick(); } });
@@ -218,10 +220,11 @@ function main(A) {
   function newRing(R, id) { var L = RQ.last, d = mix(250, 330, RQ.r()) + Math.min(id, 40) * 2, best = null; for (var k = 0; k < 14; k++) { var a = RQ.a + (RQ.r() - .5) * mix(.7, 1.7, Math.min(1, id / 25)) + (k > 6 ? (RQ.r() - .5) * 2.4 : 0), x = L.x + Math.cos(a) * d, z = L.z - Math.sin(a) * d, need = -1e9; for (var i = 2; i <= 10; i++) { var u = i / 10, h = hAt(mix(L.x, x, u), mix(L.z, z, u)) + 26; need = Math.max(need, L.y + (h - L.y) / u); } need = Math.max(need, hAt(x, z) + 24); var want = RQ.r() < .78 ? Math.max(hAt(x, z) + 34, 560 + RQ.r() * 130) : hAt(x, z) + 34 + RQ.r() * 60, y = Math.max(need, cl(want, L.y - d * (id < 4 ? .1 : .38), L.y + d * .16)), bad = Math.max(0, y - L.y - d * .2) + Math.max(0, y - 860) * .5; if (!best || bad < best.b) best = { b: bad, x: x, y: y, z: z, a: a }; if (bad <= 0) break; }
     R.p.set(best.x, best.y, best.z); R.n.set(best.x - L.x, best.y - L.y, best.z - L.z).normalize(); RQ.a = best.a; L.copy(R.p); R.r = mix(15, 9.5, Math.min(1, id / 40)); R.id = id; R.pop = 0; R.g.visible = true; T1.copy(R.p).add(R.n); R.g.lookAt(T1); R.g.scale.setScalar(R.r); R.u.uG.value = id % 10 === 9 ? 1 : 0; }
   function putFeather(f, near) { for (var k = 0; k < 12; k++) { var a = S.yaw + (Math.random() - .5) * (near ? 2.2 : 5), d = 220 + Math.random() * 700, x = S.p.x + Math.cos(a) * d, z = S.p.z - Math.sin(a) * d, y = hAt(x, z) + 10 + Math.random() * Math.random() * 90; if (Math.random() < .7) y = Math.max(y, 560 + Math.random() * 90); if (y < 830) break; } f.m.position.set(x, y, z); f.on = true; f.m.visible = true; }
-  function start(mode) { audio(); S.mode = mode; S.st = 'jeu'; S.n = S.combo = S.pts = 0; S.best = 0; S.time = 22; S.sta = 1; S.dead = 0; S.v = 42; S.pit = 0; S.roll = 0; S.t0 = 0; S.fl = .5; MS.on = 0; IN.x = IN.y = 0;
-    var sx = 1000, sz = -1750, k = mode === 'course' ? 0 : Math.random() * 6; S.p.set(sx + k * 700, 0, sz - k * 430); S.yaw = -.45; S.p.y = Math.max(hAt(S.p.x, S.p.z) + 130, 640); camP.set(0, 0, 0);
+  function start(mode, cid) { audio(); if (cid) S.cid = cid; if (mode === 'circuit' && BD().ban) { S.st = 'voli'; ui(); voli(); msg('TROP PUISSANT !', 'le Phénix sacré est interdit en compétition · choisis un autre oiseau', 'rose'); return; } S.mode = mode; S.bt = 0; S.el = 0; S.ch = 0; S.chT = 0; TK = null; S.st = 'jeu'; S.n = S.combo = S.pts = 0; S.best = 0; S.time = 22; S.sta = 1; S.dead = 0; S.v = 42; S.pit = 0; S.roll = 0; S.t0 = 0; S.fl = .5; MS.on = 0; IN.x = IN.y = 0;
+    var sx = 1000, sz = -1750, k = mode === 'course' ? 0 : mode === 'circuit' ? CIR().k : Math.random() * 6; S.p.set(sx + k * 700, 0, sz - k * 430); S.yaw = -.45; S.p.y = Math.max(hAt(S.p.x, S.p.z) + 130, 640); camP.set(0, 0, 0);
     RINGS.forEach(function (r) { r.g.visible = false; r.id = -1; }); FE.forEach(function (f) { f.m.visible = false; f.on = false; });
-    if (mode === 'course') { var day = Math.floor(Date.now() / 864e5); RQ = { r: rng(day * 131 + 7), a: S.yaw, last: S.p.clone() }; S.next = 0; RINGS.forEach(function (r, i) { newRing(r, i); }); msg('PASSE DANS LES ANNEAUX', 'chaque anneau te redonne du temps'); } else { FE.forEach(function (f) { putFeather(f, 1); }); msg('VOL LIBRE', 'attrape les plumes d\'or · monte dans les courants d\'air'); }
+    if (mode === 'circuit') { var C0 = CIR(); S.yaw = C0.a; S.time = 0; RQ = { r: rng(C0.seed), a: S.yaw, last: S.p.clone() }; S.next = 0; RINGS.forEach(function (r, i) { if (i < C0.n) { newRing(r, i); r.u.uG.value = i === C0.n - 1 ? 1 : 0; } }); msg(C0.nm.toUpperCase(), C0.n + ' anneaux · fais le meilleur temps !'); }
+    else if (mode === 'course') { var day = Math.floor(Date.now() / 864e5); RQ = { r: rng(day * 131 + 7), a: S.yaw, last: S.p.clone() }; S.next = 0; RINGS.forEach(function (r, i) { newRing(r, i); }); msg('PASSE DANS LES ANNEAUX', 'chaque anneau te redonne du temps'); } else { FE.forEach(function (f) { putFeather(f, 1); }); msg('EXPLORATION', 'attrape les plumes d\'or pour débloquer des oiseaux et des figures'); }
     ui(); cry(); }
   function pause(on) { S.st = on ? 'pause' : 'jeu'; ui(); }
   function menu() { S.st = 'menu'; S.mode = 'menu'; RINGS.forEach(function (r) { r.g.visible = false; }); FE.forEach(function (f) { f.m.visible = false; f.on = false; }); camP.set(0, 0, 0); ui(); }
@@ -237,30 +240,31 @@ function main(A) {
     var can = f && S.sta > .02 && !S.tired; if (S.sta < .02) S.tired = 1; if (S.sta > .25 || !f) S.tired = 0; S.sta = cl(S.sta + (can ? -dt / 5 : dt / (d ? 9 : 5.5)), 0, 1);
     var kv = cl(S.v / 40, .6, 1.5), rt = x * 1.22 * (d ? .6 : 1); S.roll = damp(S.roll, rt, 4.2, dt); S.yaw -= Math.sin(S.roll) * dt * 1.35 / Math.sqrt(kv);
     var pt = d ? -1.12 + y * .35 : y * (y > 0 ? .95 : 1.0); if (S.v < 24 && pt > 0) pt *= ss(13, 24, S.v); S.pit = damp(S.pit, pt, d ? 2.6 : 3.1, dt);
-    var g = 12.5, dr = d ? .00125 : .0021 + Math.abs(Math.sin(S.roll)) * .0007; S.v += (-g * Math.sin(S.pit) - dr * S.v * S.v + (can ? 9.5 : 0)) * dt; S.v = cl(S.v, 12, 105);
+    var g = 12.5, dr = d ? .00125 : .0021 + Math.abs(Math.sin(S.roll)) * .0007; var PW = auto ? 1 : (BD().pow || 1); S.v += (-g * Math.sin(S.pit) - dr * S.v * S.v + (can ? 9.5 * PW : 0) + (!auto && S.bt > 0 ? 26 * PW * (1 + S.ch * .2) : 0)) * dt; S.v = Math.max(12, S.v); var cpv = auto ? 105 : VCAP(); if (S.v > cpv) S.v = damp(S.v, cpv, 1.4, dt);
     fwd(S.yaw, S.pit, F); prev.copy(S.p); S.p.addScaledVector(F, S.v * dt); S.p.y -= Math.max(0, 27 - S.v) * .38 * dt; if (can) S.p.y += 2.6 * dt;
     therm(S.p.x, S.p.z); S.lift = 0; TH.forEach(function (q) { var r = Math.hypot(S.p.x - q.x, S.p.z - q.z), h = S.p.y - q.y; if (h < 330 && r < q.w * 1.5) S.lift = Math.max(S.lift, ss(q.w * 1.5, q.w * .6, r) * ss(330, 250, h)); }); if (S.lift && !auto) { S.p.y += S.lift * 17 * dt; S.sta = Math.min(1, S.sta + dt * .3 * S.lift); }
     if (S.p.y > 1150) S.p.y = damp(S.p.y, 1150, 2, dt);
     var hg = S.p.y - hAt(S.p.x, S.p.z); S.hg = hg; if (hg < 1.3) { nAt(S.p.x, S.p.z, T1); var into = -F.dot(T1); if (auto) S.p.y += 1.3 - hg; else if (into > .5 && S.v > 20) return crash(); else { S.p.y += 1.35 - hg; S.pit = Math.max(S.pit, Math.asin(cl(T2.copy(F).addScaledVector(T1, into).normalize().y, -1, 1)) + .06); S.v *= Math.exp(-dt * 1.1); for (i = 0; i < 3; i++) part(S.p.x, S.p.y - .8, S.p.z, F.x * S.v * .5 + (Math.random() - .5) * 6, 2 + Math.random() * 4, F.z * S.v * .5 + (Math.random() - .5) * 6, .9, 1.4, [.95, 1, 1.15], .3, 2); } }
     if (auto) return;
+    elan(dt, d, hg);
     /* rase-mottes */ if (hg < 11 && S.v > 38) { S.near += dt; if (S.near > .8) { S.near = 0; S.pts += 5; S.sta = Math.min(1, S.sta + .12); pop('RASE-MOTTES +5'); } } else S.near = Math.max(0, S.near - dt);
-    if (S.mode === 'course') { S.time -= dt; var R = RINGS.filter(function (q) { return q.id === S.next; })[0], a = T1.copy(prev).sub(R.p).dot(R.n), b = T2.copy(S.p).sub(R.p).dot(R.n); if (a < 0 && b >= 0) { T1.copy(prev).lerp(S.p, -a / (b - a)).sub(R.p); var q = T1.length() / R.r; if (q < 1.08) hit(R, q); else if (q < 6) miss(R); } else if (b > 130) miss(R); if (S.time <= 0) { S.time = 0; end(); } if (S.time < 5 && Math.ceil(S.time) !== S.tk) { S.tk = Math.ceil(S.time); tone(880, AC ? AC.currentTime : 0, .12, .12, 'square'); } }
-    else FE.forEach(function (q) { var d2 = q.m.position.distanceTo(S.p); if (d2 < 7.5) { S.n++; var t = +LS.g('plumes', 0) + 1; LS.s('plumes', t); S.sta = 1; S.v += 8; ding(S.n % 10, 1); burst(q.m.position, 34, [3, 1.8, .4], 11); pop('PLUME D\'OR · ' + t + ' en tout'); putFeather(q); } else if (d2 > 1300) putFeather(q); }); }
-  function hit(R, q) { var per = q < .38; S.combo++; S.best = Math.max(S.best, S.combo); S.n++; var bonus = R.id % 10 === 9, pt = (10 + (per ? 10 : 0)) * Math.min(5, 1 + Math.floor(S.combo / 5)) * (bonus ? 3 : 1); S.pts += pt; var add = mix(6.6, 3.9, Math.min(1, R.id / 45)) + (per ? 1 : 0) + (bonus ? 4 : 0); S.time = Math.min(30, S.time + add); S.sta = Math.min(1, S.sta + .45); S.v = Math.min(100, S.v + 11); S.fl = .16; ding(S.combo - 1, per); burst(R.p, 46, bonus ? [3.4, .7, 2.2] : [3.2, 1.9, .5], 16); pop((per ? 'PARFAIT ! ' : '') + '+' + pt + (S.combo > 1 ? ' · combo x' + S.combo : '')); if (bonus) msg('ANNEAU ROSE', 'points x3 · +4 secondes', 'rose'); adv(R); }
-  function miss(R) { if (S.combo > 2) pop('Combo perdu'); S.combo = 0; adv(R); }
-  function adv(R) { var last = 0; RINGS.forEach(function (q) { last = Math.max(last, q.id); }); S.next++; newRing(R, last + 1); }
+    if (S.mode === 'course' || S.mode === 'circuit') { S.time += S.mode === 'circuit' ? dt : -dt; var R = RINGS.filter(function (q) { return q.id === S.next; })[0], a = T1.copy(prev).sub(R.p).dot(R.n), b = T2.copy(S.p).sub(R.p).dot(R.n); if (a < 0 && b >= 0) { T1.copy(prev).lerp(S.p, -a / (b - a)).sub(R.p); var q = T1.length() / R.r; if (q < 1.08) hit(R, q); else if (q < 6) miss(R); } else if (b > 130) miss(R); if (S.mode === 'course' && S.time <= 0) { S.time = 0; end(); } if (S.mode === 'course' && S.time < 5 && Math.ceil(S.time) !== S.tk) { S.tk = Math.ceil(S.time); tone(880, AC ? AC.currentTime : 0, .12, .12, 'square'); } }
+    else FE.forEach(function (q) { var d2 = q.m.position.distanceTo(S.p); if (d2 < 7.5) { S.n++; var wv = q.rb ? 10 : 1, t = +LS.g('plumes', 0) + wv; LS.s('plumes', t); S.sta = 1; S.v += 8; ding(S.n % 10, 1); burst(q.m.position, 34, [3, 1.8, .4], 11); pop((q.rb ? 'PLUME ARC-EN-CIEL +10 · ' : 'PLUME D\'OR · ') + t + ' en tout'); S.bt = Math.max(S.bt, .5); putFeather(q); } else if (d2 > 1300) putFeather(q); }); }
+  function hit(R, q) { var per = q < .38; if (S.mode === 'circuit') return hitC(R, per); S.combo++; S.best = Math.max(S.best, S.combo); S.n++; var bonus = R.id % 10 === 9, pt = (10 + (per ? 10 : 0)) * Math.min(5, 1 + Math.floor(S.combo / 5)) * (bonus ? 3 : 1); S.pts += pt; var add = mix(6.6, 3.9, Math.min(1, R.id / 45)) + (per ? 1 : 0) + (bonus ? 4 : 0); S.time = Math.min(30, S.time + add); S.sta = Math.min(1, S.sta + .45); S.v = Math.min(100, S.v + 11); S.fl = .16; ding(S.combo - 1, per); burst(R.p, 46, bonus ? [3.4, .7, 2.2] : [3.2, 1.9, .5], 16); pop((per ? 'PARFAIT ! ' : '') + '+' + pt + (S.combo > 1 ? ' · combo x' + S.combo : '')); if (bonus) msg('ANNEAU ROSE', 'points x3 · +4 secondes', 'rose'); adv(R); }
+  function miss(R) { if (S.mode === 'circuit') { S.time += 3; S.combo = 0; pop('ANNEAU RATÉ · +3 s'); if (R.id >= CIR().n - 1) return finishC(); return adv(R); } if (S.combo > 2) pop('Combo perdu'); S.combo = 0; adv(R); }
+  function adv(R) { var last = 0; RINGS.forEach(function (q) { last = Math.max(last, q.id); }); S.next++; if (S.mode === 'circuit' && last + 1 >= CIR().n) { R.g.visible = false; R.id = -9; return; } newRing(R, last + 1); if (S.mode === 'circuit') R.u.uG.value = R.id === CIR().n - 1 ? 1 : 0; }
   var popT; function pop(t) { var p = $('pop'); p.textContent = t; p.className = ''; void p.offsetWidth; p.className = 'go'; }
 
   /* ---------- CAMÉRA + BOUCLE ---------- */
   var flapS = 0, menA = 0;
   function place(dt) { fwd(S.yaw, S.pit, F); T1.set(0, 1, 0); Rr.crossVectors(F, T1).normalize(); Up.crossVectors(Rr, F); var c = Math.cos(S.roll), s = Math.sin(S.roll); T2.copy(Rr); Rr.multiplyScalar(c).addScaledVector(Up, -s); Up.multiplyScalar(c).addScaledVector(T2, s);
-    /* aigle : +X avant, +Y gauche, +Z haut */ M4.makeBasis(F, T1.copy(Rr).negate(), Up); bird.quaternion.setFromRotationMatrix(M4); bird.position.copy(S.p);
-    var fl = S.st === 'jeu' ? (IN.flap && S.sta > .02 && !S.tired ? 1 : 0) : (S.v < 33 || S.pit > .3 ? .85 : 0), bob = wings(dt, S.dead > 0 ? 0 : fl, S.st === 'jeu' && IN.dive ? 1 : 0, cl(Math.abs(Math.sin(S.roll)) * .7 + (S.pit > .3 ? .3 : 0), 0, 1)); bird.position.addScaledVector(Up, bob); bird.visible = S.dead <= 0;
+    /* aigle : +X avant, +Y gauche, +Z haut */ M4.makeBasis(F, T1.copy(Rr).negate(), Up); bird.quaternion.setFromRotationMatrix(M4); bird.position.copy(S.p); trickPose(dt); birdFx(dt);
+    var fl = S.st === 'jeu' ? (IN.flap && S.sta > .02 && !S.tired ? 1 : 0) : (S.v < 33 || S.pit > .3 ? .85 : 0), bob = wings(dt, S.dead > 0 ? 0 : fl, S.st === 'jeu' && IN.dive ? 1 : 0, cl(Math.abs(Math.sin(S.roll)) * .7 + (S.pit > .3 ? .3 : 0) + (TK ? .8 : 0), 0, 1)); bird.position.addScaledVector(Up, bob); bird.visible = S.dead <= 0;
     if (W.env > .5) { var k = Math.floor((W.ph + 2.2) / 6.2832); if (k !== flapS) { flapS = k; if (S.st === 'jeu') whoosh(.32, 520); } }
     sunL.target.position.copy(S.p); sunL.position.copy(S.p).addScaledVector(sun, 6); /* ombre portée de la montagne sur l'aigle */ var u = S.p.x / TILE * 512, v = -S.p.z / TILE * 512, sh = SH[((Math.floor(v) & 511) << 9) + (Math.floor(u) & 511)] / 65535 * 4, lit = ss(-.012, .05, S.p.y / K - sh) * mix(.15, 1, ss(1.7, 2.2, S.p.y / K)); S.lit = damp(S.lit === undefined ? 1 : S.lit, lit, 4, dt); sunL.color.setRGB(6.4 * S.lit, 3.95 * S.lit, 1.95 * S.lit);
     /* traînées */ TR.forEach(function (q, j) { var sg = j ? -1 : 1, tp = PZ[Math.round((NP - 1) * .93)]; T1.set(-.02 - W.dive * .5, (tp.x + .02) * sg, tp.y + .03).applyQuaternion(bird.quaternion).add(bird.position); q.h.unshift(T1.clone()); if (q.h.length > TL) q.h.pop(); if (S.dead > 0) q.h.length = 0; for (var i = 0; i < TL; i++) { var h = q.h[Math.min(i, q.h.length - 1)] || S.p, w = .004 + i * .0005; q.p[i * 6] = h.x; q.p[i * 6 + 1] = h.y + w; q.p[i * 6 + 2] = h.z; q.p[i * 6 + 3] = h.x; q.p[i * 6 + 4] = h.y - w; q.p[i * 6 + 5] = h.z; } q.m.geometry.attributes.position.needsUpdate = true; q.m.material.uniforms.uA.value = ss(42, 75, S.v) * .5; });
     /* caméra */ var asp = innerWidth / innerHeight, sp = ss(35, 95, S.v), bf = asp < 1 ? 74 : 60; cam.fov = damp(cam.fov, bf + sp * 16, 4, dt); cam.updateProjectionMatrix();
-    if (S.st === 'menu') { menA += dt * .13; var a = S.yaw + Math.PI * .72 + Math.sin(menA) * .75, r = asp < 1 ? 3.7 : 3.1; camP.set(S.p.x + Math.cos(a) * r, S.p.y + .55 + Math.sin(menA * 1.3) * .35, S.p.z - Math.sin(a) * r); cam.position.copy(camP); T1.copy(S.p); T1.y -= asp < 1 ? .62 : -.05; if (asp >= 1) { T2.copy(S.p).sub(camP).setY(0).normalize(); T1.x += T2.z * .95; T1.z -= T2.x * .95; } cam.up.set(0, 1, 0); cam.lookAt(T1); camR = 0; return; }
+    if (MEN[S.st]) { menA += dt * .13; var a = S.yaw + Math.PI * .72 + Math.sin(menA) * .75, r = asp < 1 ? 3.7 : 3.1; camP.set(S.p.x + Math.cos(a) * r, S.p.y + .55 + Math.sin(menA * 1.3) * .35, S.p.z - Math.sin(a) * r); cam.position.copy(camP); T1.copy(S.p); T1.y -= asp < 1 ? .62 : -.05; if (asp >= 1) { T2.copy(S.p).sub(camP).setY(0).normalize(); T1.x += T2.z * .95; T1.z -= T2.x * .95; } cam.up.set(0, 1, 0); cam.lookAt(T1); camR = 0; return; }
     var ds = (asp < 1 ? 4.6 : 3.35) + sp * .9; T1.copy(F).multiplyScalar(-ds); T1.y += 1.45 - .35 * sp; if (camP.lengthSq() === 0) camO.copy(T1); /* on suit l'aigle : seul l'angle prend du retard */ if (S.dead <= 0) { camO.lerp(T1, 1 - Math.exp(-dt * 5)); camP.copy(S.p).add(camO); }
     var gh = hAt(camP.x, camP.z) + 1.4; if (camP.y < gh) camP.y = gh; cam.position.copy(camP); if (S.v > 70 && S.dead <= 0) { cam.position.x += (Math.random() - .5) * .02 * sp; cam.position.y += (Math.random() - .5) * .02 * sp; }
     T1.copy(S.p).addScaledVector(F, 9); T1.y += .15; camT.copy(T1); camR = damp(camR, S.roll * .38, 4, dt); T2.copy(T1).sub(cam.position).normalize(); cam.up.set(0, 1, 0).applyAxisAngle(T2, camR); cam.lookAt(camT); }
@@ -268,10 +272,11 @@ function main(A) {
   var hud = { t: '', }, V4 = new V3();
   function set(id, v) { if (hud[id] !== v) { hud[id] = v; $(id).textContent = v; } }
   function huds() { if (S.st !== 'jeu') return; set('hV', Math.round(S.v * 3.6)); set('hA', Math.round(S.p.y * 4)); $('sta').style.transform = 'scaleX(' + S.sta.toFixed(3) + ')'; $('sta').className = S.tired ? 'vide' : ''; $('bF').style.setProperty('--k', S.sta);
-    if (S.mode === 'course') { set('hP', S.pts); set('hT', S.time.toFixed(1)); $('hT').className = S.time < 6 ? 'pr' : ''; } else set('hP', LS.g('plumes', 0));
-    var tg = null; if (S.mode === 'course') { tg = RINGS.filter(function (q) { return q.id === S.next; })[0]; tg = tg && tg.p; } else { var bd = 1e9; FE.forEach(function (q) { var d = q.m.position.distanceTo(S.p); if (d < bd) { bd = d; tg = q.m.position; } }); }
+    $('elB').style.transform = 'scaleX(' + (S.el || 0).toFixed(3) + ')'; $('elB').className = S.bt > 0 ? 'bo' : ''; set('elC', S.ch > 0 ? 'PIQUÉ ×' + (S.ch + 1) : 'ÉLAN'); set('bTn', TKS() ? FIG[TKS()].nm : '');
+    if (S.mode === 'circuit') { set('hP', Math.min(S.next, CIR().n) + ' / ' + CIR().n); set('hT', S.time.toFixed(2)); $('hT').className = ''; } else if (S.mode === 'course') { set('hP', S.pts); set('hT', S.time.toFixed(1)); $('hT').className = S.time < 6 ? 'pr' : ''; } else set('hP', LS.g('plumes', 0));
+    var tg = null; if (S.mode === 'course' || S.mode === 'circuit') { tg = RINGS.filter(function (q) { return q.id === S.next; })[0]; tg = tg && tg.p; } else { var bd = 1e9; FE.forEach(function (q) { var d = q.m.position.distanceTo(S.p); if (d < bd) { bd = d; tg = q.m.position; } }); }
     var ar = $('arr'); if (tg) { V4.copy(tg).project(cam); var b = V4.z > 1, x = b ? -V4.x : V4.x, y = b ? -V4.y : V4.y, off = b || Math.abs(x) > .86 || Math.abs(y) > .8; ar.hidden = false; if (off) { var m = Math.max(Math.abs(x) / .82, Math.abs(y) / .72, .001); x /= m; y /= m; } ar.className = off ? 'off' : ''; ar.style.left = (x * .5 + .5) * 100 + '%'; ar.style.top = (.5 - y * .5) * 100 + '%'; ar.firstChild.style.transform = 'rotate(' + Math.atan2(x * innerWidth, y * innerHeight) + 'rad)'; var ds = Math.round(tg.distanceTo(S.p)); ar.lastChild.textContent = ds > 40 ? ds + ' m' : ''; } else ar.hidden = true; }
-  function ui() { document.body.className = 's-' + S.st + ' m-' + S.mode + (TOUCH ? ' tel' : ''); $('mB').textContent = LS.g('best', 0); $('mF').textContent = LS.g('plumes', 0); $('lP').textContent = S.mode === 'course' ? 'POINTS' : 'PLUMES D\'OR'; }
+  function ui() { document.body.className = 's-' + S.st + ' m-' + S.mode + (TOUCH ? ' tel' : ''); $('mB').textContent = LS.g('best', 0); $('mF').textContent = LS.g('plumes', 0); $('lP').textContent = S.mode === 'course' ? 'POINTS' : S.mode === 'circuit' ? 'ANNEAUX' : 'PLUMES D\'OR'; $('mF2').textContent = LS.g('plumes', 0); }
   var last = 0, fA = 16, fN = 0;
   var CINE = null;
   function step(dt) { U.uT.value += dt; S.tf += dt; read(dt); if (S.st !== 'pause') { var n = Math.ceil(dt / .02); for (var i = 0; i < n; i++) if (S.st !== 'fin' || 1) fly(dt / n); place(dt); parts(dt); }
@@ -284,13 +289,123 @@ function main(A) {
 
   /* ---------- BOUTONS ---------- */
   function on(id, f) { $(id).addEventListener('click', function () { audio(); f(); }); }
-  on('gC', function () { start('course'); }); on('gL', function () { start('libre'); }); on('pR', function () { pause(false); }); on('pM', menu); on('pS', function () { start(S.mode); }); on('fR', function () { start('course'); }); on('fM', menu); on('bP', function () { pause(true); });
+  on('gC', function () { start('course'); }); on('gL', function () { start('libre'); }); on('pR', function () { pause(false); }); on('pM', menu); on('pS', function () { start(S.mode); }); on('fR', function () { start(S.mode); }); on('fM', menu); on('bP', function () { pause(true); });
   function quit() { location.href = '../launcher/?from=envol'; } on('gQ', quit); on('pQ', quit);
   function opt() { $('oI').textContent = 'Haut / bas : ' + (INV ? 'INVERSÉ' : 'NORMAL'); $('oS').textContent = 'Son : ' + (MUT ? 'COUPÉ' : 'ACTIVÉ'); $('oQ').textContent = 'Image : ' + { auto: 'AUTO', bas: 'FLUIDE', haut: 'MAX' }[QL]; }
   on('oI', function () { INV = !INV; LS.s('inv', INV ? 1 : 0); opt(); }); on('oS', function () { MUT = !MUT; LS.s('mute', MUT ? 1 : 0); if (SN.m) SN.m.gain.value = MUT ? 0 : .8; opt(); }); on('oQ', function () { LS.s('q', { auto: 'haut', haut: 'bas', bas: 'auto' }[QL]); LS.s('scl', 1); location.reload(); }); opt();
   document.addEventListener('visibilitychange', function () { if (document.hidden) { if (S.st === 'jeu') pause(true); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 
-  ui(); therm(S.p.x, S.p.z); S.p.y = 640; window.ENVOL = { S: S, step: step, draw: draw, place: place, bird: bird, start: start, IN: IN, cam: cam, R: RINGS, hAt: hAt, KEY: KEY, FE: FE, R3: R3 };
+
+  /* ================= OISEAUX, FIGURES, ÉLAN, CIRCUITS, CLASSEMENT ================= */
+  var MEN = { menu: 1, voli: 1, figs: 1, circ: 1 };
+  /* tous les oiseaux ont les MÊMES stats (aussi rapides que l'aigle) ; seul le Phénix sacré est plus puissant et interdit en compétition */
+  var BIRDS = [
+    { id: 'aigle', nm: 'Aigle royal', c: 0, d: 'Le roi des montagnes.' },
+    { id: 'faucon', nm: 'Faucon pèlerin', c: 40, a: [.16, .17, .22], b: [.92, .88, .8], d: 'Gris ardoise, ventre crème.' },
+    { id: 'milan', nm: 'Milan roux', c: 80, a: [.42, .13, .05], b: [1, .62, .3], t: [.15, .1, .1], tk: .8, d: 'Roux flamboyant, pointes sombres.' },
+    { id: 'corbeau', nm: 'Grand corbeau', c: 120, a: [.02, .02, .035], b: [.2, .22, .34], d: 'Noir aux reflets bleus.' },
+    { id: 'harfang', nm: 'Harfang des neiges', c: 170, a: [.62, .64, .7], b: [1.12, 1.12, 1.14], t: [.25, .25, .3], tk: .5, d: 'Blanc comme la neige.' },
+    { id: 'ara', nm: 'Ara rouge', c: 230, a: [.75, .04, .03], b: [1.15, .85, .1], t: [.05, .3, 1.1], tk: 1, d: 'Rouge, jaune et bleu.' },
+    { id: 'arab', nm: 'Ara bleu', c: 290, a: [.04, .22, .9], b: [1.15, .85, .15], t: [.02, .5, .3], tk: .7, d: 'Bleu turquoise, ventre doré.' },
+    { id: 'flamant', nm: 'Flamant', c: 350, a: [.95, .3, .45], b: [1.15, .72, .78], t: [.05, .04, .05], tk: 1, d: 'Rose, pointes noires.' },
+    { id: 'martin', nm: 'Martin-pêcheur', c: 420, a: [.02, .42, .78], b: [1.15, .48, .1], t: [.1, .9, 1.1], tk: .6, d: 'Bleu électrique et orange.' },
+    { id: 'nuit', nm: 'Aigle de nuit', c: 520, a: [.06, .03, .16], b: [.45, .25, 1], t: [.9, .8, 1.4], tk: .8, em: .35, fx: 'nuit', d: 'Ailes de nuit étoilée.' },
+    { id: 'jade', nm: 'Dragon de jade', c: 650, a: [.02, .3, .15], b: [.5, 1.1, .55], t: [1.2, .9, .2], tk: .9, em: .25, fx: 'jade', d: 'Plumes de jade et d\'or.' },
+    { id: 'phenix', nm: 'Phénix', c: 800, a: [.9, .12, .02], b: [1.5, .85, .1], t: [1.6, 1.3, .3], tk: 1, em: .9, fx: 'feu', d: 'Il brûle sans jamais s\'éteindre.' },
+    { id: 'sacre', nm: 'Phénix sacré', c: 1500, a: [1.25, .95, .45], b: [1.7, 1.6, 1.3], t: [.6, .9, 1.7], tk: 1, em: 1.5, fx: 'sacre', pow: 1.22, ban: 1, d: 'TROP PUISSANT : interdit en compétition.' }];
+  var BI = {}; BIRDS.forEach(function (b) { BI[b.id] = b; });
+  function own() { try { return JSON.parse(LS.g('own', '["aigle"]')); } catch (e) { return ['aigle']; } }
+  function BD() { return BI[S.bird] || BIRDS[0]; }
+  function setBird(id, preview) { var b = BI[id] || BIRDS[0]; if (!preview) { S.bird = b.id; LS.s('bird', b.id); } if (!b.a) { BU.uTM.value = 0; BU.uEm.value = 0; BU.uTCk.value = 0; return; } BU.uTA.value.fromArray(b.a); BU.uTB.value.fromArray(b.b); BU.uTC.value.fromArray(b.t || b.b); BU.uTCk.value = b.tk || 0; BU.uTM.value = 1; BU.uEm.value = b.em || 0; S.fxB = b.fx || ''; }
+  S.bird = LS.g('bird', 'aigle'); if (own().indexOf(S.bird) < 0) S.bird = 'aigle';
+  /* effets de l'oiseau (feu du phénix, étoiles de nuit, or du phénix sacré) */
+  var fxT = 0;
+  function birdFx(dt) { var fx = (MEN[S.st] && S.prevB ? (BI[S.prevB] || {}).fx : BD().fx) || ''; if (!fx || S.dead > 0) return; fxT += dt; var rate = fx === 'feu' || fx === 'sacre' ? .012 : .05; while (fxT > rate) { fxT -= rate; var sg = Math.random() < .5 ? 1 : -1, tp = PZ[Math.floor(Math.random() * NP)], back = F.clone().multiplyScalar(-1);
+      T2.set(-.05, tp.x * sg, tp.y).applyQuaternion(bird.quaternion).add(bird.position); var sp = S.v * .25;
+      if (fx === 'feu') part(T2.x, T2.y, T2.z, back.x * sp + (Math.random() - .5) * 2, 1.5 + Math.random() * 2.5, back.z * sp + (Math.random() - .5) * 2, .45 + Math.random() * .4, .25 + Math.random() * .3, Math.random() < .5 ? [4, 1.4, .2] : [3.5, .5, .05], .85, -1.5);
+      else if (fx === 'sacre') { var hu = (U.uT.value * .4 + Math.random() * .3) % 1, c = new THREE.Color().setHSL(hu, 1, .6); part(T2.x, T2.y, T2.z, back.x * sp + (Math.random() - .5) * 3, (Math.random() - .3) * 3, back.z * sp + (Math.random() - .5) * 3, .7 + Math.random() * .6, .2 + Math.random() * .3, Math.random() < .5 ? [3.5, 3, 1.6] : [c.r * 4, c.g * 4, c.b * 4], .9, -.4); }
+      else if (fx === 'nuit') part(T2.x, T2.y, T2.z, back.x * sp, 0, back.z * sp, .9, .12 + Math.random() * .1, [1.6, 1.5, 3], .9, 0);
+      else if (fx === 'jade') part(T2.x, T2.y, T2.z, back.x * sp, .3, back.z * sp, .7, .14, Math.random() < .5 ? [.4, 2.6, 1] : [3, 2.4, .4], .8, 0); } }
+
+  /* FIGURES (animations à débloquer avec les plumes) */
+  var FIG = {
+    tonneau: { nm: 'Tonneau', c: 0, d: 1.0, d2: 'Un tour complet sur le côté.' },
+    looping: { nm: 'Looping', c: 60, d: 1.4, d2: 'Une boucle complète dans le ciel.' },
+    vrille: { nm: 'Vrille', c: 110, d: 1.3, d2: 'Trois tours en piqué, comme une flèche.' },
+    salto: { nm: 'Salto arrière', c: 170, d: 1.25, d2: 'Il se retourne en arrière.' },
+    ailes: { nm: 'Ailes d\'or', c: 240, d: 1.6, d2: 'Il déploie ses ailes dans une pluie d\'or.' },
+    danse: { nm: 'Danse du ciel', c: 320, d: 1.8, d2: 'Il se balance de gauche à droite.' },
+    cercle: { nm: 'Cercle de feu', c: 420, d: 1.5, d2: 'Un anneau de flammes autour de lui.' },
+    etoile: { nm: 'Étoile filante', c: 560, d: 1.2, d2: 'Il fonce dans une traînée d\'étoiles (boost).' } };
+  function figs() { try { return JSON.parse(LS.g('figs', '["tonneau"]')); } catch (e) { return ['tonneau']; } }
+  function TKS() { var f = LS.g('fig', 'tonneau'); return figs().indexOf(f) >= 0 ? f : 'tonneau'; }
+  var TK = null, TKC = 0, QX = new THREE.Quaternion(), AX = new V3();
+  function doTrick(k) { if (TK || S.dead > 0 || figs().indexOf(k) < 0 || S.st !== 'jeu') { if (figs().indexOf(k) < 0) pop('🔒 ' + FIG[k].nm + ' · ' + FIG[k].c + ' plumes'); return; } if (U.uT.value - TKC < .4) return; TK = { k: k, t: 0, d: FIG[k].d }; whoosh(.5, 700); var nu = !(LS.g('done_' + k, 0) | 0); LS.s('done_' + k, 1); pop(FIG[k].nm.toUpperCase() + (nu ? ' · PREMIÈRE FOIS !' : ''));
+    if (k === 'etoile') S.bt = Math.max(S.bt, 1.2); else S.v = Math.min(VCAP(), S.v + 6); S.sta = Math.min(1, S.sta + .15);
+    if (k === 'ailes') for (var i = 0; i < 70; i++) part(S.p.x, S.p.y, S.p.z, (Math.random() - .5) * 14 + F.x * S.v * .6, (Math.random() - .2) * 10, (Math.random() - .5) * 14 + F.z * S.v * .6, 1.2 + Math.random(), .2 + Math.random() * .25, [3.4, 2.4, .6], .9, 3); }
+  function trickPose(dt) { if (!TK) return; TK.t += dt; var u = Math.min(1, TK.t / TK.d), e = u * u * (3 - 2 * u), k = TK.k;
+    if (k === 'tonneau') { AX.set(1, 0, 0); QX.setFromAxisAngle(AX, e * 6.2832); }
+    else if (k === 'looping') { AX.set(0, 1, 0); QX.setFromAxisAngle(AX, -e * 6.2832); bird.position.addScaledVector(Up, Math.sin(e * 3.1416) * 4.5); }
+    else if (k === 'vrille') { AX.set(1, 0, 0); QX.setFromAxisAngle(AX, e * 18.85); }
+    else if (k === 'salto') { AX.set(0, 1, 0); QX.setFromAxisAngle(AX, e * 6.2832); bird.position.addScaledVector(Up, Math.sin(e * 3.1416) * 3); }
+    else if (k === 'danse') { AX.set(1, 0, 0); QX.setFromAxisAngle(AX, Math.sin(u * 12.566) * .9 * Math.sin(u * 3.1416)); }
+    else if (k === 'cercle') { AX.set(1, 0, 0); QX.setFromAxisAngle(AX, e * 6.2832); if (Math.random() < .9) { var a = u * 25 + Math.random(), r = 3.2; T2.copy(Rr).multiplyScalar(Math.cos(a) * r).addScaledVector(Up, Math.sin(a) * r).add(S.p); part(T2.x, T2.y, T2.z, F.x * S.v * .8, .5, F.z * S.v * .8, .7, .35, [4, 1.3, .2], .9, -1); } }
+    else if (k === 'etoile') { QX.identity(); for (var i = 0; i < 4; i++) part(S.p.x + (Math.random() - .5), S.p.y + (Math.random() - .5), S.p.z + (Math.random() - .5), -F.x * 8, (Math.random() - .5) * 2, -F.z * 8, .9, .25, Math.random() < .5 ? [3, 3, 3.6] : [3.6, 2.6, .8], .9, 0); }
+    else { QX.identity(); }
+    bird.quaternion.multiply(QX); if (u >= 1) { TK = null; TKC = U.uT.value; } }
+
+  /* ÉLAN : plonger vite remplit l'élan ; quand tu remontes, il se transforme en BOOST. Enchaîner les piqués = combo (plus vite à chaque fois) */
+  function VCAP() { return (105 + (S.bt > 0 ? 14 + S.ch * 7 : 0)) * (BD().pow || 1); }
+  function elan(dt, d, hg) { S.el = S.el || 0; S.bt = Math.max(0, (S.bt || 0) - dt); S.chT = Math.max(0, (S.chT || 0) - dt); if (!S.chT && !S.bt) S.ch = 0;
+    if (d && S.pit < -.45 && S.v > 55) { S.el = Math.min(1, S.el + dt * (.28 + S.v / 400)); S.dv = 1; }
+    else if (S.dv && !d) { S.dv = 0; if (S.el > .25) { var rase = hg < 30; if (S.chT > 0) S.ch = Math.min(4, S.ch + 1); S.bt = .6 + S.el * 1.6 * (rase ? 1.5 : 1); S.chT = S.bt + 4; S.v = Math.min(VCAP(), S.v + 6); S.fl = .1; whoosh(.7, 900); pop((rase ? 'RASE-PIQUÉ ! ' : 'BOOST ! ') + (S.ch ? 'PIQUÉ ×' + (S.ch + 1) : '')); if (S.mode === 'libre' && S.ch >= 2) { LS.s('plumes', +LS.g('plumes', 0) + 1); } } S.el = 0; }
+    else if (!d) S.el = Math.max(0, S.el - dt * .25);
+    if (S.bt > 0) for (var i = 0; i < 2; i++) part(S.p.x - F.x * 1.2, S.p.y - F.y * 1.2, S.p.z - F.z * 1.2, -F.x * 6 + (Math.random() - .5) * 2, (Math.random() - .5) * 2, -F.z * 6 + (Math.random() - .5) * 2, .5, .3, S.ch > 1 ? [3.4, .8, 2.6] : [3.2, 2.2, .7], .7, 0); }
+
+  /* CIRCUITS de compétition (toujours les mêmes anneaux, départ + arrivée) */
+  var CIRS = [
+    { id: 'vallee', nm: 'La Vallée', seed: 1101, n: 14, k: 0, a: -.45 },
+    { id: 'cretes', nm: 'Les Crêtes', seed: 2307, n: 18, k: 2, a: .4 },
+    { id: 'nuages', nm: 'Mer de Nuages', seed: 3711, n: 22, k: 4, a: -1.2 },
+    { id: 'grand', nm: 'Le Grand Tour', seed: 5153, n: 32, k: 1, a: 2.1 }];
+  function CIR() { return CIRS.filter(function (c) { return c.id === S.cid; })[0] || CIRS[0]; }
+  function hitC(R, per) { S.n++; if (per) { S.bt = Math.max(S.bt, .5); pop('PARFAIT · BOOST !'); } else pop(Math.min(S.next + 1, CIR().n) + ' / ' + CIR().n); ding(Math.min(S.next, 11), per); burst(R.p, 40, R.u.uG.value ? [3.4, .7, 2.2] : [3.2, 1.9, .5], 15); S.sta = Math.min(1, S.sta + .35); if (R.id >= CIR().n - 1) return finishC(); adv(R); }
+  function fmt(t) { var m = Math.floor(t / 60), s2 = t - m * 60; return (m ? m + ':' + (s2 < 10 ? '0' : '') : '') + s2.toFixed(2); }
+  function pid() { var i = ''; try { i = localStorage.getItem('wr_fid') || localStorage.getItem('wr_envol_pid'); if (!i) { i = Math.random().toString(36).slice(2, 10); localStorage.setItem('wr_envol_pid', i); } } catch (e) { i = 'anon'; } return i; }
+  function pname() { try { return (localStorage.getItem('wr_name') || 'Aigle').slice(0, 16); } catch (e) { return 'Aigle'; } }
+  function finishC() { var C0 = CIR(), t = Math.round(S.time * 100) / 100, k = 'rec_' + C0.id, b = +LS.g(k, 0), rec = !b || t < b, first = !b; if (rec) LS.s(k, t); var gain = first ? 25 : rec ? 10 : 4; LS.s('plumes', +LS.g('plumes', 0) + gain);
+    S.st = 'fin'; S.tf = 0; $('fT').textContent = rec ? 'NOUVEAU RECORD !' : 'ARRIVÉE'; $('fS').textContent = fmt(t); $('fD').innerHTML = C0.nm + ' · ' + BD().nm + '<br>Record : ' + fmt(rec ? t : b) + ' · +' + gain + ' plumes d\'or<br><span id="fW">Classement mondial…</span>'; ui();
+    if (rec) { [0, 1, 2, 4].forEach(function (q, i) { setTimeout(function () { ding(q + 2, 1); }, i * 160); }); if (window.NET && NET.store) NET.store('envol/' + C0.id + '/' + pid(), { i: pid(), n: pname(), t: rec ? t : b, b: S.bird, d: Date.now() }, function () {}); }
+    else tone(196, AC ? AC.currentTime : 0, 1.4, .16, 'triangle', 1);
+    board(C0.id, function (L, me) { var w = $('fW'); if (w) w.textContent = me ? 'Classement mondial : ' + me + 'e sur ' + L.length : 'Classement mondial : ' + L.length + ' joueurs'; }); }
+  function board(cid, cb) { if (!window.NET || !NET.list) return cb([], 0); NET.list('envol/' + cid + '/', function (L) { L = (L || []).filter(function (o) { return o && o.t > 5; }).sort(function (a, b) { return a.t - b.t; }); var me = 0; L.forEach(function (o, i) { if (o.i === pid() && !me) me = i + 1; }); cb(L, me); }); }
+
+  /* ÉCRANS : volière, figures, compétition */
+  function css(c) { return 'rgb(' + c.map(function (v) { return Math.round(Math.min(1, v / 1.2) * 255); }).join(',') + ')'; }
+  function voli() { var o = own(), pl = +LS.g('plumes', 0), h = '<h2>VOLIÈRE</h2><p class="sub">Tous les oiseaux volent à la même vitesse. Attrape des plumes d\'or en exploration pour les débloquer. · <b>' + pl + '</b> plumes</p><div class="grid">';
+    BIRDS.forEach(function (b) { var ok = o.indexOf(b.id) >= 0, eq = S.bird === b.id, sw = b.a ? 'linear-gradient(135deg,' + css(b.a) + ',' + css(b.b) + ' 60%,' + css(b.t || b.b) + ')' : 'linear-gradient(135deg,#3a2414,#c89a5a 60%,#f2e6d0)';
+      h += '<button class="card' + (eq ? ' eq' : '') + (b.ban ? ' ban' : '') + '" data-b="' + b.id + '"><i style="background:' + sw + '"></i><b>' + b.nm + '</b><small>' + (eq ? 'ÉQUIPÉ' : ok ? 'ÉQUIPER' : '🔒 ' + b.c + ' plumes') + '</small><em>' + b.d + '</em></button>'; });
+    $('voli').innerHTML = h + '</div><button class="big b" data-x="1">RETOUR</button>';
+    $('voli').querySelectorAll('[data-b]').forEach(function (e) { e.onclick = function () { var id = e.dataset.b, b = BI[id], o2 = own(), p2 = +LS.g('plumes', 0); audio(); if (o2.indexOf(id) < 0) { if (p2 < b.c) { setBird(id, true); S.prevB = id; msg(b.nm.toUpperCase(), 'il te manque ' + (b.c - p2) + ' plumes d\'or'); return; } LS.s('plumes', p2 - b.c); o2.push(id); LS.s('own', JSON.stringify(o2)); cry(); msg(b.nm.toUpperCase() + ' DÉBLOQUÉ !', b.d); } S.prevB = null; setBird(id); voli(); }; });
+    $('voli').querySelector('[data-x]').onclick = function () { S.prevB = null; setBird(S.bird); menu(); }; }
+  function figsUI() { var f = figs(), pl = +LS.g('plumes', 0), h = '<h2>FIGURES</h2><p class="sub">Fais-les en vol : <span class="pc">touches 1 à 8, ou E pour la figure choisie</span><span class="mob">bouton ★</span>. Chaque figure donne un petit coup de vitesse. · <b>' + pl + '</b> plumes</p><div class="grid">', ks = Object.keys(FIG);
+    ks.forEach(function (k, i) { var F2 = FIG[k], ok = f.indexOf(k) >= 0, eq = TKS() === k; h += '<button class="card' + (eq ? ' eq' : '') + '" data-f="' + k + '"><i class="fi">' + (i + 1) + '</i><b>' + F2.nm + '</b><small>' + (eq ? 'CHOISIE (★)' : ok ? 'CHOISIR' : '🔒 ' + F2.c + ' plumes') + '</small><em>' + F2.d2 + '</em></button>'; });
+    $('figs').innerHTML = h + '</div><button class="big b" data-x="1">RETOUR</button>';
+    $('figs').querySelectorAll('[data-f]').forEach(function (e) { e.onclick = function () { var k = e.dataset.f, F2 = FIG[k], f2 = figs(), p2 = +LS.g('plumes', 0); audio(); if (f2.indexOf(k) < 0) { if (p2 < F2.c) { msg(F2.nm.toUpperCase(), 'il te manque ' + (F2.c - p2) + ' plumes d\'or'); return; } LS.s('plumes', p2 - F2.c); f2.push(k); LS.s('figs', JSON.stringify(f2)); cry(); msg(F2.nm.toUpperCase() + ' DÉBLOQUÉE !', F2.d2); } LS.s('fig', k); figsUI(); }; });
+    $('figs').querySelector('[data-x]').onclick = menu; }
+  function circUI(sel) { var h = '<h2>COMPÉTITION</h2><p class="sub">Même parcours pour tout le monde. Fais le meilleur temps et grimpe au classement mondial. Le Phénix sacré est interdit.</p><div class="grid">';
+    CIRS.forEach(function (c) { var r = +LS.g('rec_' + c.id, 0); h += '<button class="card' + (sel === c.id ? ' eq' : '') + '" data-c="' + c.id + '"><b>' + c.nm + '</b><small>' + c.n + ' anneaux · record ' + (r ? fmt(r) : '—') + '</small><em data-l="' + c.id + '">Touche pour jouer</em></button>'; });
+    $('circ').innerHTML = h + '</div><div id="lbE"></div><button class="big b" data-x="1">RETOUR</button>';
+    $('circ').querySelectorAll('[data-c]').forEach(function (e) { e.onclick = function () { audio(); start('circuit', e.dataset.c); }; });
+    $('circ').querySelector('[data-x]').onclick = menu;
+    var lb = $('lbE'); lb.innerHTML = '<h3>🌍 CLASSEMENT MONDIAL</h3><div class="tabs">' + CIRS.map(function (c) { return '<button data-t="' + c.id + '">' + c.nm + '</button>'; }).join('') + '</div><ol id="lbL"><li>…</li></ol>';
+    function show(cid) { lb.querySelectorAll('[data-t]').forEach(function (b) { b.className = b.dataset.t === cid ? 'on' : ''; }); $('lbL').innerHTML = '<li>Chargement…</li>'; board(cid, function (L, me) { var x = L.slice(0, 10).map(function (o, i) { return '<li' + (o.i === pid() ? ' class="moi"' : '') + '><span>' + (i + 1) + '. ' + String(o.n || 'Aigle').replace(/[<>&]/g, '') + '</span><b>' + fmt(o.t) + '</b></li>'; }).join(''); if (me > 10) x += '<li class="moi"><span>' + me + '. ' + pname() + '</span><b>' + fmt(L[me - 1].t) + '</b></li>'; $('lbL').innerHTML = x || '<li>Personne encore. Sois le premier !</li>'; }); }
+    lb.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { show(b.dataset.t); }; }); show(sel || CIRS[0].id); }
+  function openS(st) { S.st = st; ui(); if (st === 'voli') voli(); else if (st === 'figs') figsUI(); else circUI(S.cid); }
+  on('gV', function () { openS('voli'); }); on('gF', function () { openS('figs'); }); on('gP', function () { openS('circ'); });
+  (function () { var b = $('bT'); b.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); audio(); doTrick(TKS()); }); })();
+  setBird(S.bird);
+  ui(); therm(S.p.x, S.p.z); S.p.y = 640; window.ENVOL = { setBird: setBird, doTrick: doTrick, openS: openS, CIRS: CIRS, BIRDS: BIRDS, FIG: FIG, finishC: finishC, S: S, step: step, draw: draw, place: place, bird: bird, start: start, IN: IN, cam: cam, R: RINGS, hAt: hAt, KEY: KEY, FE: FE, R3: R3 };
   R3.compile(scene, cam); prog(); if (Q.has('test')) { $('boot').remove(); return; }
   requestAnimationFrame(function (t) { last = t; loop(t); setTimeout(function () { $('boot').classList.add('ok'); setTimeout(function () { $('boot').remove(); }, 700); }, 150); });
 }

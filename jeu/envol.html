@@ -18,7 +18,19 @@ button:focus-visible { outline: 3px solid #ffd27a; outline-offset: 3px; }
 #boot b { font-size: clamp(38px, 9vw, 76px); letter-spacing: .02em; } #boot p { width: 220px; height: 6px; margin: 0; border-radius: 3px; background: #0003; overflow: hidden; } #ld { display: block; height: 100%; width: 4%; background: #fff; transition: width .25s; }
 #boot button { padding: 12px 22px; border-radius: 10px; background: #0c1424; }
 .ov { position: fixed; inset: 0; display: none; padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
-.s-menu #menu, .s-pause #paus, .s-fin #fin { display: flex; }
+.s-menu #menu, .s-pause #paus, .s-fin #fin, .s-voli #voli, .s-figs #figs, .s-circ #circ { display: flex; }
+#voli, #figs, #circ { flex-direction: column; align-items: center; gap: 10px; overflow-y: auto; background: linear-gradient(90deg, #0b1730e6, #0b173088 70%, #0b173022); text-align: center; touch-action: pan-y; }
+#voli h2, #figs h2, #circ h2 { margin: 6px 0 0; font-weight: 400; font-size: clamp(28px, 6vmin, 46px); letter-spacing: .04em; } #voli .sub, #figs .sub, #circ .sub { max-width: 62ch; margin: 0; } .sub b { color: #ffd27a; font-weight: 400; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; width: min(980px, 94vw); }
+.card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px 9px; border-radius: 12px; background: #14264ad9; box-shadow: inset 0 0 0 2px #ffffff22; text-align: center; transition: transform .12s, box-shadow .12s; }
+.card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px #ffd27a88, 0 6px 20px #0006; } .card.eq { box-shadow: inset 0 0 0 3px #ffd27a, 0 0 22px #ffb44a66; background: #2a2450e6; } .card.ban { background: linear-gradient(160deg, #4a3a10e6, #14264ad9); }
+.card i { display: block; width: 64px; height: 30px; border-radius: 50% 50% 46% 46% / 70% 70% 30% 30%; box-shadow: 0 2px 10px #0008; } .card i.fi { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg,#e8264f,#c22a9a); font-style: normal; line-height: 34px; font-size: 18px; }
+.card b { font-weight: 400; font-size: 15px; } .card small { font-size: 12px; color: #ffd27a; } .card em { font-style: normal; font-size: 11px; opacity: .8; line-height: 1.2; }
+#lbE { width: min(560px, 94vw); background: #0b1730b0; border-radius: 12px; padding: 10px 12px; } #lbE h3 { margin: 0 0 8px; font-weight: 400; } .tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .tabs button { padding: 6px 10px; border-radius: 8px; background: #14264a; font-size: 12px; } .tabs button.on { background: linear-gradient(100deg,#e8264f,#c22a9a); }
+#lbL { list-style: none; margin: 8px 0 0; padding: 0; text-align: left; font-size: 14px; } #lbL li { display: flex; justify-content: space-between; padding: 4px 8px; border-radius: 6px; } #lbL li:nth-child(odd) { background: #ffffff0d; } #lbL li.moi { background: #ffd27a33; color: #ffe2a8; } #lbL b { font-weight: 400; font-variant-numeric: tabular-nums; }
+.el { position: absolute; left: 50%; bottom: max(52px, calc(env(safe-area-inset-bottom) + 34px)); width: min(220px, 32vw); transform: translateX(-50%); text-align: center; font-size: 11px; letter-spacing: .08em; } .el p { margin: 3px 0 0; height: 5px; border-radius: 3px; background: #0b173099; overflow: hidden; } #elB { display: block; height: 100%; background: linear-gradient(90deg,#7ad0ff,#ff7ad0); transform-origin: 0 50%; transform: scaleX(0); } #elB.bo { background: linear-gradient(90deg,#ffd27a,#ff5aa0); box-shadow: 0 0 10px #ff5aa0; }
+#bT { width: 70px; height: 70px; right: max(26px, env(safe-area-inset-right)); bottom: max(146px, calc(env(safe-area-inset-bottom) + 136px)); font-size: 22px; line-height: 1; } #bT small { display: block; font-size: 9px; margin-top: 2px; }
+.fig { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); font-size: 12px; opacity: .85; } .tel .fig { display: none; }
 #menu { flex-direction: column; justify-content: center; align-items: flex-start; gap: 12px; padding-left: max(6vw, env(safe-area-inset-left), 24px); background: linear-gradient(90deg, #0b1730a6, #0b173000 58%); }
 h1 { margin: 0; font-size: clamp(50px, 11.5vmin, 118px); line-height: .88; font-weight: 400; letter-spacing: -.01em; color: #fff; text-shadow: 0 4px 30px #0b173088; }
 h1 span { display: block; font-size: .34em; letter-spacing: .34em; margin: 0 0 .28em .06em; color: #ffd9a0; }
@@ -42,7 +54,7 @@ h1 span { display: block; font-size: .34em; letter-spacing: .34em; margin: 0 0 .
 #arr { position: absolute; margin: -22px; width: 44px; text-align: center; font-size: 13px; } #arr i { display: none; margin: 0 auto; width: 0; height: 0; border: 11px solid transparent; border-top: 0; border-bottom: 24px solid #ffd27a; filter: drop-shadow(0 1px 4px #0b1730); } #arr.off i { display: block; } #arr span { display: block; white-space: nowrap; margin-top: 3px; } #arr:not(.off) span { transform: translateY(-30px); }
 #msg { position: absolute; left: 0; right: 0; top: 24%; text-align: center; opacity: 0; } #msg b { display: block; font-weight: 400; font-size: clamp(28px, 7.4vmin, 60px); line-height: 1.05; } #msg i { font-style: normal; font-size: clamp(14px, 3vmin, 20px); } #msg.rose b { color: #ff9ad8; } #msg.go { animation: ms 2.6s both; } @keyframes ms { 0% { opacity: 0; transform: scale(1.25); } 10%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 #pop { position: absolute; left: 0; right: 0; top: 79%; text-align: center; font-size: clamp(18px, 4.2vmin, 30px); color: #ffe2a8; opacity: 0; } #pop.go { animation: po 1.1s both; } @keyframes po { 0% { opacity: 0; transform: translateY(14px); } 15%, 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-16px); } }
-@media (orientation: portrait) { #pop { top: 66%; } #menu { justify-content: flex-end; padding-bottom: max(26px, env(safe-area-inset-bottom)); background: linear-gradient(0deg, #0b1730cc, #0b173000 62%); } .st { bottom: 150px; } .tel .c3 { top: max(72px, calc(env(safe-area-inset-top) + 58px)); right: 16px; } }
+@media (orientation: portrait) { #pop { top: 66%; } .el { bottom: 196px; } #menu { justify-content: flex-end; padding-bottom: max(26px, env(safe-area-inset-bottom)); background: linear-gradient(0deg, #0b1730cc, #0b173000 62%); } .st { bottom: 150px; } .tel .c3 { top: max(72px, calc(env(safe-area-inset-top) + 58px)); right: 16px; } }
 @media (max-height: 430px) and (orientation: landscape) { #menu { gap: 7px; } h1 { font-size: 50px; } .sub { display: none; } .big { padding: 9px 16px; font-size: 18px; } .st { bottom: 12px; } }
 @media (prefers-reduced-motion: reduce) { #msg.go, #pop.go { animation-timing-function: steps(1); } }
 </style>
@@ -57,22 +69,29 @@ h1 span { display: block; font-size: .34em; letter-spacing: .34em; margin: 0 0 .
   <div id="arr" hidden><i></i><span></span></div>
   <div id="msg"></div><div id="pop"></div>
   <div class="st">SOUFFLE<p><i id="sta"></i></p></div>
+  <div class="el"><span id="elC">ÉLAN</span><p><i id="elB"></i></p></div>
+  <div class="fig">★ E : <span id="bTn"></span> · 1-8 figures</div>
+  <button class="rb" id="bT" type="button">★<small>FIGURE</small></button>
   <button class="rb" id="bD" type="button">PIQUER</button><button class="rb" id="bF" type="button">BATTRE<br>DES AILES</button>
 </div>
 <div id="stk" hidden><i></i></div>
 <div class="ov" id="menu">
   <h1><span>WALD</span>ENVOL</h1>
-  <p class="sub">Tu es l'aigle. Frôle les sommets, plonge dans la mer de nuages.</p>
-  <button class="big a" id="gC" type="button">COURSE<small>record <span id="mB">0</span></small></button>
-  <button class="big b" id="gL" type="button">VOL LIBRE<small><span id="mF">0</span> plumes d'or</small></button>
-  <p class="aide mob"><b>Glisse le doigt</b> à gauche pour te diriger. <b>Battre des ailes</b> pour accélérer et monter, <b>piquer</b> pour foncer.</p>
-  <p class="aide pc"><b>Souris ou ZQSD</b> pour te diriger, <b>Espace ou clic</b> pour battre des ailes, <b>Maj ou clic droit</b> pour piquer. Marche aussi à la manette.</p>
+  <p class="sub">Choisis ton oiseau, débloque-les tous, bats les records du monde.</p>
+  <button class="big a" id="gL" type="button">EXPLORATION<small><span id="mF">0</span> plumes d'or</small></button>
+  <button class="big b" id="gP" type="button">COMPÉTITION<small>classement mondial</small></button>
+  <button class="big b" id="gC" type="button">DÉFI DU JOUR<small>record <span id="mB">0</span></small></button>
+  <div class="opts"><button id="gV" type="button">🦅 VOLIÈRE · <span id="mF2">0</span> plumes</button><button id="gF" type="button">★ FIGURES</button></div>
+  <p class="aide mob"><b>Glisse le doigt</b> à gauche pour te diriger. <b>Battre des ailes</b> pour monter, <b>piquer</b> pour foncer : <b>pique puis lâche</b> = BOOST. <b>★</b> = figure.</p>
+  <p class="aide pc"><b>Souris ou ZQSD</b> pour te diriger, <b>Espace ou clic</b> pour battre des ailes, <b>Maj ou clic droit</b> pour piquer, <b>E / 1-8</b> pour les figures. <b>Pique vite puis remonte</b> : BOOST, et enchaîne les piqués pour aller encore plus vite.</p>
   <div class="opts"><button id="oI" type="button"></button><button id="oS" type="button"></button><button id="oQ" type="button"></button><button id="gQ" type="button">Retour à Wald Game</button></div>
 </div>
 <div class="ov" id="paus"><h2>PAUSE</h2><button class="big a" id="pR" type="button">REPRENDRE</button><button class="big b" id="pS" type="button">RECOMMENCER</button><button class="big b" id="pM" type="button">MENU</button><button class="big b" id="pQ" type="button">QUITTER LE JEU</button></div>
 <div class="ov" id="fin"><h2 id="fT"></h2><div id="fS">0</div><p id="fD"></p><button class="big a" id="fR" type="button">REJOUER</button><button class="big b" id="fM" type="button">MENU</button></div>
+<div class="ov" id="voli"></div><div class="ov" id="figs"></div><div class="ov" id="circ"></div>
 <div id="boot"><b>WALD ENVOL</b><p><i id="ld"></i></p><span>Préparation des montagnes…</span></div>
 <script src="three.min.js"></script>
-<script src="envol/envol.js?v=1"></script>
+<script src="net.js?v=238"></script>
+<script src="envol/envol.js?v=238"></script>
 </body>
 </html>
