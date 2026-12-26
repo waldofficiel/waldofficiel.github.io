@@ -237,10 +237,10 @@ function main(A) {
   function fly(dt) { var auto = S.st !== 'jeu', x = IN.x, y = IN.y, f = IN.flap, d = IN.dive;
     if (auto) { fwd(S.yaw, 0, T1); var mxh = 0; for (var i = 1; i < 9; i++) mxh = Math.max(mxh, hAt(S.p.x + T1.x * i * 45, S.p.z + T1.z * i * 45)); var tgt = Math.max(mxh + 75, 585); x = Math.sin(U.uT.value * .16) * .28; y = cl((tgt - S.p.y) / 60, -.5, .8); f = S.v < 33 || y > .35 ? 1 : 0; d = 0; S.sta = 1; }
     if (S.dead > 0) { S.dead -= dt; if (S.dead <= 0) respawn(); return; }
-    var can = f && S.sta > .02 && !S.tired; if (S.sta < .02) S.tired = 1; if (S.sta > .25 || !f) S.tired = 0; S.sta = cl(S.sta + (can ? -dt / 5 : dt / (d ? 9 : 5.5)), 0, 1);
-    var kv = cl(S.v / 40, .6, 1.5), rt = x * 1.22 * (d ? .6 : 1); S.roll = damp(S.roll, rt, 4.2, dt); S.yaw -= Math.sin(S.roll) * dt * 1.35 / Math.sqrt(kv);
+    var can = f && S.sta > .02 && !S.tired; if (S.sta < .02) S.tired = 1; if (S.sta > .25 || !f) S.tired = 0; S.sta = cl(S.sta + (can ? -dt / (auto ? 5 : KE()) : dt / (d ? 9 : 5.5)), 0, 1);
+    var km = auto ? 1 : KM(), kv = cl(S.v / 40, .6, 1.5), rt = x * 1.22 * km * (d ? .6 : 1); S.roll = damp(S.roll, rt, 4.2 * km, dt); S.yaw -= Math.sin(S.roll) * dt * 1.35 * km / Math.sqrt(kv);
     var pt = d ? -1.12 + y * .35 : y * (y > 0 ? .95 : 1.0); if (S.v < 24 && pt > 0) pt *= ss(13, 24, S.v); S.pit = damp(S.pit, pt, d ? 2.6 : 3.1, dt);
-    var g = 12.5, dr = d ? .00125 : .0021 + Math.abs(Math.sin(S.roll)) * .0007; var PW = auto ? 1 : (BD().pow || 1); S.v += (-g * Math.sin(S.pit) - dr * S.v * S.v + (can ? 9.5 * PW : 0) + (!auto && S.bt > 0 ? 26 * PW * (1 + S.ch * .2) : 0)) * dt; S.v = Math.max(12, S.v); var cpv = auto ? 105 : VCAP(); if (S.v > cpv) S.v = damp(S.v, cpv, 1.4, dt);
+    var g = 12.5, dr = d ? .00125 : .0021 + Math.abs(Math.sin(S.roll)) * .0007; var PW = auto ? 1 : KA(); S.v += (-g * Math.sin(S.pit) - dr * S.v * S.v * (auto ? 1 : 105 / KV()) + (can ? 9.5 * PW : 0) + (!auto && S.bt > 0 ? 26 * KP() * (1 + S.ch * .2) : 0)) * dt; S.v = Math.max(12, S.v); var cpv = auto ? 105 : VCAP(); if (S.v > cpv) S.v = damp(S.v, cpv, 1.4, dt);
     fwd(S.yaw, S.pit, F); prev.copy(S.p); S.p.addScaledVector(F, S.v * dt); S.p.y -= Math.max(0, 27 - S.v) * .38 * dt; if (can) S.p.y += 2.6 * dt;
     therm(S.p.x, S.p.z); S.lift = 0; TH.forEach(function (q) { var r = Math.hypot(S.p.x - q.x, S.p.z - q.z), h = S.p.y - q.y; if (h < 330 && r < q.w * 1.5) S.lift = Math.max(S.lift, ss(q.w * 1.5, q.w * .6, r) * ss(330, 250, h)); }); if (S.lift && !auto) { S.p.y += S.lift * 17 * dt; S.sta = Math.min(1, S.sta + dt * .3 * S.lift); }
     if (S.p.y > 1150) S.p.y = damp(S.p.y, 1150, 2, dt);
@@ -272,7 +272,7 @@ function main(A) {
   var hud = { t: '', }, V4 = new V3();
   function set(id, v) { if (hud[id] !== v) { hud[id] = v; $(id).textContent = v; } }
   function huds() { if (S.st !== 'jeu') return; set('hV', Math.round(S.v * 3.6)); set('hA', Math.round(S.p.y * 4)); $('sta').style.transform = 'scaleX(' + S.sta.toFixed(3) + ')'; $('sta').className = S.tired ? 'vide' : ''; $('bF').style.setProperty('--k', S.sta);
-    $('elB').style.transform = 'scaleX(' + (S.el || 0).toFixed(3) + ')'; $('elB').className = S.bt > 0 ? 'bo' : ''; set('elC', S.ch > 0 ? 'PIQUÉ ×' + (S.ch + 1) : 'ÉLAN'); set('bTn', TKS() ? FIG[TKS()].nm : '');
+    document.body.classList.toggle('boost', S.bt > 0); document.body.classList.toggle('combo', S.ch > 1); $('spdL').style.opacity = (cl((S.v - 60) / 70, 0, 1) * (S.bt > 0 ? 1 : .45)).toFixed(2); $('elB').style.transform = 'scaleX(' + (S.el || 0).toFixed(3) + ')'; $('elB').className = S.bt > 0 ? 'bo' : ''; set('elC', S.ch > 0 ? 'PIQUÉ ×' + (S.ch + 1) : 'ÉLAN'); set('bTn', TKS() ? FIG[TKS()].nm : '');
     if (S.mode === 'circuit') { set('hP', Math.min(S.next, CIR().n) + ' / ' + CIR().n); set('hT', S.time.toFixed(2)); $('hT').className = ''; } else if (S.mode === 'course') { set('hP', S.pts); set('hT', S.time.toFixed(1)); $('hT').className = S.time < 6 ? 'pr' : ''; } else set('hP', LS.g('plumes', 0));
     var tg = null; if (S.mode === 'course' || S.mode === 'circuit') { tg = RINGS.filter(function (q) { return q.id === S.next; })[0]; tg = tg && tg.p; } else { var bd = 1e9; FE.forEach(function (q) { var d = q.m.position.distanceTo(S.p); if (d < bd) { bd = d; tg = q.m.position; } }); }
     var ar = $('arr'); if (tg) { V4.copy(tg).project(cam); var b = V4.z > 1, x = b ? -V4.x : V4.x, y = b ? -V4.y : V4.y, off = b || Math.abs(x) > .86 || Math.abs(y) > .8; ar.hidden = false; if (off) { var m = Math.max(Math.abs(x) / .82, Math.abs(y) / .72, .001); x /= m; y /= m; } ar.className = off ? 'off' : ''; ar.style.left = (x * .5 + .5) * 100 + '%'; ar.style.top = (.5 - y * .5) * 100 + '%'; ar.firstChild.style.transform = 'rotate(' + Math.atan2(x * innerWidth, y * innerHeight) + 'rad)'; var ds = Math.round(tg.distanceTo(S.p)); ar.lastChild.textContent = ds > 40 ? ds + ' m' : ''; } else ar.hidden = true; }
@@ -299,20 +299,38 @@ function main(A) {
   /* ================= OISEAUX, FIGURES, ÉLAN, CIRCUITS, CLASSEMENT ================= */
   var MEN = { menu: 1, voli: 1, figs: 1, circ: 1 };
   /* tous les oiseaux ont les MÊMES stats (aussi rapides que l'aigle) ; seul le Phénix sacré est plus puissant et interdit en compétition */
+  /* STATS comme dans les jeux de course : [VITESSE, ACCÉLÉRATION, MANIABILITÉ, SOUFFLE, PIQUÉ] sur 10.
+     Tous les oiseaux normaux ont le même total (30 points) : ils sont équilibrés, chacun a son style.
+     3 oiseaux mythiques sont plus forts (Dragon de jade 33, Phénix 34) et le Phénix sacré (40) est interdit en compétition. */
+  var STN = ['VITESSE', 'ACCÉLÉRATION', 'MANIABILITÉ', 'SOUFFLE', 'PIQUÉ'];
+  var RAR = [['COMMUN', '#9fb3d1'], ['RARE', '#5aa8ff'], ['ÉPIQUE', '#c06bff'], ['LÉGENDAIRE', '#ffb43a'], ['MYTHIQUE', '#ff4f9a']];
   var BIRDS = [
-    { id: 'aigle', nm: 'Aigle royal', c: 0, d: 'Le roi des montagnes.' },
-    { id: 'faucon', nm: 'Faucon pèlerin', c: 40, a: [.16, .17, .22], b: [.92, .88, .8], d: 'Gris ardoise, ventre crème.' },
-    { id: 'milan', nm: 'Milan roux', c: 80, a: [.42, .13, .05], b: [1, .62, .3], t: [.15, .1, .1], tk: .8, d: 'Roux flamboyant, pointes sombres.' },
-    { id: 'corbeau', nm: 'Grand corbeau', c: 120, a: [.02, .02, .035], b: [.2, .22, .34], d: 'Noir aux reflets bleus.' },
-    { id: 'harfang', nm: 'Harfang des neiges', c: 170, a: [.62, .64, .7], b: [1.12, 1.12, 1.14], t: [.25, .25, .3], tk: .5, d: 'Blanc comme la neige.' },
-    { id: 'ara', nm: 'Ara rouge', c: 230, a: [.75, .04, .03], b: [1.15, .85, .1], t: [.05, .3, 1.1], tk: 1, d: 'Rouge, jaune et bleu.' },
-    { id: 'arab', nm: 'Ara bleu', c: 290, a: [.04, .22, .9], b: [1.15, .85, .15], t: [.02, .5, .3], tk: .7, d: 'Bleu turquoise, ventre doré.' },
-    { id: 'flamant', nm: 'Flamant', c: 350, a: [.95, .3, .45], b: [1.15, .72, .78], t: [.05, .04, .05], tk: 1, d: 'Rose, pointes noires.' },
-    { id: 'martin', nm: 'Martin-pêcheur', c: 420, a: [.02, .42, .78], b: [1.15, .48, .1], t: [.1, .9, 1.1], tk: .6, d: 'Bleu électrique et orange.' },
-    { id: 'nuit', nm: 'Aigle de nuit', c: 520, a: [.06, .03, .16], b: [.45, .25, 1], t: [.9, .8, 1.4], tk: .8, em: .35, fx: 'nuit', d: 'Ailes de nuit étoilée.' },
-    { id: 'jade', nm: 'Dragon de jade', c: 650, a: [.02, .3, .15], b: [.5, 1.1, .55], t: [1.2, .9, .2], tk: .9, em: .25, fx: 'jade', d: 'Plumes de jade et d\'or.' },
-    { id: 'phenix', nm: 'Phénix', c: 800, a: [.9, .12, .02], b: [1.5, .85, .1], t: [1.6, 1.3, .3], tk: 1, em: .9, fx: 'feu', d: 'Il brûle sans jamais s\'éteindre.' },
-    { id: 'sacre', nm: 'Phénix sacré', c: 1500, a: [1.25, .95, .45], b: [1.7, 1.6, 1.3], t: [.6, .9, 1.7], tk: 1, em: 1.5, fx: 'sacre', pow: 1.22, ban: 1, d: 'TROP PUISSANT : interdit en compétition.' }];
+    { id: 'aigle', nm: 'Aigle royal', c: 0, r: 0, st: [6, 6, 6, 6, 6], d: 'Le roi des montagnes. Bon partout.' },
+    { id: 'faucon', nm: 'Faucon pèlerin', c: 40, r: 0, st: [7, 5, 5, 4, 9], a: [.16, .17, .22], b: [.92, .88, .8], d: 'Le roi du piqué. Moins de souffle.' },
+    { id: 'hirondelle', nm: 'Hirondelle', c: 60, r: 0, st: [5, 8, 9, 4, 4], a: [.03, .05, .16], b: [1, .92, .86], t: [.75, .2, .12], tk: .5, d: 'Vire sur place, démarre en flèche.' },
+    { id: 'milan', nm: 'Milan roux', c: 80, r: 0, st: [6, 6, 7, 6, 5], a: [.42, .13, .05], b: [1, .62, .3], t: [.15, .1, .1], tk: .8, d: 'Roux flamboyant, très maniable.' },
+    { id: 'corbeau', nm: 'Grand corbeau', c: 120, r: 1, st: [6, 7, 7, 5, 5], a: [.02, .02, .035], b: [.2, .22, .34], d: 'Malin et vif. Noir aux reflets bleus.' },
+    { id: 'albatros', nm: 'Albatros', c: 150, r: 1, st: [7, 4, 4, 10, 5], a: [.2, .22, .26], b: [1.12, 1.12, 1.12], t: [.08, .08, .1], tk: .9, d: 'Plane des heures sans fatiguer.' },
+    { id: 'harfang', nm: 'Harfang des neiges', c: 170, r: 1, st: [5, 6, 6, 8, 5], a: [.62, .64, .7], b: [1.12, 1.12, 1.14], t: [.25, .25, .3], tk: .5, d: 'Silencieux, endurant.' },
+    { id: 'toucan', nm: 'Toucan', c: 200, r: 1, st: [5, 7, 8, 5, 5], a: [.02, .02, .03], b: [1.15, .85, .2], t: [1.1, .15, .05], tk: .7, d: 'Petit, nerveux, adore les virages.' },
+    { id: 'ara', nm: 'Ara rouge', c: 230, r: 1, st: [6, 7, 6, 6, 5], a: [.75, .04, .03], b: [1.15, .85, .1], t: [.05, .3, 1.1], tk: 1, d: 'Rouge, jaune et bleu.' },
+    { id: 'arab', nm: 'Ara bleu', c: 290, r: 1, st: [6, 6, 7, 6, 5], a: [.04, .22, .9], b: [1.15, .85, .15], t: [.02, .5, .3], tk: .7, d: 'Bleu turquoise, ventre doré.' },
+    { id: 'condor', nm: 'Condor', c: 320, r: 2, st: [8, 4, 4, 8, 6], a: [.03, .03, .03], b: [.35, .32, .3], t: [1.1, 1.05, 1], tk: .6, d: 'Énorme, lent à démarrer, imbattable en ligne droite.' },
+    { id: 'flamant', nm: 'Flamant', c: 350, r: 2, st: [6, 6, 6, 7, 5], a: [.95, .3, .45], b: [1.15, .72, .78], t: [.05, .04, .05], tk: 1, d: 'Rose, pointes noires.' },
+    { id: 'martin', nm: 'Martin-pêcheur', c: 420, r: 2, st: [7, 7, 6, 3, 7], a: [.02, .42, .78], b: [1.15, .48, .1], t: [.1, .9, 1.1], tk: .6, d: 'Explosif mais vite essoufflé.' },
+    { id: 'cygne', nm: 'Cygne noir', c: 470, r: 2, st: [7, 5, 6, 7, 5], a: [.01, .01, .02], b: [.14, .13, .16], t: [.9, .05, .05], tk: .4, d: 'Élégant et régulier.' },
+    { id: 'nuit', nm: 'Aigle de nuit', c: 520, r: 3, st: [7, 6, 6, 5, 6], a: [.06, .03, .16], b: [.45, .25, 1], t: [.9, .8, 1.4], tk: .8, em: .35, fx: 'nuit', d: 'Ailes de nuit étoilée.' },
+    { id: 'ciel', nm: 'Oiseau-arc-en-ciel', c: 580, r: 3, st: [6, 6, 6, 6, 6], a: [.9, .1, .5], b: [.2, .9, 1.2], t: [1.2, 1, .1], tk: 1, em: .2, fx: 'arc', d: 'Laisse un arc-en-ciel derrière lui.' },
+    { id: 'jade', nm: 'Dragon de jade', c: 700, r: 4, st: [7, 7, 7, 6, 6], a: [.02, .3, .15], b: [.5, 1.1, .55], t: [1.2, .9, .2], tk: .9, em: .25, fx: 'jade', d: 'MYTHIQUE : plus fort que les autres (33 points).' },
+    { id: 'phenix', nm: 'Phénix', c: 900, r: 4, st: [7, 7, 7, 7, 6], a: [.9, .12, .02], b: [1.5, .85, .1], t: [1.6, 1.3, .3], tk: 1, em: .9, fx: 'feu', d: 'MYTHIQUE : il brûle sans jamais s\'éteindre (34 points).' },
+    { id: 'sacre', nm: 'Phénix sacré', c: 1500, r: 4, st: [9, 8, 8, 8, 7], a: [1.25, .95, .45], b: [1.7, 1.6, 1.3], t: [.6, .9, 1.7], tk: 1, em: 1.5, fx: 'sacre', ban: 1, d: 'TROP PUISSANT (40 points) : interdit en compétition.' }];
+  /* les stats agissent vraiment sur le vol */
+  function BST(i) { return (BD().st || [6, 6, 6, 6, 6])[i]; }
+  function KV() { return 90 + BST(0) * 2.5; }                 // vitesse max (aigle : 105 m/s)
+  function KA() { return .7 + BST(1) * .05; }                 // poussée des battements
+  function KM() { return .76 + BST(2) * .04; }                // virages
+  function KE() { return 3.2 + BST(3) * .3; }                 // secondes de souffle (aigle : 5 s)
+  function KP() { return .7 + BST(4) * .05; }                 // élan du piqué et durée du boost
   var BI = {}; BIRDS.forEach(function (b) { BI[b.id] = b; });
   function own() { try { return JSON.parse(LS.g('own', '["aigle"]')); } catch (e) { return ['aigle']; } }
   function BD() { return BI[S.bird] || BIRDS[0]; }
@@ -320,11 +338,12 @@ function main(A) {
   S.bird = LS.g('bird', 'aigle'); if (own().indexOf(S.bird) < 0) S.bird = 'aigle';
   /* effets de l'oiseau (feu du phénix, étoiles de nuit, or du phénix sacré) */
   var fxT = 0;
-  function birdFx(dt) { var fx = (MEN[S.st] && S.prevB ? (BI[S.prevB] || {}).fx : BD().fx) || ''; if (!fx || S.dead > 0) return; fxT += dt; var rate = fx === 'feu' || fx === 'sacre' ? .012 : .05; while (fxT > rate) { fxT -= rate; var sg = Math.random() < .5 ? 1 : -1, tp = PZ[Math.floor(Math.random() * NP)], back = F.clone().multiplyScalar(-1);
+  function birdFx(dt) { var fx = (MEN[S.st] && S.prevB ? (BI[S.prevB] || {}).fx : BD().fx) || ''; if (!fx || S.dead > 0) return; fxT += dt; var rate = fx === 'feu' || fx === 'sacre' ? .012 : fx === 'arc' ? .02 : .05; while (fxT > rate) { fxT -= rate; var sg = Math.random() < .5 ? 1 : -1, tp = PZ[Math.floor(Math.random() * NP)], back = F.clone().multiplyScalar(-1);
       T2.set(-.05, tp.x * sg, tp.y).applyQuaternion(bird.quaternion).add(bird.position); var sp = S.v * .25;
       if (fx === 'feu') part(T2.x, T2.y, T2.z, back.x * sp + (Math.random() - .5) * 2, 1.5 + Math.random() * 2.5, back.z * sp + (Math.random() - .5) * 2, .45 + Math.random() * .4, .25 + Math.random() * .3, Math.random() < .5 ? [4, 1.4, .2] : [3.5, .5, .05], .85, -1.5);
       else if (fx === 'sacre') { var hu = (U.uT.value * .4 + Math.random() * .3) % 1, c = new THREE.Color().setHSL(hu, 1, .6); part(T2.x, T2.y, T2.z, back.x * sp + (Math.random() - .5) * 3, (Math.random() - .3) * 3, back.z * sp + (Math.random() - .5) * 3, .7 + Math.random() * .6, .2 + Math.random() * .3, Math.random() < .5 ? [3.5, 3, 1.6] : [c.r * 4, c.g * 4, c.b * 4], .9, -.4); }
       else if (fx === 'nuit') part(T2.x, T2.y, T2.z, back.x * sp, 0, back.z * sp, .9, .12 + Math.random() * .1, [1.6, 1.5, 3], .9, 0);
+      else if (fx === 'arc') { var hc = new THREE.Color().setHSL((U.uT.value * .5 + Math.random() * .1) % 1, 1, .55); part(T2.x, T2.y, T2.z, back.x * sp, 0, back.z * sp, 1.1, .3, [hc.r * 3, hc.g * 3, hc.b * 3], .8, 0); }
       else if (fx === 'jade') part(T2.x, T2.y, T2.z, back.x * sp, .3, back.z * sp, .7, .14, Math.random() < .5 ? [.4, 2.6, 1] : [3, 2.4, .4], .8, 0); } }
 
   /* FIGURES (animations à débloquer avec les plumes) */
@@ -355,10 +374,10 @@ function main(A) {
     bird.quaternion.multiply(QX); if (u >= 1) { TK = null; TKC = U.uT.value; } }
 
   /* ÉLAN : plonger vite remplit l'élan ; quand tu remontes, il se transforme en BOOST. Enchaîner les piqués = combo (plus vite à chaque fois) */
-  function VCAP() { return (105 + (S.bt > 0 ? 14 + S.ch * 7 : 0)) * (BD().pow || 1); }
+  function VCAP() { return KV() + (S.bt > 0 ? 14 + S.ch * 7 : 0); }
   function elan(dt, d, hg) { S.el = S.el || 0; S.bt = Math.max(0, (S.bt || 0) - dt); S.chT = Math.max(0, (S.chT || 0) - dt); if (!S.chT && !S.bt) S.ch = 0;
-    if (d && S.pit < -.45 && S.v > 55) { S.el = Math.min(1, S.el + dt * (.28 + S.v / 400)); S.dv = 1; }
-    else if (S.dv && !d) { S.dv = 0; if (S.el > .25) { var rase = hg < 30; if (S.chT > 0) S.ch = Math.min(4, S.ch + 1); S.bt = .6 + S.el * 1.6 * (rase ? 1.5 : 1); S.chT = S.bt + 4; S.v = Math.min(VCAP(), S.v + 6); S.fl = .1; whoosh(.7, 900); pop((rase ? 'RASE-PIQUÉ ! ' : 'BOOST ! ') + (S.ch ? 'PIQUÉ ×' + (S.ch + 1) : '')); if (S.mode === 'libre' && S.ch >= 2) { LS.s('plumes', +LS.g('plumes', 0) + 1); } } S.el = 0; }
+    if (d && S.pit < -.45 && S.v > 55) { S.el = Math.min(1, S.el + dt * (.28 + S.v / 400) * KP()); S.dv = 1; }
+    else if (S.dv && !d) { S.dv = 0; if (S.el > .25) { var rase = hg < 30; if (S.chT > 0) S.ch = Math.min(4, S.ch + 1); S.bt = (.6 + S.el * 1.6 * (rase ? 1.5 : 1)) * KP(); S.bigB = 1; S.chT = S.bt + 4; S.v = Math.min(VCAP(), S.v + 6); S.fl = .1; whoosh(.7, 900); pop((rase ? 'RASE-PIQUÉ ! ' : 'BOOST ! ') + (S.ch ? 'PIQUÉ ×' + (S.ch + 1) : '')); if (S.mode === 'libre' && S.ch >= 2) { LS.s('plumes', +LS.g('plumes', 0) + 1); } } S.el = 0; }
     else if (!d) S.el = Math.max(0, S.el - dt * .25);
     if (S.bt > 0) for (var i = 0; i < 2; i++) part(S.p.x - F.x * 1.2, S.p.y - F.y * 1.2, S.p.z - F.z * 1.2, -F.x * 6 + (Math.random() - .5) * 2, (Math.random() - .5) * 2, -F.z * 6 + (Math.random() - .5) * 2, .5, .3, S.ch > 1 ? [3.4, .8, 2.6] : [3.2, 2.2, .7], .7, 0); }
 
@@ -382,12 +401,17 @@ function main(A) {
 
   /* ÉCRANS : volière, figures, compétition */
   function css(c) { return 'rgb(' + c.map(function (v) { return Math.round(Math.min(1, v / 1.2) * 255); }).join(',') + ')'; }
-  function voli() { var o = own(), pl = +LS.g('plumes', 0), h = '<h2>VOLIÈRE</h2><p class="sub">Tous les oiseaux volent à la même vitesse. Attrape des plumes d\'or en exploration pour les débloquer. · <b>' + pl + '</b> plumes</p><div class="grid">';
-    BIRDS.forEach(function (b) { var ok = o.indexOf(b.id) >= 0, eq = S.bird === b.id, sw = b.a ? 'linear-gradient(135deg,' + css(b.a) + ',' + css(b.b) + ' 60%,' + css(b.t || b.b) + ')' : 'linear-gradient(135deg,#3a2414,#c89a5a 60%,#f2e6d0)';
-      h += '<button class="card' + (eq ? ' eq' : '') + (b.ban ? ' ban' : '') + '" data-b="' + b.id + '"><i style="background:' + sw + '"></i><b>' + b.nm + '</b><small>' + (eq ? 'ÉQUIPÉ' : ok ? 'ÉQUIPER' : '🔒 ' + b.c + ' plumes') + '</small><em>' + b.d + '</em></button>'; });
-    $('voli').innerHTML = h + '</div><button class="big b" data-x="1">RETOUR</button>';
-    $('voli').querySelectorAll('[data-b]').forEach(function (e) { e.onclick = function () { var id = e.dataset.b, b = BI[id], o2 = own(), p2 = +LS.g('plumes', 0); audio(); if (o2.indexOf(id) < 0) { if (p2 < b.c) { setBird(id, true); S.prevB = id; msg(b.nm.toUpperCase(), 'il te manque ' + (b.c - p2) + ' plumes d\'or'); return; } LS.s('plumes', p2 - b.c); o2.push(id); LS.s('own', JSON.stringify(o2)); cry(); msg(b.nm.toUpperCase() + ' DÉBLOQUÉ !', b.d); } S.prevB = null; setBird(id); voli(); }; });
-    $('voli').querySelector('[data-x]').onclick = function () { S.prevB = null; setBird(S.bird); menu(); }; }
+  function bars(st, cmp) { return STN.map(function (n, i) { var v = st[i], d = cmp ? v - cmp[i] : 0; return '<div class="sb"><span>' + n + '</span><i><b style="width:' + v * 10 + '%"></b></i><em>' + v + (d ? '<u class="' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '+' : '') + d + '</u>' : '') + '</em></div>'; }).join(''); }
+  var VSEL = null;
+  function voli() { var o = own(), pl = +LS.g('plumes', 0), sel = BI[VSEL] || BD(), ok = o.indexOf(sel.id) >= 0, eq = S.bird === sel.id, rr = RAR[sel.r || 0], tot = sel.st.reduce(function (a, b) { return a + b; }, 0);
+    var h = '<div class="vtop"><h2>VOLIÈRE</h2><span class="pl">🪶 ' + pl + '</span></div><div class="vwrap"><div class="vdet" style="--rc:' + rr[1] + '"><small class="rar">' + rr[0] + (sel.ban ? ' · INTERDIT EN COMPÉTITION' : '') + '</small><b class="vn">' + sel.nm + '</b><p>' + sel.d + '</p>' + bars(sel.st, sel.id === S.bird ? null : BD().st) + '<div class="tot">TOTAL <b>' + tot + '</b> / 50</div>'
+      + '<button class="big ' + (eq ? 'b' : 'a') + '" data-buy="' + sel.id + '">' + (eq ? '✔ ÉQUIPÉ' : ok ? 'ÉQUIPER' : '🔒 DÉBLOQUER · ' + sel.c + ' 🪶') + '</button></div><div class="grid vg">';
+    BIRDS.forEach(function (b) { var own2 = o.indexOf(b.id) >= 0, sw = b.a ? 'linear-gradient(135deg,' + css(b.a) + ',' + css(b.b) + ' 60%,' + css(b.t || b.b) + ')' : 'linear-gradient(135deg,#3a2414,#c89a5a 60%,#f2e6d0)';
+      h += '<button class="card' + (S.bird === b.id ? ' eq' : '') + (sel.id === b.id ? ' se' : '') + (own2 ? '' : ' lk') + '" style="--rc:' + RAR[b.r || 0][1] + '" data-b="' + b.id + '"><i style="background:' + sw + '"></i><b>' + b.nm + '</b><small>' + (S.bird === b.id ? 'ÉQUIPÉ' : own2 ? RAR[b.r || 0][0] : '🔒 ' + b.c + ' 🪶') + '</small></button>'; });
+    $('voli').innerHTML = h + '</div></div><button class="big b" data-x="1">RETOUR</button>';
+    $('voli').querySelectorAll('[data-b]').forEach(function (e) { e.onclick = function () { audio(); VSEL = e.dataset.b; S.prevB = VSEL; setBird(VSEL, true); voli(); }; });
+    $('voli').querySelector('[data-buy]').onclick = function () { var id = sel.id, b = BI[id], o2 = own(), p2 = +LS.g('plumes', 0); audio(); if (o2.indexOf(id) < 0) { if (p2 < b.c) { msg(b.nm.toUpperCase(), 'il te manque ' + (b.c - p2) + ' plumes d\'or'); return; } LS.s('plumes', p2 - b.c); o2.push(id); LS.s('own', JSON.stringify(o2)); cry(); msg(b.nm.toUpperCase() + ' DÉBLOQUÉ !', b.d); burst(S.p, 60, [3.4, 2.4, .6], 12); } S.prevB = null; setBird(id); voli(); };
+    $('voli').querySelector('[data-x]').onclick = function () { S.prevB = null; VSEL = null; setBird(S.bird); menu(); }; }
   function figsUI() { var f = figs(), pl = +LS.g('plumes', 0), h = '<h2>FIGURES</h2><p class="sub">Fais-les en vol : <span class="pc">touches 1 à 8, ou E pour la figure choisie</span><span class="mob">bouton ★</span>. Chaque figure donne un petit coup de vitesse. · <b>' + pl + '</b> plumes</p><div class="grid">', ks = Object.keys(FIG);
     ks.forEach(function (k, i) { var F2 = FIG[k], ok = f.indexOf(k) >= 0, eq = TKS() === k; h += '<button class="card' + (eq ? ' eq' : '') + '" data-f="' + k + '"><i class="fi">' + (i + 1) + '</i><b>' + F2.nm + '</b><small>' + (eq ? 'CHOISIE (★)' : ok ? 'CHOISIR' : '🔒 ' + F2.c + ' plumes') + '</small><em>' + F2.d2 + '</em></button>'; });
     $('figs').innerHTML = h + '</div><button class="big b" data-x="1">RETOUR</button>';
@@ -399,7 +423,7 @@ function main(A) {
     $('circ').querySelectorAll('[data-c]').forEach(function (e) { e.onclick = function () { audio(); start('circuit', e.dataset.c); }; });
     $('circ').querySelector('[data-x]').onclick = menu;
     var lb = $('lbE'); lb.innerHTML = '<h3>🌍 CLASSEMENT MONDIAL</h3><div class="tabs">' + CIRS.map(function (c) { return '<button data-t="' + c.id + '">' + c.nm + '</button>'; }).join('') + '</div><ol id="lbL"><li>…</li></ol>';
-    function show(cid) { lb.querySelectorAll('[data-t]').forEach(function (b) { b.className = b.dataset.t === cid ? 'on' : ''; }); $('lbL').innerHTML = '<li>Chargement…</li>'; board(cid, function (L, me) { var x = L.slice(0, 10).map(function (o, i) { return '<li' + (o.i === pid() ? ' class="moi"' : '') + '><span>' + (i + 1) + '. ' + String(o.n || 'Aigle').replace(/[<>&]/g, '') + '</span><b>' + fmt(o.t) + '</b></li>'; }).join(''); if (me > 10) x += '<li class="moi"><span>' + me + '. ' + pname() + '</span><b>' + fmt(L[me - 1].t) + '</b></li>'; $('lbL').innerHTML = x || '<li>Personne encore. Sois le premier !</li>'; }); }
+    function show(cid) { lb.querySelectorAll('[data-t]').forEach(function (b) { b.className = b.dataset.t === cid ? 'on' : ''; }); $('lbL').innerHTML = '<li>Chargement…</li>'; board(cid, function (L, me) { var x = L.slice(0, 10).map(function (o, i) { return '<li' + (o.i === pid() ? ' class="moi"' : '') + '><span>' + (i + 1) + '. ' + String(o.n || 'Aigle').replace(/[<>&]/g, '') + ' <i>' + ((BI[o.b] || BIRDS[0]).nm) + '</i></span><b>' + fmt(o.t) + '</b></li>'; }).join(''); if (me > 10) x += '<li class="moi"><span>' + me + '. ' + pname() + '</span><b>' + fmt(L[me - 1].t) + '</b></li>'; $('lbL').innerHTML = x || '<li>Personne encore. Sois le premier !</li>'; }); }
     lb.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { show(b.dataset.t); }; }); show(sel || CIRS[0].id); }
   function openS(st) { S.st = st; ui(); if (st === 'voli') voli(); else if (st === 'figs') figsUI(); else circUI(S.cid); }
   on('gV', function () { openS('voli'); }); on('gF', function () { openS('figs'); }); on('gP', function () { openS('circ'); });

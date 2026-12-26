@@ -57,6 +57,21 @@ h1 span { display: block; font-size: .34em; letter-spacing: .34em; margin: 0 0 .
 @media (orientation: portrait) { #pop { top: 66%; } .el { bottom: 196px; } #menu { justify-content: flex-end; padding-bottom: max(26px, env(safe-area-inset-bottom)); background: linear-gradient(0deg, #0b1730cc, #0b173000 62%); } .st { bottom: 150px; } .tel .c3 { top: max(72px, calc(env(safe-area-inset-top) + 58px)); right: 16px; } }
 @media (max-height: 430px) and (orientation: landscape) { #menu { gap: 7px; } h1 { font-size: 50px; } .sub { display: none; } .big { padding: 9px 16px; font-size: 18px; } .st { bottom: 12px; } }
 @media (prefers-reduced-motion: reduce) { #msg.go, #pop.go { animation-timing-function: steps(1); } }
+.vtop { display: flex; align-items: baseline; gap: 18px; } .pl { color: #ffd27a; font-size: 18px; }
+.vwrap { display: flex; gap: 14px; width: min(1100px, 96vw); align-items: flex-start; } .vg { flex: 1; width: auto; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+.vdet { position: sticky; top: 0; width: min(320px, 38vw); flex: none; padding: 14px; border-radius: 16px; background: linear-gradient(170deg, #1d1440f0, #0b1730e6); box-shadow: inset 0 0 0 2px var(--rc), 0 0 26px color-mix(in srgb, var(--rc) 45%, transparent); text-align: left; }
+.vdet .rar { color: var(--rc); letter-spacing: .14em; font-size: 12px; } .vdet .vn { display: block; font-weight: 400; font-size: 24px; margin: 2px 0 4px; } .vdet p { margin: 0 0 10px; font-size: 13px; opacity: .85; }
+.sb { display: grid; grid-template-columns: 96px 1fr 44px; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .06em; margin: 5px 0; } .sb i { height: 8px; border-radius: 4px; background: #ffffff1a; overflow: hidden; } .sb i b { display: block; height: 100%; background: linear-gradient(90deg, #7ad0ff, #c06bff, #ff5aa0); border-radius: 4px; box-shadow: 0 0 8px #ff5aa088; animation: grow .5s ease-out; } .sb em { font-style: normal; text-align: right; } .sb u { text-decoration: none; margin-left: 3px; font-size: 10px; } .sb u.up { color: #6dff9a; } .sb u.dn { color: #ff6b6b; }
+@keyframes grow { from { width: 0; } }
+.tot { margin: 8px 0 10px; font-size: 12px; letter-spacing: .1em; opacity: .9; } .tot b { font-weight: 400; color: #ffd27a; font-size: 18px; }
+.vdet .big { width: 100%; }
+.card { border-top: 3px solid var(--rc, #fff3); } .card.se { transform: translateY(-3px) scale(1.03); box-shadow: inset 0 0 0 2px var(--rc), 0 8px 24px #0008; } .card.lk i { filter: saturate(.25) brightness(.55); }
+#spdL { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; background: repeating-conic-gradient(from 0deg at 50% 50%, #ffffff00 0deg 3.2deg, #ffffff22 3.4deg 3.8deg, #ffffff00 4deg 7deg); -webkit-mask: radial-gradient(circle at 50% 50%, transparent 30%, #000 75%); mask: radial-gradient(circle at 50% 50%, transparent 30%, #000 75%); animation: spl .18s steps(3) infinite; z-index: 1; }
+@keyframes spl { 50% { transform: rotate(1.3deg) scale(1.02); } }
+body.boost #spdL { background: repeating-conic-gradient(from 0deg at 50% 50%, #ffffff00 0deg 3deg, #ffd27a44 3.3deg 3.9deg, #ffffff00 4.2deg 7deg); }
+body.combo .el span { color: #ff7ad0; text-shadow: 0 0 10px #ff5aa0; }
+#circ li i { font-style: normal; font-size: 11px; opacity: .65; margin-left: 4px; }
+@media (max-width: 700px) { .vwrap { flex-direction: column; align-items: center; } .vdet { position: static; width: 92vw; } }
 </style>
 </head>
 <body>
@@ -69,6 +84,7 @@ h1 span { display: block; font-size: .34em; letter-spacing: .34em; margin: 0 0 .
   <div id="arr" hidden><i></i><span></span></div>
   <div id="msg"></div><div id="pop"></div>
   <div class="st">SOUFFLE<p><i id="sta"></i></p></div>
+  <div id="spdL"></div>
   <div class="el"><span id="elC">ÉLAN</span><p><i id="elB"></i></p></div>
   <div class="fig">★ E : <span id="bTn"></span> · 1-8 figures</div>
   <button class="rb" id="bT" type="button">★<small>FIGURE</small></button>
@@ -92,6 +108,6 @@ h1 span { display: block; font-size: .34em; letter-spacing: .34em; margin: 0 0 .
 <div id="boot"><b>WALD ENVOL</b><p><i id="ld"></i></p><span>Préparation des montagnes…</span></div>
 <script src="three.min.js"></script>
 <script src="net.js?v=238"></script>
-<script src="envol/envol.js?v=238"></script>
+<script src="envol/envol.js?v=240"></script>
 </body>
 </html>
