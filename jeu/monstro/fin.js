@@ -104,3 +104,18 @@
     if (L[0] === 0) { await UI.say('Tu as trouvé TOUS les objets cachés de Mistro ! Respect. Tiens, mon trésor perso.', { who: who }); if (!F('tresorFin')) { setF('tresorFin'); give('bonbon', 3); give('masterball'); SND.caught(); await UI.say(S.name + ' reçoit 3 SUPER BONBONS et une MASTER BALL !'); } return; }
     await UI.say('Il reste encore ' + L[0] + ' objets sur ' + L[1] + ' cachés dans Mistro. Cherche les Monstro-Balls par terre, surtout sur les routes 4 à 8 et la Route Victoire. Trouve-les tous et je te donne mon trésor !', { who: who }); };
 })();
+
+/* ---------- passages entre cartes : une sortie ne peut pas être plus large que l'entrée en face ---------- */
+(function () {
+  function ok(m, x, y) { var r = m.rows[y]; if (!r) return 0; var t = r[x]; return t !== undefined && BLOCK.indexOf(t) < 0; }
+  function setT(m, x, y, c) { var r = m.rows[y]; m.rows[y] = r.slice(0, x) + c + r.slice(x + 1); }
+  Object.keys(MAPS).forEach(function (id) { var m = MAPS[id]; if (!m.edge) return; Object.keys(m.edge).forEach(function (s) { var e = m.edge[s], T = MAPS[e.to]; if (!T) return;
+    var L = (s === 'n' || s === 's') ? m.w : m.h;
+    function at(i) { if (s === 'n') return [i, 0, i + (e.dx || 0), T.h - 1]; if (s === 's') return [i, m.h - 1, i + (e.dx || 0), 0]; if (s === 'w') return [0, i, T.w - 1, i + (e.dy || 0)]; return [m.w - 1, i, 0, i + (e.dy || 0)]; }
+    for (var i = 0; i < L; i++) { var a = at(i); if (!ok(m, a[0], a[1]) || ok(T, a[2], a[3])) continue;
+      var c = null; for (var k = 1; k < 6 && !c; k++) [i - k, i + k].forEach(function (j) { if (c || j < 0 || j >= L) return; var b = at(j), t = m.rows[b[1]][b[0]]; if (BLOCK.indexOf(t) >= 0) c = t; });
+      var p0 = m.rows[a[1]][a[0]]; setT(m, a[0], a[1], c || 'T');
+      /* le chemin en trop devient de l'herbe : le passage fait 1 case du début à la fin */
+      var ix = s === 'w' ? 1 : s === 'e' ? -1 : 0, iy = s === 'n' ? 1 : s === 's' ? -1 : 0, x = a[0] + ix, y = a[1] + iy;
+      if ('=,_:'.indexOf(p0) >= 0) for (var n = 0; n < 14 && m.rows[y] && m.rows[y][x] === p0; n++) { setT(m, x, y, '.'); x += ix; y += iy; } } }); });
+})();
