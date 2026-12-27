@@ -28,7 +28,7 @@ button:focus-visible { outline: 3px solid #ffd27a; outline-offset: 3px; }
 .card b { font-weight: 400; font-size: 15px; } .card small { font-size: 12px; color: #ffd27a; } .card em { font-style: normal; font-size: 11px; opacity: .8; line-height: 1.2; }
 #lbE { width: min(560px, 94vw); background: #0b1730b0; border-radius: 12px; padding: 10px 12px; } #lbE h3 { margin: 0 0 8px; font-weight: 400; } .tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .tabs button { padding: 6px 10px; border-radius: 8px; background: #14264a; font-size: 12px; } .tabs button.on { background: linear-gradient(100deg,#e8264f,#c22a9a); }
 #lbL { list-style: none; margin: 8px 0 0; padding: 0; text-align: left; font-size: 14px; } #lbL li { display: flex; justify-content: space-between; padding: 4px 8px; border-radius: 6px; } #lbL li:nth-child(odd) { background: #ffffff0d; } #lbL li.moi { background: #ffd27a33; color: #ffe2a8; } #lbL b { font-weight: 400; font-variant-numeric: tabular-nums; }
-.el { position: absolute; left: 50%; bottom: max(52px, calc(env(safe-area-inset-bottom) + 34px)); width: min(220px, 32vw); transform: translateX(-50%); text-align: center; font-size: 11px; letter-spacing: .08em; } .el p { margin: 3px 0 0; height: 5px; border-radius: 3px; background: #0b173099; overflow: hidden; } #elB { display: block; height: 100%; background: linear-gradient(90deg,#7ad0ff,#ff7ad0); transform-origin: 0 50%; transform: scaleX(0); } #elB.bo { background: linear-gradient(90deg,#ffd27a,#ff5aa0); box-shadow: 0 0 10px #ff5aa0; }
+.el { position: absolute; left: 50%; bottom: max(52px, calc(env(safe-area-inset-bottom) + 34px)); width: min(220px, 32vw); transform: translateX(-50%); text-align: center; font-size: 11px; letter-spacing: .08em; } .el p { margin: 3px 0 0; height: 8px; border-radius: 3px; background: #0b173099; overflow: hidden; } #elB { display: block; height: 100%; background: linear-gradient(90deg,#7ad0ff,#ff7ad0); transform-origin: 0 50%; transform: scaleX(0); } #elB.bo { background: linear-gradient(90deg,#ffd27a,#ff5aa0); box-shadow: 0 0 10px #ff5aa0; }
 #bT { width: 70px; height: 70px; right: max(26px, env(safe-area-inset-right)); bottom: max(146px, calc(env(safe-area-inset-bottom) + 136px)); font-size: 22px; line-height: 1; } #bT small { display: block; font-size: 9px; margin-top: 2px; }
 .fig { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); font-size: 12px; opacity: .85; } .tel .fig { display: none; }
 #menu { flex-direction: column; justify-content: center; align-items: flex-start; gap: 12px; padding-left: max(6vw, env(safe-area-inset-left), 24px); background: linear-gradient(90deg, #0b1730a6, #0b173000 58%); }
@@ -72,6 +72,9 @@ body.boost #spdL { background: repeating-conic-gradient(from 0deg at 50% 50%, #f
 body.combo .el span { color: #ff7ad0; text-shadow: 0 0 10px #ff5aa0; }
 #circ li i { font-style: normal; font-size: 11px; opacity: .65; margin-left: 4px; }
 @media (max-width: 700px) { .vwrap { flex-direction: column; align-items: center; } .vdet { position: static; width: 92vw; } }
+#bB { width: 70px; height: 70px; right: max(26px, env(safe-area-inset-right)); bottom: max(226px, calc(env(safe-area-inset-bottom) + 216px)); font-size: 22px; line-height: 1; } #bB small { display: block; font-size: 9px; margin-top: 2px; } .m-circuit #bB, .m-libre #bB, .m-course #bB { } 
+#elB.ok { background: linear-gradient(90deg,#7ad0ff,#ffd27a); } .el p { position: relative; } .el p::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 32.8%, #0b1730 33.3%, transparent 33.8%, transparent 66.2%, #0b1730 66.7%, transparent 67.2%); }
+#cload { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(#1d1440ee, #05070fee); color: #fff; font-size: 14px; letter-spacing: .1em; } #cload[hidden] { display: none; } #cload b { font-weight: 400; font-size: clamp(26px, 6vmin, 46px); color: #ffd27a; }
 </style>
 </head>
 <body>
@@ -87,6 +90,7 @@ body.combo .el span { color: #ff7ad0; text-shadow: 0 0 10px #ff5aa0; }
   <div id="spdL"></div>
   <div class="el"><span id="elC">ÉLAN</span><p><i id="elB"></i></p></div>
   <div class="fig">★ E : <span id="bTn"></span> · 1-8 figures</div>
+  <button class="rb" id="bB" type="button">⚡<small>BOOST</small></button>
   <button class="rb" id="bT" type="button">★<small>FIGURE</small></button>
   <button class="rb" id="bD" type="button">PIQUER</button><button class="rb" id="bF" type="button">BATTRE<br>DES AILES</button>
 </div>
@@ -98,16 +102,18 @@ body.combo .el span { color: #ff7ad0; text-shadow: 0 0 10px #ff5aa0; }
   <button class="big b" id="gP" type="button">COMPÉTITION<small>classement mondial</small></button>
   <button class="big b" id="gC" type="button">DÉFI DU JOUR<small>record <span id="mB">0</span></small></button>
   <div class="opts"><button id="gV" type="button">🦅 VOLIÈRE · <span id="mF2">0</span> plumes</button><button id="gF" type="button">★ FIGURES</button></div>
-  <p class="aide mob"><b>Glisse le doigt</b> à gauche pour te diriger. <b>Battre des ailes</b> pour monter, <b>piquer</b> pour foncer : <b>pique puis lâche</b> = BOOST. <b>★</b> = figure.</p>
-  <p class="aide pc"><b>Souris ou ZQSD</b> pour te diriger, <b>Espace ou clic</b> pour battre des ailes, <b>Maj ou clic droit</b> pour piquer, <b>E / 1-8</b> pour les figures. <b>Pique vite puis remonte</b> : BOOST, et enchaîne les piqués pour aller encore plus vite.</p>
+  <p class="aide mob"><b>Glisse le doigt</b> à gauche pour te diriger. <b>Battre des ailes</b> pour monter, <b>piquer</b> pour foncer : <b>⚡ BOOST</b> (3 charges qui se rechargent, plus vite en piqué) : garde-le pour les montées. <b>★</b> = figure.</p>
+  <p class="aide pc"><b>Souris ou ZQSD</b> pour te diriger, <b>Espace ou clic</b> pour battre des ailes, <b>Maj ou clic droit</b> pour piquer, <b>F ou clic molette</b> pour le BOOST (3 charges qui se rechargent, plus vite en piqué), <b>E / 1-8</b> pour les figures. Garde ton boost pour les montées : sans souffle ni boost, tu ne remontes pas !</p>
   <div class="opts"><button id="oI" type="button"></button><button id="oS" type="button"></button><button id="oQ" type="button"></button><button id="gQ" type="button">Retour à Wald Game</button></div>
 </div>
 <div class="ov" id="paus"><h2>PAUSE</h2><button class="big a" id="pR" type="button">REPRENDRE</button><button class="big b" id="pS" type="button">RECOMMENCER</button><button class="big b" id="pM" type="button">MENU</button><button class="big b" id="pQ" type="button">QUITTER LE JEU</button></div>
 <div class="ov" id="fin"><h2 id="fT"></h2><div id="fS">0</div><p id="fD"></p><button class="big a" id="fR" type="button">REJOUER</button><button class="big b" id="fM" type="button">MENU</button></div>
 <div class="ov" id="voli"></div><div class="ov" id="figs"></div><div class="ov" id="circ"></div>
+<div id="cload" hidden><b>…</b><span>Construction du parcours…</span></div>
 <div id="boot"><b>WALD ENVOL</b><p><i id="ld"></i></p><span>Préparation des montagnes…</span></div>
 <script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
 <script src="net.js?v=238"></script>
-<script src="envol/envol.js?v=240"></script>
+<script src="envol/envol.js?v=242"></script>
 </body>
 </html>
