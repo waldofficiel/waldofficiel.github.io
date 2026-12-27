@@ -27,7 +27,7 @@ var MON3D = (function () {
       vertexShader: 'uniform vec3 w;void main(){vec3 p=position+normalize(normal)*w;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
       fragmentShader: 'uniform float uOp;void main(){if(uOp<.98)discard;gl_FragColor=vec4(.08,.05,.12,1.);}' });
     var o = new T.Mesh(m.geometry, mat); o.raycast = function () { }; o.userData.outline = 1; m.add(o); return o; }
-  var SPH = function () { return G('sph', function () { return new T0.SphereGeometry(1, 72, 52); }); };
+  var SPH = function () { return G('sph', function () { var g = new T0.SphereGeometry(1, 72, 52); g.userData.sdf = { t: 'e', d: -1 }; return g; }); };
   // ellipsoïde : centre + rayons, contour noir
   // plus de boules parfaites : ellipsoïde déformée (forme d'œuf + bosses douces, symétrique gauche/droite)
   function DEF(sd, x, y, z) { var a = sd * 1.7, f = 1 + .045 * Math.cos(2.6 * x) * Math.sin(1.9 * y + a) * Math.cos(1.6 * z - a) + .03 * Math.sin(3.4 * y + 2.2 * z + a * 2) + .018 * Math.cos(5.1 * x) * Math.cos(4.3 * y - a);
@@ -36,11 +36,11 @@ var MON3D = (function () {
       for (i = 0; i < ps.count; i++) { v.fromBufferAttribute(ps, i); v.multiplyScalar(DEF(sd, v.x, v.y, v.z)); ps.setXYZ(i, v.x, v.y, v.z); }
       g.computeVertexNormals(); var nm = g.attributes.normal, H = {}; for (i = 0; i < ps.count; i++) { var k = Math.round(ps.getX(i) * 1e4) + '|' + Math.round(ps.getY(i) * 1e4) + '|' + Math.round(ps.getZ(i) * 1e4); (H[k] = H[k] || []).push(i); }
       for (var k2 in H) { var L = H[k2]; if (L.length < 2) continue; v.set(0, 0, 0); L.forEach(function (j) { v.x += nm.getX(j); v.y += nm.getY(j); v.z += nm.getZ(j); }); v.normalize(); L.forEach(function (j) { nm.setXYZ(j, v.x, v.y, v.z); }); }
-      return g; }); }
+      g.userData.sdf = { t: 'e', d: sd }; return g; }); }
   var ROUND = 0; // ROUND = 1 : garder une vraie sphère (yeux, perles…)
   function E(par, mat, x, y, z, rx, ry, rz, ow) { var big = !ROUND && Math.max(rx, ry, rz) >= .055 && !(mat && mat.transparent), sd = big ? (Math.round(rx * 97 + ry * 61 + rz * 43) % 4) : -1, m = new T.Mesh(big ? SPHO(sd) : SPH(), mat); if (big) m.userData.def = sd; m.position.set(x, y, z); m.scale.set(rx, ry, rz); m.castShadow = true; if (ow !== 0) outline(m, ow || .018); par.add(m); return m; }
   // capsule qui pend sous son pivot (bras / jambes / cou) : longueur l, rayon r0 en haut, r1 en bas
-  function capsGeo(l, r0, r1) { return G('cap' + l + '|' + r0 + '|' + r1, function () { var p = [], n = 16, i, a; for (i = 0; i <= n; i++) { a = -Math.PI / 2 + i / n * Math.PI / 2; p.push(new T.Vector2(Math.cos(a) * r1, -l + Math.sin(a) * r1)); } for (i = 0; i <= n; i++) { a = i / n * Math.PI / 2; p.push(new T.Vector2(Math.cos(a) * r0, Math.sin(a) * r0)); } p[0].x = 0.0001; p[p.length - 1].x = .0001; var g = new T.LatheGeometry(p, 24); g.computeVertexNormals(); return g; }); }
+  function capsGeo(l, r0, r1) { return G('cap' + l + '|' + r0 + '|' + r1, function () { var p = [], n = 16, i, a; for (i = 0; i <= n; i++) { a = -Math.PI / 2 + i / n * Math.PI / 2; p.push(new T.Vector2(Math.cos(a) * r1, -l + Math.sin(a) * r1)); } for (i = 0; i <= n; i++) { a = i / n * Math.PI / 2; p.push(new T.Vector2(Math.cos(a) * r0, Math.sin(a) * r0)); } p[0].x = 0.0001; p[p.length - 1].x = .0001; var g = new T.LatheGeometry(p, 24); g.computeVertexNormals(); g.userData.sdf = { t: 'l', p: p.map(function (q) { return [q.x, q.y]; }) }; return g; }); }
   function C(par, mat, l, r0, r1, ow) { var m = new T.Mesh(capsGeo(l, r0, r1), mat); m.castShadow = true; if (ow !== 0) outline(m, ow || .016); par.add(m); return m; }
   function cone(par, mat, r, h, x, y, z, rx, rz, ow) { var m = new T.Mesh(G('cone' + r + '|' + h, function () { var g = new T.ConeGeometry(r, h, 20, 3); g.translate(0, h / 2, 0); return g; }), mat); m.position.set(x, y, z); m.rotation.set(rx || 0, 0, rz || 0); m.castShadow = true; if (ow !== 0) outline(m, ow || .012); par.add(m); return m; }
   // corne courbée (tube effilé)
@@ -49,7 +49,7 @@ var MON3D = (function () {
   function flat(par, mat, key, pts, depth, ow) { var g = G('flat' + key, function () { var s = new T.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) { var q = pts[i]; if (q.length === 4) s.quadraticCurveTo(q[0], q[1], q[2], q[3]); else s.lineTo(q[0], q[1]); } var e = new T.ExtrudeGeometry(s, { depth: depth || .03, bevelEnabled: true, bevelThickness: .015, bevelSize: .015, bevelSegments: 3, curveSegments: 12 }); e.translate(0, 0, -(depth || .03) / 2); e.computeVertexNormals(); return e; }); var m = new T.Mesh(g, mat); m.castShadow = true; if (ow !== 0) outline(m, ow || .012); par.add(m); return m; }
   function tube(par, mat, pts, r0, r1, ow, sz) { var key = 'tb' + JSON.stringify(pts) + r0 + '|' + r1 + '|' + (sz || 1); var g = G(key, function () { var cu = new T.CatmullRomCurve3(pts.map(function (q) { return new T.Vector3(q[0], q[1], q[2]); })), N = 48, RS = 20, tg = new T.TubeGeometry(cu, N, 1, RS, false), ps = tg.attributes.position;
       for (var i = 0; i <= N; i++) { var t = i / N, c = cu.getPointAt(t), rr = (r0 + (r1 - r0) * t) * (t > .9 ? Math.sqrt(Math.max(0, 1 - (t - .9) / .1)) * .7 + .3 : 1); for (var j = 0; j <= RS; j++) { var k = i * (RS + 1) + j, dx = ps.getX(k) - c.x, dy = ps.getY(k) - c.y, dz = ps.getZ(k) - c.z; ps.setXYZ(k, c.x + dx * rr, c.y + dy * rr, c.z + dz * rr * (sz || 1)); } }
-      tg.computeVertexNormals(); return tg; }); var m = new T.Mesh(g, mat); m.castShadow = true; if (ow !== 0) outline(m, ow || .008); par.add(m); return m; }
+      tg.computeVertexNormals(); var pl = []; for (var q = 0; q <= 20; q++) { var tq = q / 20, cq = cu.getPointAt(tq); pl.push([cq.x, cq.y, cq.z, (r0 + (r1 - r0) * tq) * (tq > .9 ? Math.sqrt(Math.max(0, 1 - (tq - .9) / .1)) * .7 + .3 : 1)]); } tg.userData.sdf = { t: 'p', p: pl, sz: sz || 1 }; return tg; }); var m = new T.Mesh(g, mat); m.castShadow = true; if (ow !== 0) outline(m, ow || .008); par.add(m); return m; }
   function grp(par, x, y, z) { var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0); par.add(g); return g; }
 
   // ---------------- autocollants posés sur une ellipsoïde (yeux, bouche, joues, motifs) ----------------
@@ -170,7 +170,7 @@ var MON3D = (function () {
       var g = new T.LatheGeometry(p, 18); if (sx && sx !== 1) g.scale(sx, 1, 1); g.computeVertexNormals();
       var ps = g.attributes.position, si = [], sw = [];
       for (var i = 0; i < ps.count; i++) { var f = Math.max(0, Math.min(n - .5, -ps.getY(i) / segL)) - .5, j = Math.max(0, Math.floor(f)), u = f - j; if (f < 0) { j = 0; u = 0; } var j2 = Math.min(n - 1, j + 1); u = u * u * (3 - 2 * u); si.push(j, j2, 0, 0); sw.push(1 - u, u, 0, 0); }
-      g.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4)); return g; }); }
+      g.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4)); g.userData.sdf = { t: 'ch', n: n, L: segL, r0: r0, r1: r1, sx: sx || 1 }; return g; }); }
   function chain(rig, par, n, segL, r0, r1, mat, kind, dir, ow, sx) { // renvoie les os (on peut accrocher des objets au bout : rig.tail[n-1])
     var holder = grp(par, 0, 0, 0); if (dir) holder.rotation.set(dir[0], dir[1], dir[2]);
     var bones = [], prev = null;
@@ -791,7 +791,7 @@ var MON3D = (function () {
   }
   [20, 21, 22].forEach(function (i) { CUSB[i] = rocky; });
   // ---- outils : corps « tourné » (lathe) à côtes, corps de poisson allongé sur z
-  function latheY(par, mat, key, prof, ribs, ribK, x, y, z, s, ow) { var g = G('lth' + key, function () { var p = prof.map(function (q) { return new T.Vector2(Math.max(.0005, q[0]), q[1]); }); if (p[0].y > p[p.length - 1].y) p.reverse(); var lg = new T.LatheGeometry(p, 48); if (ribs) { var ps = lg.attributes.position; for (var i = 0; i < ps.count; i++) { var xx = ps.getX(i), zz = ps.getZ(i), a = Math.atan2(zz, xx), k = 1 + ribK * Math.pow(Math.abs(Math.cos(a * ribs / 2)), 3) - ribK * .5; ps.setX(i, xx * k); ps.setZ(i, zz * k); } } lg.computeVertexNormals(); return lg; }); var m = new T.Mesh(g, mat); m.position.set(x || 0, y || 0, z || 0); if (s) m.scale.setScalar(s); m.castShadow = true; if (ow !== 0) outline(m, ow || .014); par.add(m); return m; }
+  function latheY(par, mat, key, prof, ribs, ribK, x, y, z, s, ow) { var g = G('lth' + key, function () { var p = prof.map(function (q) { return new T.Vector2(Math.max(.0005, q[0]), q[1]); }); if (p[0].y > p[p.length - 1].y) p.reverse(); var lg = new T.LatheGeometry(p, 48); if (!ribs) lg.userData.sdf = { t: 'l', p: p.map(function (q) { return [q.x, q.y]; }) }; if (ribs) { var ps = lg.attributes.position; for (var i = 0; i < ps.count; i++) { var xx = ps.getX(i), zz = ps.getZ(i), a = Math.atan2(zz, xx), k = 1 + ribK * Math.pow(Math.abs(Math.cos(a * ribs / 2)), 3) - ribK * .5; ps.setX(i, xx * k); ps.setZ(i, zz * k); } } lg.computeVertexNormals(); return lg; }); var m = new T.Mesh(g, mat); m.position.set(x || 0, y || 0, z || 0); if (s) m.scale.setScalar(s); m.castShadow = true; if (ow !== 0) outline(m, ow || .014); par.add(m); return m; }
   function spines(par, mat, n, r, h, y0, y1, seed) { var R = mulb(seed || 3); for (var i = 0; i < n; i++) { var a = R() * 6.283, y = y0 + R() * (y1 - y0), rr = r(y); var sp = cone(par, mat, .006, .045, Math.cos(a) * rr, y, Math.sin(a) * rr, 0, 0, 0); sp.lookAt(Math.cos(a) * 9, y + 2, Math.sin(a) * 9); sp.rotateX(Math.PI / 2); } }
   function flower5(par, col, x, y, z, s) { var fl = grp(par, x, y, z); for (var p = 0; p < 6; p++) { var pe = E(fl, toon(col), Math.cos(p * 1.047) * .04 * s, 0, Math.sin(p * 1.047) * .04 * s, .035 * s, .014 * s, .022 * s, .004); pe.rotation.y = -p * 1.047; } E(fl, toon('#ffd040'), 0, .008, 0, .022 * s, .016 * s, .022 * s, .003); return fl; }
   // ---- CACTUS : Cactoupi (cactus-tonneau dans un pot), Cactorro (saguaro catcheur), Nopalou / Nopalazo (raquettes de figuier de Barbarie)
@@ -1422,14 +1422,14 @@ var MON3D = (function () {
   // ---- KRAKANOX : kraken-dragon contaminé (tête de dragon, 8 tentacules à ventouses, ailes en lambeaux, veines toxiques)
   function krakenX(rig, root, id, c) { var bd = grp(root, 0, .55, 0); rig.body = bd; rig.fly = .5;
     var SC = toon('#ffffff', { map: bodyTex('#14221a', '#243a24', 'scale', null, false), bump: .1 }), GL = toon('#b0ff40', { em: '#80ff20', ei: 1 }), PU = toon('#a040f0', { em: '#6020a0', ei: .5 }), TEN = toon('#ffffff', { map: ringTex('#1e3020'), bump: .2 }), MEM = toon('#4a2a6a'); MEM.side = T.DoubleSide; MEM.transparent = true; MEM.opacity = .9;
-    var B = latheY(bd, SC, 'kmant', [[0, .25], [.24, .3], [.31, .5], [.29, .7], [.22, .92], [.12, 1.12], [.04, 1.26], [0, 1.3]], 6, .06, 0, 0, 0, 0, .01); B.rotation.x = -.55; B.position.set(0, .12, .02); rig.B = B;
+    var B = latheY(bd, SC, 'kmant2', [[0, .25], [.24, .3], [.31, .5], [.29, .7], [.22, .92], [.12, 1.12], [.04, 1.26], [0, 1.3]], 0, 0, 0, 0, 0, 0, .01); B.rotation.x = -.55; B.position.set(0, .12, .02); rig.B = B;
     [-1, 1].forEach(function (s) { var fn = grp(bd, s * .14, 1.0, -.32); fn.rotation.set(-.6, 0, -s * .35); var fi = grp(fn, 0, 0, 0); fi.scale.set(s, 1, 1); fi.rotation.y = Math.PI / 2; flat(fi, MEM, 'kfin', [[0, -.15], [.32, -.02], [.2, .12], [.04, .18]], .012, .006); });
     for (var v2 = 0; v2 < 5; v2++) tube(bd, GL, [[0, .75 + v2 * .02, .25 - v2 * .1], [(v2 % 2 - .5) * .2, .95 + v2 * .04, .05 - v2 * .12], [(v2 % 2 - .5) * .1, 1.15, -.35]], .008, .004, 0);
     for (var v = 0; v < 6; v++) { var a = v * 1.05; tube(bd, GL, [[Math.cos(a) * .2, .75, Math.sin(a) * .18], [Math.cos(a) * .29, .55, Math.sin(a) * .26], [Math.cos(a) * .25, .35, Math.sin(a) * .22]], .01, .006, 0); }
-    var hd = grp(bd, 0, .88, .26); rig.head = hd; hd.scale.setScalar(1.3); var H = E(hd, SC, 0, .04, 0, .17, .14, .21); rig.H = H;
-    E(hd, SC, 0, -.03, .2, .11, .07, .16, .008); [-1, 1].forEach(function (s) { var br = E(hd, toon('#0a140c'), s * .07, .12, .12, .08, .022, .05, .005); br.rotation.z = -s * .4; }); [-1, 1].forEach(function (s) { cone(hd, toon('#e8f0d0'), .016, .06, s * .06, -.07, .27, Math.PI, 0, .003); E(hd, GL, s * .045, .02, .29, .012, .008, .008, 0); horn(hd, PU, s * .13, .16, -.06, .3, .035, s, 2.2); horn(hd, toon('#1a2a1a'), s * .18, .06, -.1, .14, .02, s, 1); });
+    var hd = grp(bd, 0, .88, .26); rig.head = hd; hd.scale.setScalar(1.3); var H = dragonHead(rig, hd, SC, toon('#0a140c'), toon('#e8f0d0'), .16, { sl: 1.1 }); rig.H = H; mus(bd, SC, [0, .72, .16], [0, .86, .26], .13, .12);
+    [-1, 1].forEach(function (s) { var br = E(hd, toon('#0a140c'), s * .07, .12, .12, .08, .022, .05, .005); br.rotation.z = -s * .4; }); [-1, 1].forEach(function (s) { E(hd, GL, s * .045, -.02, .35, .012, .008, .008, 0); horn(hd, PU, s * .13, .16, -.06, .3, .035, s, 2.2); horn(hd, toon('#1a2a1a'), s * .18, .06, -.1, .14, .02, s, 1); });
     for (var q = 0; q < 7; q++) { var u = q / 6, sp = cone(bd, GL, .03, .12 - u * .04, 0, .88 - u * .1, -.05 - u * .26, -.4 - u * .9, 0, .004); }
-    for (var t = 0; t < 8; t++) { var a2 = t / 8 * 6.283, g = grp(bd, Math.cos(a2) * .2, .32, Math.sin(a2) * .2); g.rotation.y = Math.atan2(-Math.cos(a2), -Math.sin(a2)); var tb = chain(rig, g, 7, .1, .07, .018, TEN, 'tent', [.75, 0, 0], .008); for (var j = 2; j < 7; j++) tb[j].rotation.x = -.18; E(tb[6], GL, 0, -.1, 0, .02, .025, .02, 0); }
+    for (var t = 0; t < 8; t++) { var a2 = t / 8 * 6.283, g = grp(bd, Math.cos(a2) * .2, .32, Math.sin(a2) * .2); g.rotation.y = Math.atan2(-Math.cos(a2), -Math.sin(a2)); var tb = chain(rig, g, 8, .095, .085, .016, SC, 'tent', [.75, 0, 0], .008); for (var j = 2; j < 8; j++) tb[j].rotation.x = -.16 - j * .012; for (var sk = 1; sk < 8; sk++) [-1, 1].forEach(function (s) { var su = E(tb[sk], toon('#c8d890'), s * (.04 - sk * .004), -.05, .05 - sk * .005, .016 - sk * .0013, .014 - sk * .0012, .008, .002); su.rotation.x = .3; }); E(tb[7], GL, 0, -.1, 0, .02, .025, .02, 0); }
     batWing(rig, bd, .25, .75, -.15, 1.2, toon('#1a2a1a'), MEM);
     for (var d = 0; d < 6; d++) { var dr = E(bd, GL, Math.cos(d * 1.1) * .28, .3 + (d % 3) * .08, Math.sin(d * 1.1) * .26, .02, .03, .02, 0); P(rig, 'blink', dr, 1, d); }
     return { head: H, body: B, ey: .22, gap: .44, es: .22, st: 'fierce', iris: '#b0ff40', mouth: 'fang', my: -.35, blush: false };
@@ -1439,7 +1439,7 @@ var MON3D = (function () {
   // tube à rayons variables (membres musclés), bouts arrondis
   function tubeR(par, mat, pts, rads, ow, sz) { var key = 'tr' + JSON.stringify(pts) + JSON.stringify(rads) + (sz || 1); var g = G(key, function () { var cu = new T.CatmullRomCurve3(pts.map(function (q) { return new T.Vector3(q[0], q[1], q[2]); })), N = 52, RS = 22, tg = new T.TubeGeometry(cu, N, 1, RS, false), ps = tg.attributes.position, n = rads.length - 1;
       for (var i = 0; i <= N; i++) { var t = i / N, f = t * n, a = Math.min(n - 1, Math.floor(f)), u = f - a, uu = u * u * (3 - 2 * u), rr = rads[a] + (rads[a + 1] - rads[a]) * uu, c = cu.getPointAt(t); for (var j = 0; j <= RS; j++) { var k = i * (RS + 1) + j, dx = ps.getX(k) - c.x, dy = ps.getY(k) - c.y, dz = ps.getZ(k) - c.z; ps.setXYZ(k, c.x + dx * rr, c.y + dy * rr, c.z + dz * rr * (sz || 1)); } }
-      tg.computeVertexNormals(); return tg; }); var m = new T.Mesh(g, mat); m.castShadow = true; if (ow !== 0) outline(m, ow || .01); par.add(m);
+      tg.computeVertexNormals(); var pl = []; for (var q = 0; q <= 24; q++) { var tq = q / 24, fq = tq * n, aq = Math.min(n - 1, Math.floor(fq)), uq = fq - aq, uuq = uq * uq * (3 - 2 * uq), cq = cu.getPointAt(tq); pl.push([cq.x, cq.y, cq.z, rads[aq] + (rads[aq + 1] - rads[aq]) * uuq]); } tg.userData.sdf = { t: 'p', p: pl, sz: sz || 1 }; return tg; }); var m = new T.Mesh(g, mat); m.castShadow = true; if (ow !== 0) outline(m, ow || .01); par.add(m);
     E(par, mat, pts[0][0], pts[0][1], pts[0][2], rads[0], rads[0], rads[0] * (sz || 1), 0); var e = pts[pts.length - 1], re = rads[rads.length - 1]; E(par, mat, e[0], e[1], e[2], re, re, re * (sz || 1), 0); return m; }
   // mèche de poils courbée (géométrie partagée), orientée selon dir
   var TUFTG = null; function tuftGeo() { if (TUFTG) return TUFTG; var pts = [], i; for (i = 0; i <= 6; i++) { var t = i / 6; pts.push(new T.Vector3(0, t, t * t * .35)); } var cu = new T.CatmullRomCurve3(pts), g = new T.TubeGeometry(cu, 10, 1, 7, false), ps = g.attributes.position; for (i = 0; i <= 10; i++) { var tt = i / 10, c = cu.getPointAt(tt), rr = .55 * Math.pow(1 - tt, .9) + .01; for (var j = 0; j <= 7; j++) { var k = i * 8 + j; ps.setXYZ(k, c.x + (ps.getX(k) - c.x) * rr, c.y + (ps.getY(k) - c.y) * rr, c.z + (ps.getZ(k) - c.z) * rr); } } g.computeVertexNormals(); return (TUFTG = g); }
@@ -1449,9 +1449,28 @@ var MON3D = (function () {
   function tufts(par, mat, x, y, z, dx, dy, dz, n, len, w, spread, seed) { var r = mulb(seed || 7), d = new T.Vector3(dx, dy, dz).normalize(), a = new T.Vector3(1, 0, 0); if (Math.abs(d.x) > .9) a.set(0, 1, 0); var u = new T.Vector3().crossVectors(d, a).normalize(), v = new T.Vector3().crossVectors(d, u);
     for (var i = 0; i < n; i++) { var an = i / n * 6.283 + r(), sp = (spread || .5) * (.4 + r() * .6), q = d.clone().addScaledVector(u, Math.cos(an) * sp).addScaledVector(v, Math.sin(an) * sp); tuft(par, mat, x + (r() - .5) * w * 2, y + (r() - .5) * w * 2, z + (r() - .5) * w * 2, q.x, q.y, q.z, len * (.7 + r() * .5), w * (.8 + r() * .4), an + Math.PI, .004); } }
   // patte de quadrupède : épaule/cuisse musclée, coude/jarret, patte avec doigts (ou sabot)
+  // tête de dragon sculptée : crâne, museau long, arête du nez, arcades lourdes, pommettes, mâchoire qui s'ouvre (anime 'jaw'), dents en rangées
+  function dragonHead(rig, hd, SK, DK, TE, r, o) { o = o || {}; var sl = o.sl || 1, H = E(hd, SK, 0, 0, 0, r * 1.0, r * .82, r * .92);
+    mus(hd, SK, [0, -r * .12, r * .35], [0, -r * .26, r * (1.3 * sl)], r * .44, r * .36); mus(hd, SK, [0, r * .14, r * .45], [0, -r * .06, r * (1.25 * sl)], r * .2, r * .22);
+    [-1, 1].forEach(function (s) { E(hd, SK, s * r * .16, -r * .14, r * (1.28 * sl), r * .1, r * .09, r * .1, .004); E(hd, DK, s * r * .14, -r * .1, r * (1.36 * sl), r * .04, r * .03, r * .03, 0);
+      mus(hd, SK, [s * r * .2, r * .52, r * .62], [s * r * .62, r * .48, r * .2], r * .16, r * .13); mus(hd, SK, [s * r * .55, -r * .2, r * .3], [s * r * .72, -r * .02, -r * .25], r * .2, r * .17); E(hd, SK, s * r * .62, -r * .38, r * .05, r * .18, r * .2, r * .26, .004);
+      for (var q = 0; q < 6; q++) { var z = r * (1.15 * sl - q * .16), tt = cone(hd, TE, r * .045, r * (.16 - Math.abs(q - 1) * .015), s * r * (.3 - q * .012 * 0), -r * .42, z, Math.PI, 0, .002); tt.rotation.z = s * .12; } });
+    var jw = grp(hd, 0, -r * .42, r * .18); jw.rotation.x = .16 + (o.open || 0); mus(jw, SK, [0, 0, 0], [0, -r * .06, r * (1.02 * sl)], r * .36, r * .22); [-1, 1].forEach(function (s) { mus(jw, SK, [s * r * .32, r * .02, -r * .1], [s * r * .22, -r * .05, r * .55], r * .14, r * .12); for (var q = 0; q < 5; q++) cone(jw, TE, r * .04, r * .12, s * r * .24, r * .06, r * (.95 * sl - q * .17), 0, s * .1, .002); });
+    E(jw, DK, 0, r * .1, r * .5 * sl, r * .24, r * .06, r * .5 * sl, 0); E(jw, toon('#c02848'), 0, r * .12, r * .45 * sl, r * .14, r * .04, r * .36 * sl, 0); P(rig, 'jaw', jw, 1);
+    return H; }
+  // ---- KIT D'ANATOMIE : muscles tendus entre deux points (fondus dans la peau par la sculpture)
+  var _Y = new T0.Vector3(0, 1, 0);
+  function mus(par, mat, a, b, rx, rz, ow) { var d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length() / 2 || .001; var m = E(par, mat, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, rx, L + Math.min(rx, rz) * .35, rz === undefined ? rx : rz, ow === undefined ? .006 : ow); m.quaternion.setFromUnitVectors(_Y, d.normalize()); return m; }
+  function toesQ(par, mat, CLW, y, z, t, n, spread) { n = n || 4; for (var i = 0; i < n; i++) { var u = n > 1 ? i / (n - 1) - .5 : 0, x = u * t * (spread || 1.9), zz = z + t * (.75 - Math.abs(u) * .45); E(par, mat, x, y + t * .05, zz, t * .3, t * .26, t * .38, .004); if (CLW) { var cl = cone(par, CLW, t * .1, t * .42, x, y + t * .02, zz + t * .3, Math.PI / 2 + .35, 0, .002); cl.scale.z = .7; } } }
   function legQ(rig, bd, x, y, z, L, t, MAT, o, i) { o = o || {}; var g = grp(bd, x, y, z), s = x < 0 ? -1 : 1;
-    if (o.hind) { E(g, MAT, 0, -L * .1, L * .02, t * 1.75, L * .3, t * 2.05, .008); tubeR(g, MAT, [[0, -L * .1, 0], [0, -L * .42, L * .12], [0, -L * .72, -L * .07], [0, -L * .94, -L * .01]], [t * 1.25, t * .78, t * .55, t * .5], .008); }
-    else { E(g, MAT, 0, -L * .1, 0, t * 1.45, L * .28, t * 1.5, .008); tubeR(g, MAT, [[0, -L * .1, 0], [0, -L * .48, -L * .04], [0, -L * .94, L * .02]], [t * 1.1, t * .72, t * .58], .008); }
+    if (o.hind) { E(g, MAT, 0, -L * .1, L * .02, t * 1.75, L * .3, t * 2.05, .008); tubeR(g, MAT, [[0, -L * .1, 0], [0, -L * .42, L * .12], [0, -L * .72, -L * .07], [0, -L * .94, -L * .01]], [t * 1.25, t * .78, t * .55, t * .5], .008);
+      // cuisse en muscles (quadriceps devant, ischio derrière), mollet, talon pointu, tendon
+      mus(g, MAT, [0, -L * .02, L * .06], [0, -L * .38, L * .13], t * 1.55, t * 1.75); mus(g, MAT, [0, -L * .06, -L * .05], [0, -L * .4, L * .03], t * 1.25, t * 1.05); mus(g, MAT, [s * t * .5, -L * .12, L * .02], [s * t * .4, -L * .36, L * .08], t * .9, t * 1.1);
+      mus(g, MAT, [0, -L * .44, L * .1], [0, -L * .64, -L * .05], t * .82, t * .78); E(g, MAT, 0, -L * .72, -L * .1, t * .46, t * .46, t * .5, .004); mus(g, MAT, [0, -L * .68, -L * .09], [0, -L * .9, -L * .03], t * .42, t * .4); }
+    else { E(g, MAT, 0, -L * .1, 0, t * 1.45, L * .28, t * 1.5, .008); tubeR(g, MAT, [[0, -L * .1, 0], [0, -L * .48, -L * .04], [0, -L * .94, L * .02]], [t * 1.1, t * .72, t * .58], .008);
+      // épaule (deltoïde), triceps derrière, coude qui ressort, avant-bras musclé, poignet
+      mus(g, MAT, [0, L * .02, L * .02], [0, -L * .36, -L * .01], t * 1.5, t * 1.55); mus(g, MAT, [0, -L * .1, -L * .06], [0, -L * .42, -L * .06], t * 1.1, t * .95); mus(g, MAT, [s * t * .45, -L * .05, L * .02], [s * t * .35, -L * .3, 0], t * .85, t * .9);
+      E(g, MAT, 0, -L * .47, -L * .08, t * .52, t * .5, t * .55, .004); mus(g, MAT, [0, -L * .5, L * .0], [0, -L * .78, L * .01], t * .9, t * .82); E(g, MAT, 0, -L * .86, L * .02, t * .6, t * .5, t * .62, .004); }
     if (o.hoof) { var h = new T.Mesh(G('hoof', function () { return new T.CylinderGeometry(.7, 1, 1, 14); }), o.hoof); h.scale.set(t * .8, t * 1.1, t * .85); h.position.set(0, -L + t * .5, L * .01); g.add(h); outline(h, .006); }
     else if (o.flip) { var f = E(g, o.flip, 0, -L + t * .25, L * .05, t * 1.3, t * .35, t * 2.4, .006); }
     else pawG(g, o.paw || MAT, -L + t * .45, L * .03, t * 20, { claw: o.claw, toe: o.toe });
@@ -1473,13 +1492,18 @@ var MON3D = (function () {
   // TORSE D'UN SEUL TENANT (fini les boules qui se chevauchent) : profil tourné le long de z, hanches -> poitrail, ventre = morceau de la même surface
   function torsoZ(bd, mat, belly, y0, BL, BR, W, chest, hip, key) {
     function prof(t0, t1, k) { var p = []; for (var i = 0; i <= 28; i++) { var t = t0 + (t1 - t0) * i / 28, e = Math.pow(Math.max(0, Math.sin(Math.PI * t)), .55), m = hip + (chest - hip) * (t * t * (3 - 2 * t)); p.push(new T.Vector2(Math.max(.0005, BR * e * m * k), (t - .5) * BL * 1.24)); } return p; }
-    var g = G('torso' + key, function () { var lg = new T.LatheGeometry(prof(0, 1, 1), 40); lg.computeVertexNormals(); return lg; });
+    var g = G('torso' + key, function () { var pp = prof(0, 1, 1), lg = new T.LatheGeometry(pp, 40); lg.computeVertexNormals(); lg.userData.sdf = { t: 'l', p: pp.map(function (q) { return [q.x, q.y]; }) }; return lg; });
     var m = new T.Mesh(g, mat); m.rotation.x = Math.PI / 2; m.scale.set(W, 1, .95); m.position.set(0, y0 + BR * .04, 0); m.castShadow = true; bd.add(m); outline(m, .012);
     if (belly) { var gb = G('torsoB' + key, function () { var lg = new T.LatheGeometry(prof(.16, .86, 1.014), 40, -1.05, 2.1); lg.computeVertexNormals(); return lg; }); var b = new T.Mesh(gb, belly); b.raycast = function () { }; m.add(b); }
     return m; }
   function quad(rig, root, S) { var bd = grp(root, 0, 0, 0); rig.body = bd; var L = S.L, BL = S.bl, BR = S.br, W = S.w || 1, y0 = L + BR * .7, FUR = S.fur, CR = S.cr || FUR;
     var B = torsoZ(bd, FUR, S.belly !== false ? CR : null, y0, BL, BR, W, S.chest || 1.08, S.hip || .98, [BL, BR, W, S.chest || 1.08, S.hip || .98].map(function (v) { return v.toFixed(3); }).join('_')); rig.B = B;
     var lo = S.leg || {}, lt = S.lt || .05;
+    // anatomie du torse : omoplates, poitrail, côtes, bassin, épine dorsale (tout fondu dans la même peau)
+    if (!S.noAnat) { var FA = FUR; [-1, 1].forEach(function (s) { mus(bd, FA, [s * BR * .42 * W, y0 + BR * .55, BL * .3], [s * BR * .5 * W, y0 + BR * .05, BL * .36], BR * .32, BR * .26); mus(bd, FA, [s * BR * .34 * W, y0 - BR * .1, BL * .46], [s * BR * .22 * W, y0 - BR * .55, BL * .4], BR * .36, BR * .3);
+        mus(bd, FA, [s * BR * .55 * W, y0 + BR * .2, BL * .14], [s * BR * .5 * W, y0 - BR * .35, BL * .1], BR * .26, BR * .3); mus(bd, FA, [s * BR * .55 * W, y0 + BR * .25, -BL * .02], [s * BR * .5 * W, y0 - BR * .3, -BL * .02], BR * .25, BR * .28);
+        mus(bd, FA, [s * BR * .36 * W, y0 + BR * .55, -BL * .3], [s * BR * .5 * W, y0 + BR * .05, -BL * .34], BR * .36, BR * .34); });
+      mus(bd, FA, [0, y0 + BR * .72, BL * .3], [0, y0 + BR * .78, -BL * .32], BR * .2, BR * .24); mus(bd, FA, [0, y0 - BR * .5, BL * .3], [0, y0 - BR * .62, -BL * .05], BR * .32, BR * .55); }
     [-1, 1].forEach(function (s, i) { legQ(rig, bd, s * BR * .55 * W, y0 - BR * .25, BL * .33, y0 - BR * .25, lt, S.legM || FUR, { paw: lo.paw, claw: lo.claw, hoof: lo.hoof, flip: lo.flipF, tufts: lo.tufts }, i);
       legQ(rig, bd, s * BR * .55 * W, y0 - BR * .2, -BL * .3, y0 - BR * .2, lt * (S.hl || 1.05), S.legM || FUR, { hind: 1, paw: lo.paw, claw: lo.claw, hoof: lo.hoof, flip: lo.flipH, tufts: lo.tufts }, i + 2); });
     var nk0 = [0, y0 + BR * .3, BL * .38], hp = [0, y0 + BR * .3 + (S.nh || BR * .6), BL * .5 + (S.nz || BR * .35)];
@@ -1857,6 +1881,40 @@ var MON3D = (function () {
     CUSB[40] = CUSB[41] = mushPlus; })();
   // ================= LOT 10 : LÉGENDAIRES avec vrais membres =================
   // TEMPESTOR : grand rapace d'orage, corps fuselé, cou à plumes, cuisses emplumées, serres, ailes en couches
+  // ---------- PLUMES (comme l'aigle du jeu d'oiseau) : cartes de plumes courbées, texturées (rachis + barbes), fusionnées en un seul maillage
+  function featherTex(a, b, tip) { var key = 'ftx' + a + b + (tip || ''); if (TX[key]) return TX[key]; var c = cv(64, 256), x = c.getContext('2d'); var g = x.createLinearGradient(0, 256, 0, 0); g.addColorStop(0, shade(a, -.1)); g.addColorStop(.75, a); g.addColorStop(1, tip || shade(a, .12)); x.fillStyle = g; x.fillRect(0, 0, 64, 256);
+    for (var i = 0; i < 70; i++) { var y = 256 - i * 3.7; x.strokeStyle = i % 2 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.12)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(32, y); x.quadraticCurveTo(46, y - 8, 64, y - 16); x.moveTo(32, y); x.quadraticCurveTo(18, y - 8, 0, y - 16); x.stroke(); }
+    x.strokeStyle = b; x.lineWidth = 3; x.beginPath(); x.moveTo(32, 256); x.lineTo(32, 6); x.stroke(); var t = tex(c); return (TX[key] = t); }
+  function fCardGeo(len, w, bend) { return G('fcard' + len + '|' + w + '|' + bend, function () { var sh = new T.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(w * 1.05, len * .22, w, len * .58); sh.quadraticCurveTo(w * .75, len * .93, 0, len); sh.quadraticCurveTo(-w * .7, len * .9, -w * .85, len * .58); sh.quadraticCurveTo(-w * .95, len * .22, 0, 0);
+      var g = new T0.ExtrudeGeometry(sh, { depth: .004, bevelEnabled: false, curveSegments: 5 }), p = g.attributes.position, uv = g.attributes.uv; for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), t = y / len; uv.setXY(i, (x / w + 1) / 2, t); p.setZ(i, p.getZ(i) - bend * len * t * t); } g.computeVertexNormals(); return g; }); }
+  function mergeCards(list) { var n = 0; list.forEach(function (q) { n += q.g.attributes.position.count; }); var P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), o = 0, v = new T.Vector3(), nm = new T.Matrix3();
+    list.forEach(function (q) { var p = q.g.attributes.position, nr = q.g.attributes.normal, uv = q.g.attributes.uv; nm.getNormalMatrix(q.m); for (var i = 0; i < p.count; i++, o++) { v.fromBufferAttribute(p, i).applyMatrix4(q.m); P[o * 3] = v.x; P[o * 3 + 1] = v.y; P[o * 3 + 2] = v.z; v.fromBufferAttribute(nr, i).applyMatrix3(nm).normalize(); N[o * 3] = v.x; N[o * 3 + 1] = v.y; N[o * 3 + 2] = v.z; U[o * 2] = uv.getX(i); U[o * 2 + 1] = uv.getY(i); } });
+    var g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.computeBoundingSphere(); return g; }
+  // manteau de plumes posé sur une ellipsoïde (centre c, rayons r, inclinaison rx) : rangées décalées qui se chevauchent, plumes tournées vers le bas (ou l'arrière)
+  function featherCoat(par, mat, c, r, rx, th0, th1, ph0, ph1, rows, cols, len, w, o) { o = o || {}; var L = [], Q = new T.Quaternion().setFromEuler(new T.Euler(rx || 0, 0, 0)), R = mulb(o.seed || 5);
+    for (var i = 0; i < rows; i++) { var th = th0 + (th1 - th0) * i / Math.max(1, rows - 1), nc = Math.max(2, Math.round(cols * Math.sin(th) + (o.minC || 0))); for (var j = 0; j < nc; j++) { var ph = ph0 + (ph1 - ph0) * (j + (i % 2) * .5) / nc; if (ph > ph1) continue;
+        var sp = new T.Vector3(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph)), p = new T.Vector3(sp.x * r[0], sp.y * r[1], sp.z * r[2]), n = new T.Vector3(sp.x / r[0], sp.y / r[1], sp.z / r[2]).normalize();
+        var dt = new T.Vector3(Math.cos(th) * Math.sin(ph) * r[0], -Math.sin(th) * r[1], Math.cos(th) * Math.cos(ph) * r[2]); if (o.back) dt.set(-Math.sin(ph) * .2, -.3, -1).add(dt.multiplyScalar(.4)); dt.addScaledVector(n, -dt.dot(n)).normalize();
+        p.applyQuaternion(Q); n.applyQuaternion(Q); dt.applyQuaternion(Q); var xa = new T.Vector3().crossVectors(dt, n).normalize(), m = new T.Matrix4().makeBasis(xa, dt, n), k = 1 + (R() - .5) * .25, ll = len * k * (o.grow ? 1 + o.grow * i / rows : 1);
+        m.setPosition(p.x + c[0] + n.x * (o.lift || .004), p.y + c[1] + n.y * (o.lift || .004), p.z + c[2] + n.z * (o.lift || .004)); m.multiply(new T.Matrix4().makeRotationZ((R() - .5) * .2)); L.push({ g: fCardGeo(+ll.toFixed(3), +(w * k).toFixed(3), .35), m: m }); } }
+    var me = new T.Mesh(mergeCards(L), mat); me.castShadow = true; me.userData.nofuse = 1; par.add(me); if (o.ow !== 0) outline(me, o.ow || .0025); return me; }
+  // aile de rapace : bras musclé (fondu dans l'épaule), couvertures, secondaires, longues rémiges primaires
+  function eagleWing(rig, par, x, y, z, s, sc, ARM, FA, FB, FC, kind) { var w = grp(par, x, y, z); w.rotation.set(-.1, s * -.35, s * .3); var inn = grp(w, 0, 0, 0); inn.scale.set(s, 1, 1);
+    mus(inn, ARM, [0, 0, 0], [.26 * sc, .02 * sc, -.02 * sc], .075 * sc, .065 * sc); mus(inn, ARM, [.25 * sc, .02 * sc, -.02 * sc], [.5 * sc, -.03 * sc, -.03 * sc], .05 * sc, .042 * sc); E(inn, ARM, .52 * sc, -.03 * sc, -.03 * sc, .045 * sc, .04 * sc, .04 * sc, .004);
+    var L = [], LB = [], LC = [], v = new T.Vector3();
+    function card(list, px, py, pz, ang, len, wd, tw) { var m = new T.Matrix4().makeRotationZ(ang); m.multiply(new T.Matrix4().makeRotationY(tw || 0)); m.setPosition(px, py, pz); list.push({ g: fCardGeo(+len.toFixed(3), +wd.toFixed(3), .12), m: m }); }
+    for (var i = 0; i < 11; i++) { var t = i / 10; card(L, (.48 + t * .08) * sc, -.03 * sc, -.03 * sc - i * .002, -1.75 + t * 1.25 + Math.PI, (.5 + Math.sin(t * 2.6) * .16) * sc, .055 * sc, .1); }
+    for (var i2 = 0; i2 < 10; i2++) { var t2 = i2 / 9; card(LB, (.06 + t2 * .44) * sc, -.01 * sc, -.03 * sc - .004, -2.85 - t2 * .25 + Math.PI, (.34 + t2 * .06) * sc, .05 * sc, .05); }
+    for (var rw = 0; rw < 3; rw++) for (var i3 = 0; i3 < 10 - rw * 2; i3++) { var t3 = i3 / (9 - rw * 2); card(LC, (.04 + t3 * (.48 - rw * .04)) * sc, (.04 - rw * .045) * sc, (.01 + rw * .006) * sc, Math.PI * .98 - t3 * .25, (.13 + rw * .05) * sc, (.04 + rw * .006) * sc, 0); }
+    [[L, FA], [LB, FB], [LC, FC]].forEach(function (q) { var me = new T.Mesh(mergeCards(q[0]), q[1]); me.castShadow = true; me.userData.nofuse = 1; inn.add(me); outline(me, .003); });
+    P(rig, 'wing', w, s, 0, { kind: kind || 'feather', fq: 2 }); return { w: w, inn: inn }; }
+  // pattes de rapace : cuisse emplumée (fondue dans le corps), tarse écailleux, 3 doigts devant + 1 derrière, serres noires recourbées
+  function raptorLeg(rig, par, x, y, z, s, i, L, FUR, SCL, TAL, coatM) { var g = grp(par, x, y, z); mus(g, FUR, [0, .03, -.01], [0, -L * .36, L * .08], L * .28, L * .3); mus(g, FUR, [s * L * .05, -L * .1, -L * .06], [0, -L * .4, L * .02], L * .2, L * .2);
+    if (coatM) featherCoat(g, coatM, [0, -L * .2, L * .02], [L * .26, L * .3, L * .27], 0, .35, 2.5, -3.1, 3.1, 4, 9, L * .16, L * .05, { seed: 40 + i });
+    tubeR(g, SCL, [[0, -L * .4, L * .06], [0, -L * .7, L * .1], [0, -L * .9, L * .12]], [L * .085, L * .07, L * .075], .005).userData.nofuse = 1;
+    var ft = grp(g, 0, -L * .92, L * .12); [-1, 0, 1, 2].forEach(function (f) { var bk = f === 2, a = bk ? Math.PI : f * .42, ln = (bk ? .2 : f ? .28 : .34) * L, dx = Math.sin(a) * ln, dz = Math.cos(a) * ln; var tm = tubeR(ft, SCL, [[0, 0, 0], [dx * .55, -L * .02, dz * .55], [dx, -L * .05, dz]], [L * .055, L * .045, L * .038], .004); tm.userData.nofuse = 1;
+      E(ft, SCL, dx * .5, -L * .02, dz * .5, L * .048, L * .045, L * .05, .003).userData.nofuse = 1; var tl = horn(ft, TAL, dx, -L * .04, dz, L * .16, L * .03, 1, 1.4, .003); tl.rotation.set(Math.PI / 2 + .6, 0, -a); });
+    P(rig, 'leg', g, s, i); return g; }
   function thunderQ(rig, root, id, c) { var bd = grp(root, 0, .3, 0); rig.body = bd; rig.fly = 1;
     var GOLD = toon('#ffffff', { map: bodyTex('#f8c820', '#fff0a8', 'fur', null, false), bump: .15 }), CRM = toon('#fff4c0'), NAVY = toon('#24245a'), NAVY2 = toon('#34347a'), CY = toon('#80f0ff', { em: '#40d0ff', ei: 1 }), BK = toon('#e8b040'), TAL = toon('#2a2430');
     var B = latheY(bd, GOLD, 'tmpb2', [[0, .12], [.08, .17], [.15, .3], [.17, .46], [.14, .6], [.09, .7], [.06, .78], [0, .82]], 0, 0, 0, 0, -.02, 1); rig.B = B; B.rotation.x = 1.0; B.position.set(0, .2, -.2); B.scale.set(.9, 1.05, 1.15);
@@ -1873,19 +1931,47 @@ var MON3D = (function () {
     var tf = tailFan(rig, bd, .34, -.5, 9, .42, [NAVY, NAVY2], -2.0);
     for (var z = 0; z < 5; z++) { var sp = grp(bd, Math.cos(z * 1.3) * .6, .3 + (z % 3) * .2, Math.sin(z * 1.3) * .4); sp.rotation.z = z; flat(sp, CY, 'bolt2', BOLTP, .01, 0).scale.setScalar(.35); P(rig, 'blink', sp, 1, z); }
     return fop(H, B, { ey: .18, gap: .44, es: .26, st: 'fierce', iris: '#40e0ff', blush: false }); }
+  // TEMPESTOR v3 : oiseau-tonnerre (aigle royal d'orage) — poitrail en avant, manteau de plumes, cuisses emplumées, serres, tête de rapace aux arcades lourdes
+  function thunderB(rig, root, id, c) { var bd = grp(root, 0, 0, 0); rig.body = bd; rig.fly = .6;
+    var GOLD = toon('#ffffff', { map: bodyTex('#f2b818', '#ffe890', 'fur', null, false), bump: .15 }), NAVY = toon('#ffffff', { map: featherTex('#22225a', '#5a5aa8', '#3a3a88') }), NAVY2 = toon('#ffffff', { map: featherTex('#2e2e72', '#7070c0', '#4848a0') }), FG = toon('#ffffff', { map: featherTex('#f4c020', '#fff0a0', '#ffe070') }), FCR = toon('#ffffff', { map: featherTex('#ffe9a0', '#ffffff', '#fff6d0') }), FG2 = toon('#ffffff', { map: featherTex('#e8a010', '#ffe070', '#f8c838') });
+    var CY = toon('#80f0ff', { em: '#40d0ff', ei: 1 }), BK = toon('#3c3850'), SCL = toon('#ffffff', { map: ringTex('#f0a828'), bump: .2 }), TAL = toon('#1c1824'), DK = toon('#1a1830');
+    // corps sculpté (tout en or, fondu) : poitrail bombé, ventre, dos, épaules, croupion, cou épais
+    var B = E(bd, GOLD, 0, .64, .1, .22, .27, .22, .01); B.rotation.x = -.45; rig.B = B; E(bd, GOLD, 0, .46, .0, .18, .17, .2, .008); E(bd, GOLD, 0, .74, -.08, .22, .15, .2, .008); E(bd, GOLD, 0, .4, -.2, .13, .12, .16, .006);
+    [-1, 1].forEach(function (s) { E(bd, GOLD, s * .17, .74, -.02, .1, .09, .12, .006); mus(bd, GOLD, [s * .05, .42, .08], [s * .14, .62, .16], .09, .1); });
+    mus(bd, GOLD, [0, .8, .1], [0, .98, .19], .12, .11); mus(bd, GOLD, [0, .84, .02], [0, 1.0, .12], .1, .09);
+    // manteau : plumes crème sur le poitrail, or sur les flancs et le dos, marine en bas du dos
+    featherCoat(bd, FCR, [0, .62, .11], [.225, .28, .225], -.45, .55, 2.55, -1.15, 1.15, 9, 12, .085, .028, { seed: 3, grow: .4 });
+    featherCoat(bd, FG, [0, .62, .1], [.228, .28, .228], -.45, .45, 2.45, 1.05, 2.4, 8, 7, .1, .032, { seed: 4 }); featherCoat(bd, FG, [0, .62, .1], [.228, .28, .228], -.45, .45, 2.45, -2.4, -1.05, 8, 7, .1, .032, { seed: 5 });
+    featherCoat(bd, FG2, [0, .7, -.08], [.23, .17, .21], 0, .35, 2.2, 2.3, 3.98, 7, 9, .11, .034, { seed: 6, back: 1 }); featherCoat(bd, NAVY2, [0, .42, -.2], [.14, .13, .17], 0, .9, 2.4, 2.4, 3.9, 5, 7, .12, .035, { seed: 7, back: 1 });
+    featherCoat(bd, FG, [0, .9, .15], [.12, .11, .12], -.3, .6, 2.6, -3.1, 3.1, 4, 10, .07, .026, { seed: 8 });
+    // tête : crâne, arcades sourcilières lourdes (air féroce), joues, bec crochu avec cire, crête d'éclairs
+    var hd = grp(bd, 0, 1.05, .22); hd.scale.setScalar(1.38); rig.head = hd; var H = E(hd, GOLD, 0, 0, 0, .118, .1, .14); rig.H = H;
+    [-1, 1].forEach(function (s) { mus(hd, GOLD, [s * .02, .075, .11], [s * .115, .07, -.01], .034, .03); E(hd, GOLD, s * .08, -.04, .05, .06, .055, .07, .004); });
+    E(hd, toon('#f8c020'), 0, .02, .115, .052, .042, .047, .004); beakG(hd, BK, -.01, .13, .15, .11).rotation.x = .45; [-1, 1].forEach(function (s) { var ml = E(hd, NAVY, s * .085, -.035, .07, .02, .05, .035, .003); ml.rotation.z = s * .25; ml.userData.nofuse = 1; }); featherCoat(hd, FG, [0, 0, 0], [.122, .112, .132], 0, .25, 2.3, 1.3, 4.98, 5, 10, .06, .024, { seed: 9, back: 1 });
+    var CRc = []; for (var cs = 0; cs < 7; cs++) { var m2 = new T.Matrix4().makeRotationX(-2.35 + cs * .05); m2.premultiply(new T.Matrix4().makeRotationZ((cs - 3) * .12)); m2.setPosition((cs - 3) * .018, .06 - Math.abs(cs - 3) * .01, -.1); CRc.push({ g: fCardGeo(.17, .03, .2), m: m2 }); } var crm = new T.Mesh(mergeCards(CRc), NAVY); crm.userData.nofuse = 1; hd.add(crm); outline(crm, .003);
+    for (var q = 0; q < 5; q++) { var cr = grp(hd, (q - 2) * .03, .12, -.03 - Math.abs(q - 2) * .02); cr.rotation.set(-.7 - Math.abs(q - 2) * .1, 0, (q - 2) * .25); flat(cr, CY, 'bolt2', BOLTP, .02, .006).scale.setScalar(.85 - Math.abs(q - 2) * .1); }
+    var keel = grp(bd, 0, .66, .33); keel.rotation.set(-.6, 0, Math.PI); flat(keel, CY, 'keel', [[0, -.2], [.07, -.02], [.035, .02], [.06, .16], [0, .1], [-.06, .16], [-.035, .02], [-.07, -.02]], .015, .006).scale.setScalar(.8); P(rig, 'blink', keel, 1);
+    [-1, 1].forEach(function (s, i) { raptorLeg(rig, bd, s * .1, .4, .03, s, i, .36, GOLD, SCL, TAL, FG); });
+    [-1, 1].forEach(function (s) { var W = eagleWing(rig, bd, s * .19, .78, -.04, s, 1.22, GOLD, NAVY, NAVY2, FG); for (var b = 0; b < 2; b++) { var bt = grp(W.inn, (.35 + b * .14) * 1.22, -(.3 + b * .12), .02); bt.rotation.z = -.5 - b * .2; flat(bt, CY, 'bolt2', BOLTP, .015, .005).scale.setScalar(.55); } });
+    var tl = grp(bd, 0, .36, -.3); tl.rotation.x = -2.2; var TLc = []; for (var tk = 0; tk < 11; tk++) { var ta = (tk - 5) * .16, m = new T.Matrix4().makeRotationZ(ta); m.multiply(new T.Matrix4().makeTranslation(0, 0, -Math.abs(tk - 5) * .004)); TLc.push({ g: fCardGeo(+(.5 - Math.abs(ta) * .25).toFixed(3), .055, .1), m: m }); } var tme = new T.Mesh(mergeCards(TLc), NAVY); tme.userData.nofuse = 1; tl.add(tme); outline(tme, .003); P(rig, 'tailfan', tl, 1);
+    for (var z = 0; z < 3; z++) { var sp = grp(bd, Math.cos(z * 2.1) * .55, .5 + (z % 3) * .25, -.2 + Math.sin(z * 2.1) * .2); sp.rotation.z = z; flat(sp, CY, 'bolt2', BOLTP, .01, 0).scale.setScalar(.35); P(rig, 'blink', sp, 1, z); }
+    return fop(H, B, { ey: .2, gap: .5, es: .25, st: 'fierce', iris: '#40e0ff', blush: false }); }
   // GLACIOR : lion de glace en armure, vraies pattes musclées, crinière d'éclats, cristaux
   function iceLionQ(rig, root, id, c) { var FUR = toon('#ffffff', { map: bodyTex('#a8e8f8', '#ffffff', 'fur', null, true), bump: .15 }), STEEL = toon('#ffffff', { map: bodyTex('#6e7e98', '#9aaac0', 'metal', null, false), bump: .15 }), ICE = toon('#c8f4ff', { em: '#60c8ff', ei: .45 }), WH = toon('#f4fcff'); ICE.transparent = true; ICE.opacity = .9;
     var CRG = G('crys', function () { var g = new T.OctahedronGeometry(1, 0); g.scale(.4, 1, .4); return g; }); function crys(par, x, y, z, s, rx, rz) { var m = new T.Mesh(CRG, ICE); m.position.set(x, y, z); m.scale.setScalar(s); m.rotation.set(rx || 0, 0, rz || 0); par.add(m); outline(m, .006); return m; }
-    var K = quad(rig, root, { L: .44, bl: .74, br: .21, w: .95, hr: .18, sl: 1.3, sw: 1.3, fur: FUR, cr: WH, nose: toon('#2a3448'), lt: .06, nh: .14, nz: .08, chest: 1.25, hip: .92, leg: { paw: WH, claw: ICE },
+    var K = quad(rig, root, { L: .38, bl: .78, br: .23, w: 1.0, hr: .19, sl: 1.15, sw: 1.45, fur: FUR, cr: WH, nose: toon('#2a3448'), lt: .072, hl: 1.08, nh: .12, nz: .1, chest: 1.32, hip: .9, leg: { paw: WH, claw: ICE },
       ears: function (k) { [-1, 1].forEach(function (s) { var e = grp(k.hd, s * .12, .15, -.05); var em = new T.Mesh(G('crys', function () { var g = new T.OctahedronGeometry(1, 0); g.scale(.4, 1, .4); return g; }), ICE); em.scale.setScalar(.07); em.rotation.z = -s * .4; e.add(em); outline(em, .005); P(rig, 'ear', e, s); }); },
       tail: function (k) { var t = grp(k.bd, 0, k.y0 + .05, -k.BL * .5); rig.tail = chain(rig, t, 6, .09, .055, .03, FUR, 'tail', [2.1, 0, 0], .008); crys(rig.tail[5], 0, -.09, 0, .1, Math.PI, 0); },
-      extra: function (k) { var b = k.bd, y0 = k.y0, BL = k.BL; E(b, STEEL, 0, y0 + .16, -.02, .2, .07, .3, .01); E(b, STEEL, 0, y0 + .02, BL * .45, .16, .16, .07, .01); E(b, toon('#c8f4ff', { em: '#80e0ff', ei: .9 }), 0, y0 + .04, BL * .5, .05, .05, .02, .004);
+      extra: function (k) { var b = k.bd, y0 = k.y0, BL = k.BL; [-1, 1].forEach(function (s) { var pd = E(b, STEEL, s * k.BR * .62, y0 + k.BR * .45, BL * .3, .13, .06, .15, .008); pd.rotation.z = -s * .65; pd.userData.nofuse = 1; var pd2 = E(b, STEEL, s * k.BR * .7, y0 + k.BR * .32, BL * .3, .11, .05, .13, .006); pd2.rotation.z = -s * 1.0; pd2.userData.nofuse = 1; }); E(b, STEEL, 0, y0 + .02, BL * .47, .15, .15, .06, .01); E(b, toon('#c8f4ff', { em: '#80e0ff', ei: .9 }), 0, y0 + .04, BL * .5, .05, .05, .02, .004);
         for (var s2 = 0; s2 < 7; s2++) { var u = s2 / 6; crys(b, 0, y0 + .24 + Math.sin(u * Math.PI) * .03, BL * .25 - u * .55, .07 + Math.sin(u * Math.PI) * .07, -.4 - u * .6, 0); }
-        [-1, 1].forEach(function (s) { [[.3, 0], [-.3, 0]].forEach(function (z) { var gr = new T.Mesh(G('greave', function () { return new T.CylinderGeometry(1, 1.1, 1, 14, 1, true); }), STEEL); gr.material.side = T.DoubleSide; gr.scale.set(.075, .12, .075); gr.position.set(s * k.BR * .55 * k.W, y0 * .45, BL * z[0]); b.add(gr); }); });
+        rig.parts.filter(function (p) { return p.k === 'leg'; }).forEach(function (p, li) { var Lg = k.L * .85, kp = E(p.o, STEEL, 0, -Lg * .52, li < 2 ? .065 : -.07, .045, .05, .03, .005); kp.userData.nofuse = 1; });
         var MANE = toon('#ffffff', { map: bodyTex('#e8faff', '#ffffff', 'fur', null, true), bump: .25 });
-        for (var rg2 = 0; rg2 < 2; rg2++) for (var m = 0; m < 13; m++) { var a = m / 13 * 6.283 + rg2 * .24, rr = .2 + rg2 * .06, px = Math.cos(a) * rr, py = -.02 + Math.sin(a) * rr * .92, lb = E(k.hd, MANE, px, py, -.1 - rg2 * .09, .1 + rg2 * .02, .13 + rg2 * .02, .12, .008); lb.lookAt(k.hd.position.x + px * 5, k.hd.position.y + py * 5, k.hd.position.z - 1); lb.rotation.z += a; }
-        E(k.hd, MANE, 0, .02, -.22, .22, .23, .15, .01);
-        for (var m3 = 0; m3 < 9; m3++) { var a4 = (m3 / 8) * 3.0 + .07, px3 = Math.cos(a4) * .3, py3 = .02 + Math.sin(a4) * .26, sp = cone(k.hd, ICE, .045, .26 + (m3 % 2) * .08, px3, py3, -.2, 0, 0, .004); sp.lookAt(k.hd.position.x + px3 * 6, k.hd.position.y + py3 * 6, k.hd.position.z - 1.1); sp.rotateX(Math.PI / 2); }
+        // crinière : un gros col de fourrure fondu autour de la tête + des dizaines de touffes en pointes (3 couronnes)
+        E(k.hd, MANE, 0, .0, -.17, .21, .22, .17, .01); for (var lm = 0; lm < 10; lm++) { var la = lm / 10 * 6.283; E(k.hd, MANE, Math.cos(la) * .17, -.02 + Math.sin(la) * .17, -.12, .09, .09, .1, .006); } E(k.hd, MANE, 0, -.22, -.08, .15, .14, .15, .006); E(k.hd, MANE, 0, -.3, -.2, .17, .15, .16, .006);
+        var MANE2 = toon('#ffffff', { map: bodyTex('#d4f2ff', '#ffffff', 'fur', null, false), bump: .3 });
+        for (var rg2 = 0; rg2 < 3; rg2++) { var nm = 22 - rg2 * 3; for (var m = 0; m < nm; m++) { var a = m / nm * 6.283 + rg2 * .17, rr = .2 + rg2 * .035, cxm = Math.cos(a), sym = Math.sin(a), dn = sym < -.2 ? .9 : .35;
+            tuft(k.hd, rg2 === 1 ? MANE2 : MANE, cxm * rr, sym * rr * .96 - .02, -.1 - rg2 * .07, cxm * .8, sym * .8 - dn, -1.1 - rg2 * .3, .12 + rg2 * .02 + (m % 3) * .018, .06, a + rg2, .005).userData.nofuse = 1; } }
+        for (var m3 = 0; m3 < 5; m3++) { var a4 = (m3 / 4) * 2.4 + .37, px3 = Math.cos(a4) * .3, py3 = .06 + Math.sin(a4) * .26, sp = cone(k.hd, ICE, .04, .2 + (m3 % 2) * .06, px3, py3, -.2, 0, 0, .004); sp.lookAt(k.hd.position.x + px3 * 6, k.hd.position.y + py3 * 6, k.hd.position.z - 1.1); sp.rotateX(Math.PI / 2); }
         for (var kk = 0; kk < 5; kk++) crys(k.hd, (kk - 2) * .06, .2 + (kk === 2 ? .04 : 0), -.04, .05 + (kk === 2 ? .04 : 0), 0, -(kk - 2) * .3);
         crys(k.hd, 0, .16, .1, .07, .7, 0); [-1, 1].forEach(function (s) { crys(k.hd, s * .14, .12, -.06, .11, -1.1, -s * .7); crys(k.hd, s * .2, .05, -.1, .08, -1.3, -s * 1.1);
           var sh = grp(b, s * k.BR * .7 * k.W, y0 + .1, BL * .32); for (var c2 = 0; c2 < 5; c2++) crys(sh, Math.cos(c2 * 1.3) * .04, c2 * .015, Math.sin(c2 * 1.3) * .05, .05 + (c2 % 3) * .025, -.3 - c2 * .2, -s * (.4 + c2 * .2));
@@ -1900,11 +1986,22 @@ var MON3D = (function () {
     var core = E(bd, RED, 0, .84 * k, .27 * k, .07, .07, .03, .006); P(rig, 'blink', core, 1); var rg = new T.Mesh(G('crr', function () { return new T.TorusGeometry(1, .15, 6, 24); }), GOLD); rg.scale.setScalar(.1); rg.position.set(0, .84 * k, .26 * k); bd.add(rg);
     for (var v = 0; v < 6; v++) { var a = (v / 5 - .5) * 2.2; tube(bd, RED, [[Math.sin(a) * .06, .84 * k, .27 * k], [Math.sin(a) * .2, (.84 - Math.cos(a) * .15) * k, .24 * k], [Math.sin(a) * .28, (.84 - Math.cos(a) * .3) * k, .14 * k]], .01, .005, 0); }
     [-1, 1].forEach(function (s, i) { var th = grp(bd, s * .17 * k, .36 * k, -.02); E(th, SC, 0, -.02, .03, .14 * k, .18 * k, .16 * k, .01); tubeR(th, SC, [[0, -.06, .06], [0, -.2 * k, .1], [0, -.32 * k, -.04], [0, -.42 * k, .0]], [.1 * k, .07 * k, .055 * k, .05 * k], .008); var ft = grp(th, 0, -.43 * k, .04); E(ft, SC, 0, 0, .04, .08 * k, .04 * k, .12 * k, .006); for (var t = -1; t <= 1; t++) cone(ft, GOLD, .02, .06, t * .045, -.01, .16 * k, Math.PI / 2, 0, .003); P(rig, 'leg', th, s, i);
+      // jambe de titan : quadriceps (3 chefs), ischio, rotule, mollet en cœur, tendon, cheville, orteils griffus
+      mus(th, SC, [s * .02, -.02, .1], [0, -.19 * k, .15], .085 * k, .075 * k); mus(th, SC, [s * .07, -.04, .06], [s * .045, -.18 * k, .12], .065 * k, .06 * k); mus(th, SC, [-s * .05, -.05, .07], [-s * .03, -.17 * k, .12], .06 * k, .055 * k); mus(th, SC, [0, -.04, -.06], [0, -.18 * k, -.02], .085 * k, .08 * k);
+      E(th, SC, 0, -.21 * k, .155, .045 * k, .05 * k, .035 * k, .004); mus(th, SC, [s * .025, -.23 * k, .02], [s * .01, -.33 * k, -.07], .07 * k, .062 * k); mus(th, SC, [-s * .02, -.24 * k, .03], [-s * .01, -.32 * k, -.06], .06 * k, .055 * k); mus(th, SC, [0, -.33 * k, -.07], [0, -.41 * k, -.03], .036 * k, .032 * k);
+      [-1, 1].forEach(function (q) { E(th, SC, q * .045 * k, -.41 * k, .0, .028 * k, .03 * k, .03 * k, .003); }); for (var tq = -1; tq <= 1; tq++) { mus(ft, SC, [tq * .04 * k, .005, .06 * k], [tq * .05 * k, -.005, .14 * k], .028 * k, .026 * k); }
       var sh = E(bd, SC, s * .34 * k, .92 * k, 0, .14 * k, .11 * k, .13 * k, .01); var pd = E(bd, toon('#1a0a14'), s * .36 * k, .98 * k, 0, .15 * k, .06 * k, .14 * k, .01); pd.rotation.z = -s * .35; for (var p = 0; p < 5; p++) cone(bd, p % 2 ? RED : GOLD, .035, .16 + (p % 2) * .05, s * (.34 + p * .03) * k, (1.0 + p * .015) * k, -.1 + p * .05, -.3, -s * .9, .004);
-      var ar = grp(bd, s * .36 * k, .86 * k, .02); ar.rotation.set(-.5, 0, s * .2); tubeR(ar, SC, [[0, 0, 0], [s * .02, -.18 * k, -.03], [0, -.34 * k, .06]], [.09 * k, .07 * k, .065 * k], .008); var fist = grp(ar, 0, -.4 * k, .08); E(fist, SC, 0, 0, 0, .085 * k, .08 * k, .085 * k, .008); for (var f = -1; f <= 1; f++) cone(fist, CL, .02, .09, f * .05, -.04, .07, 1.1, 0, .003); rig.hands.push(fist); P(rig, 'arm', ar, s, i); });
+      var ar = grp(bd, s * .36 * k, .86 * k, .02); ar.rotation.set(-.5, 0, s * .2); tubeR(ar, SC, [[0, 0, 0], [s * .02, -.18 * k, -.03], [0, -.34 * k, .06]], [.09 * k, .07 * k, .065 * k], .008); mus(ar, SC, [0, -.02, .05], [s * .01, -.16 * k, .03], .075 * k, .07 * k); mus(ar, SC, [0, -.02, -.05], [s * .01, -.16 * k, -.06], .07 * k, .065 * k); mus(ar, SC, [s * .06, .02, 0], [s * .045, -.1 * k, -.01], .07 * k, .075 * k); E(ar, SC, s * .005, -.19 * k, -.07, .04 * k, .04 * k, .04 * k, .004);
+      mus(ar, SC, [s * .025, -.2 * k, .0], [s * .01, -.32 * k, .06], .07 * k, .065 * k); mus(ar, SC, [-s * .02, -.21 * k, .03], [-s * .005, -.3 * k, .07], .055 * k, .05 * k);
+      var fist = grp(ar, 0, -.4 * k, .08); E(fist, SC, 0, 0, 0, .085 * k, .08 * k, .085 * k, .008); for (var kn = 0; kn < 4; kn++) E(fist, SC, (kn - 1.5) * .038 * k, .015, .07 * k, .024 * k, .026 * k, .03 * k, .003); E(fist, SC, s * .07 * k, -.01, .03, .03 * k, .045 * k, .03 * k, .003); for (var f = -1; f <= 1; f++) cone(fist, CL, .02, .09, f * .05, -.04, .07, 1.1, 0, .003); rig.hands.push(fist); P(rig, 'arm', ar, s, i); });
     tubeR(bd, SC, [[0, .95 * k, .02], [0, 1.05 * k, .08]], [.13 * k, .11 * k], .008);
-    var hd = grp(bd, 0, 1.13 * k, .12); rig.head = hd; var H = snoutHead(hd, SC, BEL, toon('#1a0a14'), .17 * k, 1.55, .95, { wid: 1.05 }); rig.H = H; [-1, 1].forEach(function (s) { var br = E(hd, toon('#ffd030', { em: '#6a4a00', ei: .3 }), s * .075 * k, .115 * k, .11 * k, .075 * k, .016 * k, .04 * k, .005); br.rotation.z = s * .4; });
-    [-1, 1].forEach(function (s) { horn(hd, GOLD, s * .12 * k, .14, -.08, .38, .045, s, 1.9); horn(hd, GOLD, s * .19 * k, .06, -.1, .2, .03, s, 1.1); E(hd, SC, s * .12, .15, .16, .08, .03, .06, .006).rotation.z = s * .4; for (var q = 0; q < 3; q++) cone(hd, CL, .016, .06, s * .07, -.17, .26 - q * .05, Math.PI, 0, .002); });
+    // torse de titan : trapèzes, pectoraux, dorsaux en V, obliques, abdos, fessiers, cou à cordes, colonne
+    [-1, 1].forEach(function (s) { mus(bd, SC, [s * .05 * k, 1.04 * k, .0], [s * .3 * k, .96 * k, -.02], .07 * k, .06 * k); mus(bd, SC, [s * .03 * k, .9 * k, .2 * k], [s * .26 * k, .9 * k, .14 * k], .1 * k, .055 * k).rotateY(0);
+      mus(bd, SC, [s * .27 * k, .86 * k, -.06], [s * .17 * k, .55 * k, -.06], .1 * k, .08 * k); mus(bd, SC, [s * .21 * k, .62 * k, .1 * k], [s * .17 * k, .42 * k, .08 * k], .07 * k, .055 * k); mus(bd, SC, [s * .1 * k, .4 * k, -.17 * k], [s * .14 * k, .3 * k, -.12 * k], .12 * k, .1 * k);
+      mus(bd, SC, [s * .05 * k, 1.08 * k, .14 * k], [s * .03 * k, .96 * k, .2 * k], .03 * k, .028 * k); mus(bd, SC, [s * .09 * k, .82 * k, -.2 * k], [s * .06 * k, .5 * k, -.18 * k], .06 * k, .05 * k); });
+    for (var ab = 0; ab < 3; ab++) [-1, 1].forEach(function (s) { E(bd, SC, s * .05 * k, (.68 - ab * .09) * k, .19 * k, .045 * k, .04 * k, .03 * k, .004); });
+    var hd = grp(bd, 0, 1.13 * k, .12); rig.head = hd; var H = dragonHead(rig, hd, SC, toon('#1a0a14'), CL, .17 * k, { sl: 1.05 }); rig.H = H; [-1, 1].forEach(function (s) { var br = E(hd, toon('#ffd030', { em: '#6a4a00', ei: .3 }), s * .075 * k, .115 * k, .11 * k, .075 * k, .016 * k, .04 * k, .005); br.rotation.z = s * .4; });
+    [-1, 1].forEach(function (s) { horn(hd, GOLD, s * .12 * k, .14, -.08, .38, .045, s, 1.9); horn(hd, GOLD, s * .19 * k, .06, -.1, .2, .03, s, 1.1); });
     for (var cr = 0; cr < 5; cr++) cone(hd, GOLD, .02, .09 - Math.abs(cr - 2) * .015, (cr - 2) * .05, .2, -.02, -.2, 0, .003);
     for (var sp = 0; sp < 10; sp++) cone(bd, sp % 2 ? RED : toon('#1a0a14'), .04, .15 - Math.abs(sp - 4) * .008, 0, (1.0 - sp * .08) * k, (-.18 - sp * .015) * k, -.6, 0, .005);
     batWing(rig, bd, .24 * k, .98 * k, -.14, 1.7, GOLD, MEM); batWing(rig, bd, .2 * k, .7 * k, -.16, 1.0, GOLD, MEM);
@@ -1915,11 +2012,16 @@ var MON3D = (function () {
       // remplace les pattes simples par de vraies pattes fines
       rig.parts.filter(function (p) { return p.k === 'arm' || p.k === 'leg'; }).forEach(function (p) { p.o.visible = false; });
       rig.parts = rig.parts.filter(function (p) { return !(p.k === 'arm' || p.k === 'leg'); });
-      [-1, 1].forEach(function (s, i) { var l = grp(bd, s * .07, .34, .08); l.rotation.x = .35; tubeR(l, WH, [[0, 0, 0], [0, -.1, -.02], [0, -.19, .02]], [.035, .022, .02], .006); E(l, PK, 0, -.21, .03, .028, .02, .035, .004); for (var t = -1; t <= 1; t++) E(l, WH, t * .015, -.215, .055, .01, .01, .012, 0); P(rig, 'arm', l, s, i);
-        var h = grp(bd, s * .08, .32, -.16); h.rotation.x = 1.0; tubeR(h, WH, [[0, 0, 0], [0, -.08, .04], [0, -.15, -.02]], [.045, .025, .02], .006); P(rig, 'leg', h, s, i); });
+      [-1, 1].forEach(function (s, i) { var l = grp(bd, s * .07, .34, .08); l.rotation.x = .35; tubeR(l, WH, [[0, 0, 0], [0, -.1, -.02], [0, -.19, .02]], [.035, .022, .02], .006);
+        mus(l, WH, [0, .02, .01], [0, -.09, -.01], .042, .04); mus(l, WH, [0, -.03, -.025], [0, -.1, -.025], .028, .025); E(l, WH, 0, -.105, -.03, .016, .016, .018, .003); mus(l, WH, [0, -.11, -.01], [0, -.18, .01], .024, .022);
+        E(l, PK, 0, -.21, .03, .028, .02, .035, .004); for (var t = -1; t <= 1; t++) E(l, WH, t * .015, -.212, .056, .012, .011, .014, 0); P(rig, 'arm', l, s, i);
+        var h = grp(bd, s * .08, .32, -.16); h.rotation.x = 1.0; tubeR(h, WH, [[0, 0, 0], [0, -.08, .04], [0, -.15, -.02]], [.045, .025, .02], .006); mus(h, WH, [0, .02, .01], [0, -.07, .04], .055, .05); mus(h, WH, [0, -.08, .035], [0, -.14, -.01], .028, .026); E(h, WH, 0, -.09, .05, .015, .016, .016, .003); P(rig, 'leg', h, s, i); });
+      // corps de félin élégant : poitrail, épaules, taille fine, hanches, cou
+      mus(bd, WH, [0, .45, .12], [0, .33, .07], .1, .085); [-1, 1].forEach(function (s) { mus(bd, WH, [s * .075, .47, .05], [s * .075, .35, .08], .05, .05); mus(bd, WH, [s * .07, .4, -.12], [s * .08, .29, -.17], .075, .08); mus(bd, WH, [s * .1, .42, -.02], [s * .09, .36, -.08], .045, .05); });
+      mus(bd, WH, [0, .46, .06], [0, .62, .08], .075, .068); mus(bd, WH, [0, .52, -.02], [0, .5, -.22], .05, .055);
       for (var q = 0; q < 14; q++) { var a = (q / 13 - .5) * 2.6; tuft(bd, toon('#ffffff'), Math.sin(a) * .1, .5 + Math.cos(a) * .02, .08 - Math.abs(Math.sin(a)) * .06, Math.sin(a) * .5, .3, .8, .1, .03, a, .004); }
       tufts(r.head.parent, toon('#ffffff'), 0, -.1, .06, 0, -.3, 1, 8, .08, .025, .6, 320); return r; }; })();
-  CUSB[56] = thunderQ; CUSB[57] = iceLionQ; CUSB[58] = chaosQ;
+  CUSB[56] = thunderB; CUSB[57] = iceLionQ; CUSB[58] = chaosQ;
   // ---- OLMÈQUES sculptés : vraie tête colossale (casque à bandeau, cache-oreilles, nez large, grosses lèvres tombantes, paupières lourdes) ----
   function olHead(par, ST, GD, DK, JD, r, o) { o = o || {}; var hd = grp(par, 0, 0, 0);
     var H = E(hd, ST, 0, 0, 0, r, r * 1.02, r * .92); // visage
@@ -2025,6 +2127,130 @@ var MON3D = (function () {
   // Xoloto : rides, taches de peau, crête plus fournie, collier de fleurs déjà là → bracelets dorés aux pattes
   POST[82] = function (rig, fo, c, id) { var GD = toon('#f8c838', { em: '#6a4a00', ei: .3 }); rig.parts.filter(function (p) { return p.k === 'leg'; }).forEach(function (p) { var rg = new T.Mesh(G('xring', function () { return new T.TorusGeometry(1, .25, 6, 18); }), GD); rg.rotation.x = Math.PI / 2; rg.scale.setScalar(.045); rg.position.y = -.12; p.o.add(rg); });
     var hd = rig.head; if (hd) for (var w = 0; w < 3; w++) { var wr = E(hd, toon(shade(c[0], -.18)), 0, .1 + w * .03, .12, .07 - w * .01, .006, .02, 0); } };
+
+  // ================================================================== SCULPTURE
+  // Toutes les pièces d'une même matière (boules, capsules, tubes, torses tournés, queues) sont FONDUES en une seule peau lisse :
+  // champ de distance (union douce entre pièces voisines = vraies jointures, pas de boule + barre), maillage par « surface nets »,
+  // puis peau à os (chaque pièce d'origine = un os) : les animations marchent comme avant.
+  var HIDEM = new T0.MeshBasicMaterial({ visible: false }), SCC = {}, SCULPT = !/[?&]nosculpt/.test(location.search);
+  function scPrims(o, inv) { var g = o.geometry, sd = g && g.userData && g.userData.sdf; if (!sd) return null; var M = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), out = [];
+    var e = M.elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]), mi = new T.Matrix4().copy(M).invert().elements;
+    function pt(x, y, z) { return [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]]; }
+    if (sd.t === 'e') { var rmax = Math.max(sx, sy, sz) * 1.1; out.push({ t: 'e', mi: mi, r: [sx, sy, sz], d: sd.d, c: pt(0, 0, 0), R: rmax, rc: Math.min(sx, sy, sz), o: o }); }
+    else if (sd.t === 'l') { var s = (sx + sy + sz) / 3, ymin = 1e9, ymax = -1e9, rm = 0; sd.p.forEach(function (q) { ymin = Math.min(ymin, q[1]); ymax = Math.max(ymax, q[1]); rm = Math.max(rm, q[0]); });
+      var poly = [[0, sd.p[0][1]]].concat(sd.p, [[0, sd.p[sd.p.length - 1][1]]]), cy = (ymin + ymax) / 2; out.push({ t: 'l', mi: mi, s: s, poly: poly, np: sd.p.length, c: pt(0, cy, 0), R: Math.hypot(rm, (ymax - ymin) / 2) * Math.max(sx, sy, sz) * 1.05, rc: rm * s * .7, o: o }); }
+    else if (sd.t === 'p') { var s2 = (sx + sy + sz) / 3, P = sd.p; for (var i = 0; i < P.length - 1; i++) { var a = pt(P[i][0], P[i][1], P[i][2]), b = pt(P[i + 1][0], P[i + 1][1], P[i + 1][2]), ra = P[i][3] * s2, rb = P[i + 1][3] * s2;
+        out.push({ t: 'c', a: a, b: b, ra: ra, rb: rb, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], R: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + Math.max(ra, rb), rc: Math.min(ra, rb) || Math.max(ra, rb), o: o, v0: i / (P.length - 1), v1: (i + 1) / (P.length - 1) }); } }
+    else if (sd.t === 'ch' && o.isSkinnedMesh && o.skeleton) { var bs = o.skeleton.bones, n = sd.n; for (var j = 0; j < n; j++) { var A = new T.Vector3().setFromMatrixPosition(bs[j].matrixWorld).applyMatrix4(new T.Matrix4().copy(inv)), Bv;
+        if (j < n - 1) Bv = new T.Vector3().setFromMatrixPosition(bs[j + 1].matrixWorld).applyMatrix4(inv); else { Bv = new T.Vector3(0, -sd.L, 0).applyMatrix4(bs[j].matrixWorld).applyMatrix4(inv); }
+        var sc = new T.Vector3().setFromMatrixScale(new T.Matrix4().multiplyMatrices(inv, bs[j].matrixWorld)), s3 = (sc.x + sc.y + sc.z) / 3, ra2 = (sd.r0 + (sd.r1 - sd.r0) * j / n) * s3, rb2 = (sd.r0 + (sd.r1 - sd.r0) * (j + 1) / n) * s3;
+        if (j === n - 1) rb2 = Math.max(rb2 * .9, .002);
+        out.push({ t: 'c', a: [A.x, A.y, A.z], b: [Bv.x, Bv.y, Bv.z], ra: ra2, rb: rb2, c: [(A.x + Bv.x) / 2, (A.y + Bv.y) / 2, (A.z + Bv.z) / 2], R: A.distanceTo(Bv) / 2 + Math.max(ra2, rb2), rc: Math.min(ra2, rb2), o: bs[j], v0: j / n, v1: (j + 1) / n }); } }
+    return out.length ? out : null; }
+  function scDist(P, x, y, z) { var m = P.mi; if (P.t === 'e') { var qx = m[0] * x + m[4] * y + m[8] * z + m[12], qy = m[1] * x + m[5] * y + m[9] * z + m[13], qz = m[2] * x + m[6] * y + m[10] * z + m[14], k0 = Math.sqrt(qx * qx + qy * qy + qz * qz) + 1e-9, f = 1;
+      if (P.d >= 0) f = DEF(P.d, qx / k0, qy / k0, qz / k0); var ux = qx / P.r[0], uy = qy / P.r[1], uz = qz / P.r[2], k1 = Math.sqrt(ux * ux + uy * uy + uz * uz) + 1e-9; return k0 * (k0 - f) / k1; }
+    if (P.t === 'c') { var a = P.a, b = P.b, bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2], L2 = bx * bx + by * by + bz * bz + 1e-12, t = (px * bx + py * by + pz * bz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      var dx = px - bx * t, dy = py - by * t, dz = pz - bz * t; return Math.sqrt(dx * dx + dy * dy + dz * dz) - (P.ra + (P.rb - P.ra) * t); }
+    var lx = m[0] * x + m[4] * y + m[8] * z + m[12], ly = m[1] * x + m[5] * y + m[9] * z + m[13], lz = m[2] * x + m[6] * y + m[10] * z + m[14], rx = Math.sqrt(lx * lx + lz * lz), V = P.poly, n = V.length, d = 1e9, sg = 1;
+    for (var i = 0, j = n - 1; i < n; j = i, i++) { var ex = V[j][0] - V[i][0], ey = V[j][1] - V[i][1], wx = rx - V[i][0], wy = ly - V[i][1], h = (wx * ex + wy * ey) / (ex * ex + ey * ey + 1e-12); h = h < 0 ? 0 : h > 1 ? 1 : h; var gx = wx - ex * h, gy = wy - ey * h, dd = gx * gx + gy * gy; if (dd < d) d = dd;
+      var c1 = ly >= V[i][1], c2 = ly < V[j][1], c3 = ex * wy > ey * wx; if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) sg = -sg; }
+    return sg * Math.sqrt(d) * P.s; }
+  function scUV(P, x, y, z) { var m = P.mi; if (P.t === 'e') { var qx = m[0] * x + m[4] * y + m[8] * z + m[12], qy = m[1] * x + m[5] * y + m[9] * z + m[13], qz = m[2] * x + m[6] * y + m[10] * z + m[14], L = Math.sqrt(qx * qx + qy * qy + qz * qz) + 1e-9, ph = Math.atan2(qz, -qx); if (ph < 0) ph += 6.2831853; return [ph / 6.2831853, 1 - Math.acos(Math.max(-1, Math.min(1, qy / L))) / Math.PI]; }
+    if (P.t === 'c') { var a = P.a, b = P.b, bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2], t = (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz + 1e-12); t = Math.max(0, Math.min(1, t));
+      var ax = Math.abs(by) < .9 * Math.sqrt(bx * bx + by * by + bz * bz) ? [0, 1, 0] : [1, 0, 0], ux = by * ax[2] - bz * ax[1], uy = bz * ax[0] - bx * ax[2], uz = bx * ax[1] - by * ax[0], vx = by * uz - bz * uy, vy = bz * ux - bx * uz, vz = bx * uy - by * ux, an = Math.atan2(px * vx + py * vy + pz * vz, (px * ux + py * uy + pz * uz) * Math.hypot(vx, vy, vz) / (Math.hypot(ux, uy, uz) + 1e-9)); return [P.v0 + (P.v1 - P.v0) * t, an / 6.2831853 + .5]; }
+    var lx = m[0] * x + m[4] * y + m[8] * z + m[12], ly = m[1] * x + m[5] * y + m[9] * z + m[13], lz = m[2] * x + m[6] * y + m[10] * z + m[14], u = Math.atan2(lx, lz) / 6.2831853; if (u < 0) u += 1; var V = P.poly, best = 1e9, bv = 0, rx = Math.sqrt(lx * lx + lz * lz);
+    for (var i = 1; i < V.length - 2; i++) { var ex = V[i + 1][0] - V[i][0], ey = V[i + 1][1] - V[i][1], wx = rx - V[i][0], wy = ly - V[i][1], h = Math.max(0, Math.min(1, (wx * ex + wy * ey) / (ex * ex + ey * ey + 1e-12))), dd = Math.pow(wx - ex * h, 2) + Math.pow(wy - ey * h, 2); if (dd < best) { best = dd; bv = (i - 1 + h) / (P.np - 1); } }
+    return [u, bv]; }
+  function scField(C, x, y, z, out) { var bx = ((x - C.blo[0]) / C.bcs) | 0, by = ((y - C.blo[1]) / C.bcs) | 0, bz = ((z - C.blo[2]) / C.bcs) | 0, bn = C.bn;
+    if (bx < 0 || by < 0 || bz < 0 || bx >= bn[0] || by >= bn[1] || bz >= bn[2]) return C.far; var L = C.bins[(bz * bn[1] + by) * bn[0] + bx]; if (!L) return C.far;
+    var PR = C.PR, N = PR.length, d1 = 1e9, d2 = 1e9, i1 = -1, i2 = -1, km = C.km;
+    for (var q = 0; q < L.length; q++) { var i = L[q], P = PR[i], cx = x - P.c[0], cy = y - P.c[1], cz = z - P.c[2], lb = Math.sqrt(cx * cx + cy * cy + cz * cz) - P.R; if (lb > d2 + km) continue; var d = scDist(P, x, y, z);
+      if (d < d1) { d2 = d1; i2 = i1; d1 = d; i1 = i; } else if (d < d2) { d2 = d; i2 = i; } }
+    if (i1 < 0) return C.far; var f = d1, bl = 0; if (i2 >= 0 && C.ADJ[i1 * N + i2]) { var k = C.KK[i1 * N + i2], h = Math.max(k - Math.abs(d1 - d2), 0) / k; f = d1 - h * h * k * .25; bl = .5 * h; }
+    if (out) { out[0] = i1; out[1] = i2; out[2] = bl; } return f; }
+  // cœur du calcul (nombres seulement : peut tourner dans un Worker)
+  function scCore(PR, PAR, RES) { var N = PR.length, i, j, k, ADJ = new Uint8Array(N * N), KK = new Float32Array(N * N), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], km = 0;
+    for (i = 0; i < N; i++) for (j = 0; j < N; j++) { var ok = PAR[i][j]; ADJ[i * N + j] = ok; var kk = Math.max(.004, Math.min(.075, .72 * Math.min(PR[i].rc, PR[j].rc))); KK[i * N + j] = kk; if (ok) km = Math.max(km, kk); }
+    PR.forEach(function (P) { for (var a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], P.c[a] - P.R); hi[a] = Math.max(hi[a], P.c[a] + P.R); } });
+    var dim = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), cs = dim / RES; for (i = 0; i < 3; i++) { lo[i] -= cs * 3; hi[i] += cs * 3; }
+    var nx = Math.ceil((hi[0] - lo[0]) / cs) + 1, ny = Math.ceil((hi[1] - lo[1]) / cs) + 1, nz = Math.ceil((hi[2] - lo[2]) / cs) + 1, S = 4, TH = S * cs * .95;
+    // cases d'accélération : chaque case garde les pièces assez proches
+    var bcs = cs * 8, bn = [Math.ceil((hi[0] - lo[0]) / bcs) + 1, Math.ceil((hi[1] - lo[1]) / bcs) + 1, Math.ceil((hi[2] - lo[2]) / bcs) + 1], bins = new Array(bn[0] * bn[1] * bn[2]), pad = TH + km * 2 + bcs * .87;
+    PR.forEach(function (P, pi) { var r = P.R + pad, b0 = [], b1 = []; for (var a = 0; a < 3; a++) { b0[a] = Math.max(0, Math.floor((P.c[a] - r - lo[a]) / bcs)); b1[a] = Math.min(bn[a] - 1, Math.floor((P.c[a] + r - lo[a]) / bcs)); }
+      for (var z = b0[2]; z <= b1[2]; z++) for (var y = b0[1]; y <= b1[1]; y++) for (var x = b0[0]; x <= b1[0]; x++) { var cx = lo[0] + (x + .5) * bcs - P.c[0], cy = lo[1] + (y + .5) * bcs - P.c[1], cz = lo[2] + (z + .5) * bcs - P.c[2]; if (Math.sqrt(cx * cx + cy * cy + cz * cz) > r) continue; var bi = (z * bn[1] + y) * bn[0] + x; (bins[bi] || (bins[bi] = [])).push(pi); } });
+    var C = { PR: PR, ADJ: ADJ, KK: KK, km: km, bins: bins, blo: lo, bcs: bcs, bn: bn, far: TH * 2 };
+    var TT = [performance.now()]; var cx = Math.ceil((nx - 1) / S) + 1, cy = Math.ceil((ny - 1) / S) + 1, cz = Math.ceil((nz - 1) / S) + 1, CF = new Float32Array(cx * cy * cz);
+    for (k = 0; k < cz; k++) for (j = 0; j < cy; j++) for (i = 0; i < cx; i++) CF[(k * cy + j) * cx + i] = scField(C, lo[0] + i * S * cs, lo[1] + j * S * cs, lo[2] + k * S * cs);
+    TT.push(performance.now()); var F = new Float32Array(nx * ny * nz), NEV = 0;
+    for (k = 0; k < nz; k++) { var K0 = Math.min(cz - 2, (k / S) | 0); for (j = 0; j < ny; j++) { var J0 = Math.min(cy - 2, (j / S) | 0); for (i = 0; i < nx; i++) { var I0 = Math.min(cx - 2, (i / S) | 0), near = false, sgn = 0;
+          for (var c = 0; c < 8 && !near; c++) { var v = CF[((K0 + (c >> 2)) * cy + J0 + ((c >> 1) & 1)) * cx + I0 + (c & 1)]; if (Math.abs(v) < TH) near = true; else if (!sgn) sgn = v < 0 ? -1 : 1; else if ((v < 0 ? -1 : 1) !== sgn) near = true; }
+          if (near && !(sgn === 0 && false)) { var fx = i / S - I0, fy = j / S - J0, fz = k / S - K0, b0 = ((K0) * cy + J0) * cx + I0, i00 = CF[b0] + (CF[b0 + 1] - CF[b0]) * fx, i10 = CF[b0 + cx] + (CF[b0 + cx + 1] - CF[b0 + cx]) * fx, b1 = b0 + cx * cy, i01 = CF[b1] + (CF[b1 + 1] - CF[b1]) * fx, i11 = CF[b1 + cx] + (CF[b1 + cx + 1] - CF[b1 + cx]) * fx, iv = (i00 + (i10 - i00) * fy) * (1 - fz) + (i01 + (i11 - i01) * fy) * fz; if (Math.abs(iv) > cs * 3.2) { F[(k * ny + j) * nx + i] = iv; continue; } }
+          F[(k * ny + j) * nx + i] = near ? (NEV++, scField(C, lo[0] + i * cs, lo[1] + j * cs, lo[2] + k * cs)) : sgn * TH; } } }
+    TT.push(performance.now());
+    var CI = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1), pos = [], idx = [], ex = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], cv8 = new Float32Array(8);
+    function fv(i, j, k) { return F[(k * ny + j) * nx + i]; }
+    for (k = 0; k < nz - 1; k++) for (j = 0; j < ny - 1; j++) for (i = 0; i < nx - 1; i++) { var m = 0; for (var c2 = 0; c2 < 8; c2++) { cv8[c2] = fv(i + (c2 & 1), j + ((c2 >> 1) & 1), k + (c2 >> 2)); if (cv8[c2] < 0) m |= 1 << c2; } if (m === 0 || m === 255) continue;
+      var sx = 0, sy = 0, sz = 0, cn = 0; for (var e = 0; e < 12; e++) { var a = ex[e][0], b = ex[e][1]; if ((cv8[a] < 0) === (cv8[b] < 0)) continue; var tt = cv8[a] / (cv8[a] - cv8[b]); sx += (a & 1) + ((b & 1) - (a & 1)) * tt; sy += ((a >> 1) & 1) + (((b >> 1) & 1) - ((a >> 1) & 1)) * tt; sz += (a >> 2) + ((b >> 2) - (a >> 2)) * tt; cn++; }
+      CI[(k * (ny - 1) + j) * (nx - 1) + i] = pos.length / 3; pos.push(lo[0] + (i + sx / cn) * cs, lo[1] + (j + sy / cn) * cs, lo[2] + (k + sz / cn) * cs); }
+    function ci(i, j, k) { return CI[(k * (ny - 1) + j) * (nx - 1) + i]; }
+    function quad(a, b, c, d, flip) { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); }
+    for (k = 1; k < nz - 1; k++) for (j = 1; j < ny - 1; j++) for (i = 1; i < nx - 1; i++) { var f0 = fv(i, j, k) < 0;
+      if (f0 !== (fv(i + 1, j, k) < 0)) quad(ci(i, j - 1, k - 1), ci(i, j, k - 1), ci(i, j, k), ci(i, j - 1, k), !f0);
+      if (f0 !== (fv(i, j + 1, k) < 0)) quad(ci(i - 1, j, k - 1), ci(i - 1, j, k), ci(i, j, k), ci(i, j, k - 1), !f0);
+      if (f0 !== (fv(i, j, k + 1) < 0)) quad(ci(i - 1, j - 1, k), ci(i, j - 1, k), ci(i, j, k), ci(i - 1, j, k), !f0); }
+    TT.push(performance.now()); var nv = pos.length / 3, P3 = new Float32Array(pos), NR = new Float32Array(nv * 3), UV = new Float32Array(nv * 2), UB = new Float32Array(nv * 2), BL = new Float32Array(nv), SI = new Uint16Array(nv * 4), SW = new Float32Array(nv * 4), eps = cs * .35, o3 = [0, 0, 0], dl = new Float32Array(N);
+    for (var v2 = 0; v2 < nv; v2++) { var x = P3[v2 * 3], y = P3[v2 * 3 + 1], z = P3[v2 * 3 + 2], gx = 0, gy = 1, gz = 0;
+      var f = scField(C, x, y, z); gx = scField(C, x + eps, y, z) - f; gy = scField(C, x, y + eps, z) - f; gz = scField(C, x, y, z + eps) - f; var gl0 = Math.sqrt(gx * gx + gy * gy + gz * gz) + 1e-12, st = Math.max(-cs, Math.min(cs, f)); x -= gx / gl0 * st; y -= gy / gl0 * st; z -= gz / gl0 * st;
+      var gl = Math.sqrt(gx * gx + gy * gy + gz * gz) + 1e-12; P3[v2 * 3] = x; P3[v2 * 3 + 1] = y; P3[v2 * 3 + 2] = z; NR[v2 * 3] = gx / gl; NR[v2 * 3 + 1] = gy / gl; NR[v2 * 3 + 2] = gz / gl;
+      scField(C, x, y, z, o3); var a1 = o3[0] < 0 ? 0 : o3[0], a2 = o3[1] >= 0 ? o3[1] : a1, u1 = scUV(PR[a1], x, y, z), u2 = scUV(PR[a2], x, y, z); UV[v2 * 2] = u1[0]; UV[v2 * 2 + 1] = u1[1]; UB[v2 * 2] = u2[0]; UB[v2 * 2 + 1] = u2[1]; BL[v2] = o3[2];
+      var bx = ((x - lo[0]) / bcs) | 0, by = ((y - lo[1]) / bcs) | 0, bz = ((z - lo[2]) / bcs) | 0, LL = bins[(bz * bn[1] + by) * bn[0] + bx] || [a1], dmin = 1e9, q, wi = [a1, a1, a1, a1], wv = [0, 0, 0, 0];
+      for (q = 0; q < LL.length; q++) { var Pz = PR[LL[q]], ddx = x - Pz.c[0], ddy = y - Pz.c[1], ddz = z - Pz.c[2]; dl[LL[q]] = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz) - Pz.R > km * 3 ? 1e9 : scDist(Pz, x, y, z); if (dl[LL[q]] < dmin) dmin = dl[LL[q]]; }
+      for (q = 0; q < LL.length; q++) { var pq = LL[q]; if (dl[pq] > dmin + km * 2) continue; if (pq !== a1 && !ADJ[a1 * N + pq]) continue; var kq = Math.max(cs, KK[a1 * N + pq] * .45), wq = Math.exp(-(dl[pq] - dmin) / kq);
+        for (var s4 = 0; s4 < 4; s4++) if (wq > wv[s4]) { for (var t4 = 3; t4 > s4; t4--) { wv[t4] = wv[t4 - 1]; wi[t4] = wi[t4 - 1]; } wv[s4] = wq; wi[s4] = pq; break; } }
+      var tw = wv[0] + wv[1] + wv[2] + wv[3]; if (tw <= 0) { wv[0] = 1; tw = 1; } for (var z4 = 0; z4 < 4; z4++) { SI[v2 * 4 + z4] = wi[z4]; SW[v2 * 4 + z4] = wv[z4] / tw; } }
+    TT.push(performance.now()); if (typeof console !== 'undefined' && self.SCLOG) console.log('core', nx, ny, nz, NEV, TT.map(function (t, i) { return i ? Math.round(t - TT[i - 1]) : 0; }).join(','));
+    var qN = new Int8Array(nv * 3), qU = new Uint16Array(nv * 2), qB = new Uint16Array(nv * 2), qL = new Uint8Array(nv), qW = new Uint8Array(nv * 4), cl = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+    for (var qi = 0; qi < nv; qi++) { qN[qi * 3] = Math.round(NR[qi * 3] * 127); qN[qi * 3 + 1] = Math.round(NR[qi * 3 + 1] * 127); qN[qi * 3 + 2] = Math.round(NR[qi * 3 + 2] * 127); qU[qi * 2] = Math.round(cl(UV[qi * 2]) * 65535); qU[qi * 2 + 1] = Math.round(cl(UV[qi * 2 + 1]) * 65535); qB[qi * 2] = Math.round(cl(UB[qi * 2]) * 65535); qB[qi * 2 + 1] = Math.round(cl(UB[qi * 2 + 1]) * 65535); qL[qi] = Math.round(cl(BL[qi]) * 255);
+      var w0 = Math.round(SW[qi * 4] * 255), w1 = Math.round(SW[qi * 4 + 1] * 255), w2 = Math.round(SW[qi * 4 + 2] * 255), w3 = Math.round(SW[qi * 4 + 3] * 255); w0 += 255 - (w0 + w1 + w2 + w3); qW[qi * 4] = w0; qW[qi * 4 + 1] = w1; qW[qi * 4 + 2] = w2; qW[qi * 4 + 3] = w3; }
+    return { pos: P3, nor: qN, uv: qU, uvB: qB, bl: qL, si: SI, sw: qW, idx: nv > 65535 ? new Uint32Array(idx) : new Uint16Array(idx) }; }
+  function scGeo(R) { var g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(R.pos, 3)); g.setAttribute('normal', new T.BufferAttribute(R.nor, 3, true)); g.setAttribute('uv', new T.BufferAttribute(R.uv, 2, true)); g.setAttribute('uvB', new T.BufferAttribute(R.uvB, 2, true)); g.setAttribute('aBl', new T.BufferAttribute(R.bl, 1, true));
+    g.setAttribute('skinIndex', new T.BufferAttribute(R.si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(R.sw, 4, true)); g.setIndex(new T.BufferAttribute(R.idx, 1)); g.computeBoundingSphere(); return g; }
+  function scMat(m) { var s = m.clone(); s.skinning = true; var u = m.userData; s.userData = { em0: u.em0 ? u.em0.clone() : s.emissive.clone(), ei0: u.ei0 !== undefined ? u.ei0 : s.emissiveIntensity, fur: u.fur, sculpt: 1 };
+    s.onBeforeCompile = function (sh) { sh.vertexShader = 'attribute vec2 uvB;attribute float aBl;varying vec2 vUvB;varying float vBl;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_UV\nvUvB=(uvTransform*vec3(uvB,1.)).xy;\n#else\nvUvB=uvB;\n#endif\nvBl=aBl;');
+      sh.fragmentShader = 'varying vec2 vUvB;varying float vBl;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\nvec4 texelColor=mix(texture2D(map,vUv),texture2D(map,vUvB),vBl);texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;\n#endif'); RIM(sh); };
+    s.customProgramCacheKey = function () { return 'sculpt'; }; if (CUR) CUR.mats.push(s); return s; }
+  function scAdj(PR) { var anc = PR.map(function (P) { var a = [], q = P.o.parent; while (q) { a.push(q); q = q.parent; } return a; });
+    return PR.map(function (A, i) { return PR.map(function (B, j) { var a = A.o, b = B.o, pa = a.parent, pb = b.parent; return a === b || pa === pb || anc[i].indexOf(b) >= 0 || anc[j].indexOf(a) >= 0 || anc[i].indexOf(pb) >= 0 || anc[j].indexOf(pa) >= 0 ? 1 : 0; }); }); }
+  // calcul en arrière-plan (Worker) : le monstro s'affiche tout de suite, la peau sculptée arrive dès qu'elle est prête
+  var SCW = null, SCQ = {}, SCN = 0, SCP = {};
+  function scWorker() { if (SCW !== null) return SCW; try { var src = 'var Math2=Math;' + DEF.toString() + scDist.toString() + scUV.toString() + scField.toString() + scCore.toString() + 'onmessage=function(e){var d=e.data;var r=scCore(d.PR,d.PAR,d.RES);var tr=[r.pos.buffer,r.nor.buffer,r.uv.buffer,r.uvB.buffer,r.bl.buffer,r.si.buffer,r.sw.buffer,r.idx.buffer];postMessage({id:d.id,r:r},tr);};';
+      SCW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); SCW.onmessage = function (e) { var cb = SCQ[e.data.id]; delete SCQ[e.data.id]; if (cb) cb(e.data.r); }; SCW.onerror = function () { SCW = false; }; } catch (e) { SCW = false; } return SCW; }
+  // mémoire de l'appareil (IndexedDB) : une forme déjà calculée revient tout de suite à la partie suivante (25 formes gardées)
+  var IDB = null; function idb(cb) { if (IDB !== null) return cb(IDB); try { var rq = indexedDB.open('monstro-sculpt', 1); rq.onupgradeneeded = function () { rq.result.createObjectStore('g'); }; rq.onsuccess = function () { IDB = rq.result; cb(IDB); }; rq.onerror = function () { IDB = false; cb(false); }; } catch (e) { IDB = false; cb(false); } }
+  function idbGet(k, cb) { idb(function (db) { if (!db) return cb(null); try { var r = db.transaction('g').objectStore('g').get(k); r.onsuccess = function () { cb(r.result || null); }; r.onerror = function () { cb(null); }; } catch (e) { cb(null); } }); }
+  function idbPut(k, v) { idb(function (db) { if (!db) return; try { var st = db.transaction('g', 'readwrite').objectStore('g'); st.put(v, k); var L = []; try { L = JSON.parse(localStorage.mm_sc || '[]'); } catch (e) { } L = L.filter(function (q) { return q !== k; }); L.push(k); while (L.length > 25) st.delete(L.shift()); localStorage.mm_sc = JSON.stringify(L); } catch (e) { } }); }
+  function scHash(PR, RES) { var h = 2166136261 ^ RES; PR.forEach(function (P) { var a = [P.c[0], P.c[1], P.c[2], P.R, P.rc].concat(P.mi || [], P.r || [], P.a || [], P.b || [], [P.ra || 0, P.rb || 0, P.d || 0]); if (P.poly) P.poly.forEach(function (q) { a.push(q[0], q[1]); }); for (var i = 0; i < a.length; i++) { h ^= Math.round(a[i] * 1e4); h = Math.imul(h, 16777619); } }); return (h >>> 0).toString(36); }
+  function scPlain(PR) { return PR.map(function (P) { var o = {}; for (var k in P) if (k !== 'o' && k !== 'rest') o[k] = P[k]; return o; }); }
+  function scApply(G2, geo) { var root = G2.root, PR = G2.pr; if (!geo.index || geo.index.count < 3) return;
+    var bones = PR.map(function (P) { return P.o; }), invs = PR.map(function (P) { return P.rest.clone().invert(); }), sm = new T.SkinnedMesh(geo, G2.mat); sm.castShadow = true; sm.frustumCulled = false; sm.userData.sculpt = 1; (G2.rig.root || G2.root).add(sm); sm.bind(new T.Skeleton(bones, invs), new T.Matrix4());
+    outlineSk(sm, .011); if (G2.fur && G2.rig.furDone) { CUR = G2.rig; try { furShells(sm.parent, G2.rig, sm); } catch (e) { } CUR = null; }
+    G2.ms.forEach(function (o) { o.material = HIDEM; o.castShadow = false; o.userData.fusedOff = 1; o.children.forEach(function (ch) { if (ch.userData.outline || ch.userData.fshell) ch.visible = false; }); if (o.isSkinnedMesh && o.parent) o.parent.children.forEach(function (ch) { if (ch.userData.fshell && ch.geometry === o.geometry) ch.visible = false; }); });
+    G2.rig.sculptDone = (G2.rig.sculptDone || 0) + 1; if (G2.rig.onSculpt && G2.rig.sculptDone >= G2.rig.sculptN) G2.rig.onSculpt(); }
+  function sculpt(root, rig, id) { if (!SCULPT) return; root.updateMatrixWorld(true); var inv = new T.Matrix4().copy(root.matrixWorld).invert(), groups = [], gk = {}, skip = rig.eyes.concat(rig.mouths);
+    root.traverse(function (o) { if (!o.isMesh || o.userData.outline || o.userData.fshell || o.userData.nofuse || skip.indexOf(o) >= 0) return; var m = o.material; if (!m || Array.isArray(m) || !m.isMeshToonMaterial || m.transparent || m.visible === false) return;
+      var pr = scPrims(o, inv); if (!pr) return; var key = (m.map ? m.map.uuid : 'c' + m.color.getHexString()) + '|' + m.emissive.getHexString() + '|' + (m.userData.fur || 0); if (!gk[key]) { gk[key] = { m: m, pr: [], ms: [] }; groups.push(gk[key]); } gk[key].ms.push({ o: o, pr: pr }); });
+    rig.sculptN = 0;
+    groups.forEach(function (G2, gi) { var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; G2.ms.forEach(function (q) { q.pr.forEach(function (P) { for (var a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], P.c[a] - P.R); hi[a] = Math.max(hi[a], P.c[a] + P.R); } }); });
+      var RES = HD ? 92 : 70, cs = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / RES; // les petites pièces (moustaches, poils, griffes) restent à part
+      var keep = G2.ms.filter(function (q) { var r = 0; q.pr.forEach(function (P) { r = Math.max(r, P.rc); }); return r > cs * 2.3; }); if (keep.length < 2) return;
+      var PR = []; keep.forEach(function (q) { PR = PR.concat(q.pr); }); PR.forEach(function (P) { P.rest = new T.Matrix4().multiplyMatrices(inv, P.o.matrixWorld); });
+      var G3 = { root: root, host: root, pr: PR, ms: keep.map(function (q) { return q.o; }), mat: scMat(G2.m), fur: G2.m.userData.fur === 1, rig: rig }, ck = 'v1|' + id + '|' + scHash(PR, RES);
+      rig.sculptN++; rig.sculpts = rig.sculpts || []; rig.sculpts.push(G3);
+      if (SCC[ck]) { scApply(G3, SCC[ck]); return; }
+      (SCP[ck] = SCP[ck] || []).push(G3); if (SCP[ck].length > 1) return;
+      function done(r) { var geo = SCC[ck] = scGeo(r), L = SCP[ck]; delete SCP[ck]; L.forEach(function (g3) { try { scApply(g3, geo); } catch (e) { console.warn('sculptA', e); } }); }
+      var W = !window.SCSYNC && scWorker(); if (W) { var PL = scPlain(PR), PA = scAdj(PR); idbGet(ck, function (r0) { if (r0) return done(r0); var n = ++SCN; SCQ[n] = function (r) { idbPut(ck, r); done(r); }; W.postMessage({ id: n, PR: PL, PAR: PA, RES: RES }); }); }
+      else { var t0 = performance.now(), rr = scCore(scPlain(PR), scAdj(PR), RES); if (window.SCLOG) console.log('sculpt', id, gi, PR.length, rr.pos.length / 3, Math.round(performance.now() - t0)); done(rr); } }); }
   // VRAIE FOURRURE : plusieurs couches très fines autour des parties à poils (des milliers de poils qui s'affinent vers la pointe)
   var FURN = HD ? 9 : 5;
   function furMat(base, k, skin, w) {
@@ -2034,7 +2260,7 @@ var MON3D = (function () {
       sh.fragmentShader = 'uniform float uFH;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{vec2 g=vUv*vec2(' + (HD ? '520.,260.' : '360.,180.') + ');vec2 id=floor(g);float hh=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453);vec2 f=fract(g)-.5+vec2(sin(id.y*1.7)*.18*uFH,0.);if(hh<uFH*1.1||length(f)>.48*(1.-uFH*.75))discard;diffuseColor.rgb*=mix(.62,1.1,uFH);}');
       RIM(sh); };
     if (CUR) CUR.mats.push(m); return m; }
-  function furShells(root, rig) { var list = []; root.traverse(function (o) { if (o.isMesh && !o.userData.outline && !o.userData.fshell && o.material && o.material.userData && o.material.userData.fur === 1 && o.visible) list.push(o); });
+  function furShells(root, rig, one) { var list = []; if (one) list.push(one); else root.traverse(function (o) { if (o.isMesh && !o.userData.outline && !o.userData.fshell && o.material && o.material.userData && o.material.userData.fur === 1 && o.visible) list.push(o); });
     list.forEach(function (o) { var s = o.scale, len = .016, w = new T.Vector3(len / s.x, len / s.y, len / s.z);
       for (var k = 0; k < FURN; k++) { var mt = furMat(o.material, k, o.isSkinnedMesh, w), sm; if (o.isSkinnedMesh) { sm = new T.SkinnedMesh(o.geometry, mt); sm.bind(o.skeleton, o.bindMatrix); } else sm = new T.Mesh(o.geometry, mt);
         sm.userData.fshell = 1; sm.raycast = function () { }; sm.castShadow = false; sm.frustumCulled = false; sm.renderOrder = 1; mt.depthWrite = false;
@@ -2065,6 +2291,7 @@ var MON3D = (function () {
     // visage
     var host = fo.head; if (host) face(rig, host, { gap: fo.gap, ey: fo.ey, es: fo.es, st: fo.st || (has(f, 'brows') ? 'fierce' : has(f, 'sneaky') ? 'sleepy' : SP[id][5] >= 0 && SP[id][5] <= 25 ? 'cute' : 'big'), iris: fo.iris || irisOf(c), mouth: fo.mouth || (has(f, 'teeth') || has(f, 'fangs') ? 'fang' : 'smile'), my: fo.my, blush: fo.blush, oneEye: fo.oneEye, ms: fo.ms });
     if (has(f, 'skull') && host) decal(host, [0, .05, 1], .7, .75, skullTex());
+    try { sculpt(root, rig, id); } catch (e) { console.warn('sculpt', id, e); }
     // normalisation : pieds au sol, centré, hauteur cible
     root.updateMatrixWorld(true); var bb = new T.Box3(); root.traverse(function (o) { if (o.isMesh && !o.userData.outline && !o.userData.nobb) bb.expandByObject(o); });
     var h = bb.max.y - bb.min.y, target = d.b === 'legend' || d.b === 'ultra' ? 1.25 : (d.draw ? [.62, .8, 1.02][d.st || 0] || .7 : .62 + stg * .14 + (has(f, 'big') ? .06 : 0));
@@ -2073,7 +2300,7 @@ var MON3D = (function () {
     var inner = new T.Group(); while (root.children.length) inner.add(root.children[0]); inner.scale.setScalar(k); inner.position.set(-cx * k, -bb.min.y * k + (rig.fly ? .12 : 0), -cz * k); root.add(inner);
     rig.root = inner; rig.h = target; rig.base = inner.position.clone(); rig.parts.forEach(function (p) { p.r0 = p.o.rotation.clone(); p.p0 = p.o.position.clone(); p.s0 = p.o.scale.clone(); });
     if (rig.body) { rig.b0 = rig.body.position.clone(); rig.bs0 = rig.body.scale.clone(); } if (rig.head) rig.h0 = rig.head.rotation.clone();
-    rig.blinkT = 1 + Math.random() * 3; rig.blink = 0; try { furShells(inner, rig); } catch (e) { console.warn('fur', e); } CUR = null;
+    rig.blinkT = 1 + Math.random() * 3; rig.blink = 0; try { furShells(inner, rig); } catch (e) { console.warn('fur', e); } rig.furDone = 1; CUR = null;
     root.userData.rig = rig; return root;
   }
   function skullTex() { if (TX.skull) return TX.skull; var c = cv(128), x = c.getContext('2d'); [-1, 1].forEach(function (s) { for (var p = 0; p < 8; p++) { x.fillStyle = ['#ff4fa8', '#ffd040', '#40c0ff', '#7ad850'][p % 4]; x.beginPath(); x.arc(64 + s * 30 + Math.cos(p * .785) * 18, 52 + Math.sin(p * .785) * 18, 6, 0, 7); x.fill(); } }); x.fillStyle = '#1a0f24'; x.beginPath(); x.moveTo(64, 70); x.lineTo(58, 82); x.lineTo(70, 82); x.fill(); x.fillStyle = '#ff4fa8'; x.beginPath(); x.arc(64, 16, 9, 0, 7); x.fill(); x.strokeStyle = '#1a0f24'; x.lineWidth = 3; x.beginPath(); x.moveTo(40, 96); x.quadraticCurveTo(64, 108, 88, 96); x.stroke(); for (var t = -3; t <= 3; t++) { x.beginPath(); x.moveTo(64 + t * 7, 96 + (3 - Math.abs(t))); x.lineTo(64 + t * 7, 106 + (3 - Math.abs(t))); x.stroke(); } return (TX.skull = tex(c)); }
@@ -2098,6 +2325,7 @@ var MON3D = (function () {
         case 'seg': o.position.set(p.p0.x + Math.sin(tt * 3 - p.i * .9) * .03, p.p0.y + Math.max(0, Math.sin(tt * 3 - p.i * .9)) * .04, p.p0.z); break;
         case 'wing': var fq = p.x.fq || (p.x.kind === 'fairy' || p.x.kind === 'monarch' ? 3.2 : p.x.kind === 'bat' ? 2.4 : 5); var am = rig.fly ? .55 : .25; o.rotation.set(r.x, r.y + s * (Math.sin(tt * fq * sp) * am + ex * .3), r.z + s * Math.sin(tt * fq * sp) * am * .5); break;
         case 'ear': var tw = Math.max(0, Math.sin(tt * .9 + s * 2) - .92) * 6; o.rotation.set(r.x + Math.sin(tt * 2.3 - .9) * .04 + (p.x.long ? Math.sin(tt * 1.6 + s) * .12 : 0), r.y, r.z + s * (Math.sin(tt * 1.7 + s) * .06 + tw * .25)); break;
+        case 'jaw': o.rotation.set(r.x + Math.max(0, Math.sin(tt * .8)) * .05 + ex * .45, r.y, r.z); break;
         case 'gill': o.rotation.set(r.x, r.y, r.z + s * Math.sin(tt * 3 + p.i) * .15); break;
         case 'tailfan': o.rotation.set(r.x + Math.sin(tt * 2.3) * .08, r.y + Math.sin(tt * 1.5) * .2, r.z); break;
         case 'tailfin': o.rotation.set(r.x, r.y + Math.sin(tt * 4 * sp) * .45, r.z); break;
@@ -2118,20 +2346,21 @@ var MON3D = (function () {
   }
   // lueur (attaque, soin…) et transparence
   function glow(rig, v, col) { var C2 = new T.Color(col || 0xffffff); rig.mats.forEach(function (m) { if (m.userData.decal) return; if (!m.emissive) return; if (v > .01) { m.emissive.copy(C2); m.emissiveIntensity = v; } else { m.emissive.copy(m.userData.em0); m.emissiveIntensity = m.userData.ei0; } }); }
-  function opacity(g, rig, v) { rig.mats.forEach(function (m) { m.transparent = v < .99 || !!m.userData.decal; m.opacity = v; }); g.traverse(function (o) { if (o.userData.outline) o.visible = v > .98; }); }
+  function opacity(g, rig, v) { rig.mats.forEach(function (m) { m.transparent = v < .99 || !!m.userData.decal; m.opacity = v; }); g.traverse(function (o) { if (o.userData.outline) o.visible = v > .98 && !(o.parent && o.parent.userData.fusedOff); }); }
   // photo du monstro (menus, Monstrodex) : rendu 3D sur fond transparent
   var PIC = {};
   function pic(R3, id, back, shiny, sz, sil) { var key = id + '|' + (back ? 1 : 0) + '|' + (shiny ? 1 : 0) + '|' + (sz || 256) + '|' + (sil || ''); if (PIC[key]) return PIC[key];
-    var w = sz || 256, h = w, rt = new T.WebGLRenderTarget(w, h), sc = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 50);
+    var w = sz || 256, h = w, sc = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 50);
     sc.add(new T.HemisphereLight(0xffffff, 0x9090b0, .85)); var dl = new T.DirectionalLight(0xffffff, .95); dl.position.set(2, 4, 5); sc.add(dl);
     var g = build(id, shiny), rig = g.userData.rig; anim(rig, .6, 0, 0); g.rotation.y = back ? Math.PI + .5 : -.45; sc.add(g);
-    if (sil) { var blk = new T.MeshBasicMaterial({ color: 0x05010a }), eyeM = new T.MeshBasicMaterial({ color: 0xffffff, map: eyeTex('glow', sil, false), transparent: true, alphaTest: .2, depthTest: false }); g.traverse(function (o) { if (!o.isMesh || o.userData.outline) return; if (rig.eyes.indexOf(o) >= 0) { o.material = eyeM; o.renderOrder = 5; o.scale.multiplyScalar(1.02); } else if (o.material && o.material.userData && o.material.userData.decal) o.visible = false; else o.material = blk; }); }
-    var hh = rig.h; cam.position.set(0, hh * .62, hh * 3.4 + .3); cam.lookAt(0, hh * .48, 0);
-    var oc = R3.getClearColor(new T.Color()), oa = R3.getClearAlpha(); R3.setClearColor(0x000000, 0); R3.setRenderTarget(rt); R3.clear(); R3.render(sc, cam); R3.setRenderTarget(null); R3.setClearColor(oc, oa);
-    var px = new Uint8Array(w * h * 4); R3.readRenderTargetPixels(rt, 0, 0, w, h, px); rt.dispose();
-    var c = cv(w, h), x = c.getContext('2d'), im = x.createImageData(w, h);
-    for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { var s0 = ((h - 1 - yy) * w + xx) * 4, d0 = (yy * w + xx) * 4; for (var k = 0; k < 3; k++) { var v = px[s0 + k] / 255; im.data[d0 + k] = Math.round(255 * (v < .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055)); } im.data[d0 + 3] = px[s0 + 3]; }
-    x.putImageData(im, 0, 0); g.traverse(function (o) { if (o.isMesh && o.material && o.material.dispose && !o.userData.outline) { } });
+    var hh = rig.h; cam.position.set(0, hh * .62, hh * 3.4 + .3); cam.lookAt(0, hh * .48, 0); var c = cv(w, h);
+    function draw() { if (sil) { var blk = new T.MeshBasicMaterial({ color: 0x05010a }), eyeM = new T.MeshBasicMaterial({ color: 0xffffff, map: eyeTex('glow', sil, false), transparent: true, alphaTest: .2, depthTest: false }); g.traverse(function (o) { if (!o.isMesh || o.userData.outline || o.userData.fusedOff || o.userData.fshell) return; if (rig.eyes.indexOf(o) >= 0) { if (o.material !== eyeM) { o.material = eyeM; o.renderOrder = 5; o.scale.multiplyScalar(1.02); } } else if (o.material && o.material.userData && o.material.userData.decal) o.visible = false; else if (o.isSkinnedMesh) { var bm = blk.clone(); bm.skinning = true; o.material = bm; } else o.material = blk; }); g.traverse(function (o) { if (o.userData.fshell) o.visible = false; }); }
+      var rt = new T.WebGLRenderTarget(w, h), oc = R3.getClearColor(new T.Color()), oa = R3.getClearAlpha(); g.updateMatrixWorld(true); R3.setClearColor(0x000000, 0); R3.setRenderTarget(rt); R3.clear(); R3.render(sc, cam); R3.setRenderTarget(null); R3.setClearColor(oc, oa);
+      var px = new Uint8Array(w * h * 4); R3.readRenderTargetPixels(rt, 0, 0, w, h, px); rt.dispose();
+      var x = c.getContext('2d'), im = x.createImageData(w, h);
+      for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { var s0 = ((h - 1 - yy) * w + xx) * 4, d0 = (yy * w + xx) * 4; for (var k = 0; k < 3; k++) { var v = px[s0 + k] / 255; im.data[d0 + k] = Math.round(255 * (v < .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055)); } im.data[d0 + 3] = px[s0 + 3]; }
+      x.putImageData(im, 0, 0); c.ver = (c.ver || 0) + 1; }
+    draw(); rig.onSculpt = function () { try { draw(); } catch (e) { } };
     return (PIC[key] = c); }
   var LIVE = null; // monstro animé pour les fiches (résumé, Monstrodex) : une seule scène réutilisée, rendue à chaque image
   var LIVEC = {};
