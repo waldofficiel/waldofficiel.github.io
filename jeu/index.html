@@ -4726,9 +4726,10 @@ function renderLobby(t) { LOBT = t; try { lobbyFX(t); } catch (e) {} R3.shadowMa
 /* ================= boucle ================= */
 var tPrev = 0;
 var FPSN = 0, FPST = 0, FPSL = 0; function fpsShow(now) { FPSN++; if (now - FPST < 500) return; var f = Math.round(FPSN * 1000 / (now - FPST)); FPSN = 0; FPST = now; var e = $('fpsC'); if (!e) { e = document.createElement('div'); e.id = 'fpsC'; document.body.appendChild(e); } e.hidden = SET.fps === false || state !== 'play'; e.textContent = f + ' FPS'; e.className = f >= 50 ? 'ok' : f >= 30 ? 'mid' : 'bad'; }
-function loop(now) { var rfo = RAFTM && state === 'play'; if (document.body.classList.contains('rfplay') !== rfo) document.body.classList.toggle('rfplay', rfo);   /* bouton PÉTER seulement en partie, jamais au menu */
+var LOOPERR = 0; function loop(now) { requestAnimationFrame(loop); try { loop0(now); } catch (e) { LOOPERR++; console.error('[boucle]', e); } }   /* une erreur ne fige plus jamais le jeu */
+function loop0(now) { var rfo = RAFTM && state === 'play'; if (document.body.classList.contains('rfplay') !== rfo) document.body.classList.toggle('rfplay', rfo);   /* bouton PÉTER seulement en partie, jamais au menu */
 
-  if (SET.fpsMax > 0 && FPSL && now - FPSL < 1000 / SET.fpsMax - 1.5) { requestAnimationFrame(loop); return; } FPSL = now; fpsShow(now);   /* limite d'images par seconde (paramètres) */
+  if (SET.fpsMax > 0 && FPSL && now - FPSL < 1000 / SET.fpsMax - 1.5) return; FPSL = now; fpsShow(now);   /* limite d'images par seconde (paramètres) */
   var rawDt = (now - tPrev) / 1000 || 0, dt = Math.min(.05, rawDt); tPrev = now; var t = now / 1000; try { gpTick(dt); } catch (e) {} if (rawDt > 0 && rawDt < .5) dynRes(rawDt);
   if (state === 'menu') renderLobby(t);
   else {
@@ -4738,7 +4739,6 @@ function loop(now) { var rfo = RAFTM && state === 'play'; if (document.body.clas
     if (window.PROPS) PROPS.update(cam); if (window.CITY_UPDATE) CITY_UPDATE(t, dt, me.x, me.z); DOORS.tick(dt); if (MODE === 'city' && window.CITY6) CITY6.update(dt); if (window.BLINK) for (var bk = 0; bk < BLINK.length; bk++) BLINK[bk].visible = (t + bk * .3) % 1.6 < .8; if (window.INTERIORS) INTERIORS.update(cam, scene.fog); if (document.body.classList.contains('scoped')) me.model.root.visible = false; roofsUpdate(); var fx0 = LIVEM ? 3 : me.mode === 'bus' ? bus.x : me.x, fz0 = LIVEM ? -1 : me.mode === 'bus' ? bus.z : me.z; sun.position.set(fx0 + SUNDIR.x * 100, SUNDIR.y * 100, fz0 + SUNDIR.z * 100); sun.target.position.set(fx0, 0, fz0); sky.position.copy(cam.position); sky.scale.setScalar(cam.far * .92); skyMat.uniforms.uTime.value = t; GFX.update(t, dt); drawScene(scene, cam); if (state === 'play') { hud(); drawMini(); if (!$('bigMap').hidden) drawMini(true); } updDN(dt);
   }
   document.body.classList.toggle('inmenu', state !== 'play');
-  requestAnimationFrame(loop);
 }
 
 /* ================= trophées ================= */
@@ -4802,7 +4802,7 @@ var MYRDY = false, RDYL = {}, RDYPOLL = 0;
 function brModeP() { return MODE === 'br' || MODE === 'zb'; }
 function partyN() { return PARTY && PARTY.m && PARTY.m.length ? PARTY.m.length : 1; }
 function rdySet(on) { MYRDY = !!on; if (window.NET && NET.store) NET.store('rdy/' + grpLead() + '/' + FR.id, { r: MYRDY ? 1 : 0, n: frName(), f: FR.id, t: Date.now() }, function () {}); rdyDraw(); toast(MYRDY ? '✔ PRÊT · la partie se lance quand tout le groupe est prêt' : '✖ PAS PRÊT'); if (MYRDY) tone('triangle', 520, 780, .12, .07); }
-function rdyDraw() { var b = $('play'); if (!b) return; var party = brModeP() && partyN() > 1 && state !== 'play'; var t = !party ? 'JOUER' : MMQ ? 'RECHERCHE…' : MYRDY ? '✔ PRÊT · ANNULER' : 'PRÊT ?'; if (b.textContent !== t) b.textContent = t; b.classList.toggle('rdy', party && MYRDY); }
+function rdyDraw() { var b = $('play'); if (!b) return; var party = brModeP() && partyN() > 1 && state !== 'play'; var t = !party ? 'JOUER' : MMQ ? 'RECHERCHE…' : grpIsLead() ? 'JOUER (GROUPE)' : '👑 LE CHEF LANCE'; if (b.textContent !== t) b.textContent = t; b.classList.toggle('rdy', party && MYRDY); }
 function partyForward(go) { try { if (FB() && WGF.partyGo) WGF.partyGo(go); } catch (e) {} if (window.NET && NET.store) NET.store('grp/' + FR.id, { m: PARTY.m.map(function (q) { return q.n; }), t: Date.now(), go: go }, function () {}); }
 setInterval(function () { rdyDraw(); if (!brModeP() || partyN() < 2 || state !== 'menu' || !window.NET || !NET.list) { if (partyN() < 2 && MYRDY) MYRDY = false; return; }
   var now = Date.now(); if (now - RDYPOLL < 2500) return; RDYPOLL = now;
@@ -4810,7 +4810,7 @@ setInterval(function () { rdyDraw(); if (!brModeP() || partyN() < 2 || state !==
   NET.list('rdy/' + grpLead() + '/', function (L) { RDYL = {}; (L || []).forEach(function (o) { if (o && o.r && Date.now() - o.t < 180000) { RDYL[o.f || o.n] = 1; RDYL[o.n] = 1; } }); grpDraw();
     if (!grpIsLead() || !MYRDY || MMQ || state !== 'menu') return; var all = PARTY.m.every(function (q, i) { return i === 0 || RDYL[q.f] || RDYL[q.n]; });
     if (all) { toast('🚀 TOUT LE GROUPE EST PRÊT · RECHERCHE DE PARTIE…'); MYRDY = false; mmQueue(); } }); }, 600);
-function start() { if (brModeP() && partyN() > 1 && !GRPSTART && !BRGO_FRESH() && state !== 'play') { if (partyN() > TEAMSZ) { toast('👥 TON GROUPE (' + partyN() + ') EST TROP GRAND POUR ' + ['', 'SOLO', 'DUO', 'TRIO', 'SECTION'][TEAMSZ] + ' : choisis une équipe plus grande'); return; } rdySet(!MYRDY); return; }   /* GROUPE : chacun se met PRÊT, la recherche de partie se lance quand tout le monde est prêt (comme Fortnite) */
+function start() { if (brModeP() && partyN() > 1 && !GRPSTART && !BRGO_FRESH() && state !== 'play') { if (!grpIsLead()) { toast('👑 C\'EST TON CHEF QUI LANCE · tu le suis automatiquement'); return; } if (partyN() > TEAMSZ) { TEAMSZ = Math.min(4, partyN()); try { localStorage.setItem('wr_team', TEAMSZ); } catch (e) {} tmDraw(); tmSub(); toast('👥 ÉQUIPE RÉGLÉE SUR ' + ['', 'SOLO', 'DUO', 'TRIO', 'SECTION'][TEAMSZ] + ' POUR TON GROUPE'); } if (!grpIsLead()) { toast('👑 C\'EST TON CHEF QUI LANCE · tu le suis automatiquement'); return; } if (!MMQ) { toast('🚀 TU LANCES POUR TON GROUPE · RECHERCHE DE PARTIE…'); mmQueue(); } return; }   /* GROUPE : le CHEF lance, les autres suivent tout seuls (plus besoin de se mettre PRÊT) */
   if (grpHook()) return; MMBLOCK = false; if (mmWant()) { mmQueue(); return; } if (MMBLOCK) return; BRGO = null; try { BRGO = JSON.parse(localStorage.getItem('wr_brGo') || 'null'); if (BRGO && (Date.now() - BRGO.at > 60000 || BRGO.mode !== MODE)) BRGO = null; } catch (e) { BRGO = null; } if (BRGO && BRGO.map && BRGO.map !== MAP && MAPS[BRGO.map] && !CREA && !SURV) { try { localStorage.setItem('wr_crGo', '1'); } catch (e) {} goMap(BRGO.map, MODE, true); return; } BRN = !!BRGO && !CREA && !SURV; BRLEAD = BRN && BRGO.lead === FR.id; BRGONE = []; WARMI = false; if (WMESH) WMESH.visible = false; if ($('warmB')) $('warmB').hidden = true; gfxAniso.a = null; gfxAniso(GQ('tex')); NETTRY = false;
   initAudio(); music(false); tBefore = ST.t; lastCost = SURV || !RANKED ? 0 : entryCost(ST.t); ST.t = Math.max(0, ST.t - lastCost); saveST(); showStats();
   WAIT0 = performance.now(); MYRDY = false; reset(); state = 'play'; if (BRN && BRGO && BRGO.wend) warmStart(); $('lobby').hidden = true; $('end').hidden = true; $('pause').hidden = true; toast(MAPNAME);
