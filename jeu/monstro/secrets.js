@@ -39,6 +39,7 @@
     if (!F('masque')) return 'Tu as les 8 badges : la TOUR MISTRO des Terres Contaminées t\'est ouverte ! Le Masque, le chef des Brouilleurs, t\'attend au sommet. Fais le plein de RANIME et de potions !';
     if (!F('fin')) return 'Le Masque est tombé, mais MASTRO s\'est réveillé au sommet de la Tour. Calme-le pour sauver Mistro !';
     if (!F('roi')) return 'Mistro est sauvé ! Prends la ROUTE VICTOIRE après Oasis Dorada : la LIGUE MONSTRO t\'attend au bout (Conseil des 4 puis le Roi). Le Mariachi du Bourg a un cadeau pour toi.';
+    if (!F('got56') || !F('got57')) return 'Depuis que le Masque est tombé, deux légendaires sont revenus : TEMPESTOR au sommet du Mont Zébulon (Route 3, casse le rocher avec Éclate-Roc) et GLACIOR au fond de la Grotte Mistro. Ils sont niveau 56 : prépare-toi !';
     var n = 0; for (var k in S.caught) if (S.caught[k]) n++;
     if (n < NDEX) return 'Tu es une légende ! Il te manque ' + (NDEX - n) + ' monstros au Monstrodex. La LIGUE se rejoue autant que tu veux (sors du Palais et reviens). Les champions veulent une revanche, le Chasseur de Trésors du Bourg cache un trésor… et on dit que quelqu\'un attend au Palais.';
     return 'Tu as TOUT fait. Tous les monstros, tous les badges… Il ne te reste qu\'une chose : recommencer avec une autre équipe. Ou trouver le code secret. ↑↑↓↓…';

@@ -306,12 +306,12 @@ M('arene2', { name: 'Arène de Lagune', inside: 1, floor: 'g', floorV: 1, wall: 
 
 M('route3', { name: 'Route 3 · Mont Zébulon', music: 'desert', biome: 'desert', enc: { grass: [[80, 15, 18, 12], [85, 16, 19, 10], [83, 16, 19, 6], [79, 17, 19, 3], [11, 15, 18, 15], [18, 15, 18, 10], [20, 16, 19, 15], [27, 16, 19, 15], [33, 16, 19, 15], [42, 16, 19, 10], [23, 16, 18, 15], [24, 18, 20, 4], [63, 16, 19, 12], [64, 17, 19, 6]], snow: [[27, 18, 21, 40], [28, 20, 22, 10], [20, 18, 21, 25], [46, 18, 21, 25]] }, rows: [
   'XXXXXXXXXXXXXXXXXXXXXX',
-  'XnnnnnnnnnXXXXXXXXXXXX',
-  'XnnnnnnnnnXXXXXXXXXXXX',
-  'Xnnnn,,nnnXXXXXCCXXXXX',
-  'XnnK,,,nnnXXXXXCCXXXXX',
-  'XXXK.....nX....==....X',
-  'XXX......n.....==....X',
+  'X.........XXXXXXXXXXXX',
+  'X.........XXXXXXXXXXXX',
+  'X....,,...XXXXXCCXXXXX',
+  'X..K,,,...XXXXXCCXXXXX',
+  'XXXK......X....==....X',
+  'XXX............==....X',
   'X..,,,,..........,,,.X',
   'X..,,,,..r.......,,,.X',
   'X..,,,,..........,,,.X',
@@ -333,11 +333,11 @@ M('route3', { name: 'Route 3 · Mont Zébulon', music: 'desert', biome: 'desert'
   'XXXXXX=XXXXXXXXXXXXXXX'],
   edge: { s: { to: 'ville2', dx: 5 } },
   warps: [{ x: 15, y: 3, to: 'grotte', tx: 3, ty: 22 }, { x: 16, y: 3, to: 'grotte', tx: 4, ty: 22 }],
-  signs: { '2,12': 'MONT ZÉBULON\n↑ Grotte Mistro   ↖ Sommet enneigé\n« L\'orage gronde là-haut. Ne montez pas. »' },
+  signs: { '2,12': 'MONT ZÉBULON\n↑ Grotte Mistro   ↖ Sommet du Zébulon\n« On dit qu\'un oiseau-tonnerre s\'y posera quand la région sera sauvée. »' },
   npcs: [
     { id: 'r3a', x: 12, y: 13, dir: 2, look: 'hiker', trainer: { name: 'Montagnard Bob', team: [[21, 19], [20, 18], [36, 19]], money: 380, sight: 4 }, text: 'Ce mont est à moi !', win: 'Je redescends…' },
     { id: 'r3b', x: 18, y: 8, dir: 2, look: 'kid', trainer: { name: 'Karatéka Kenzo', team: [[33, 19], [34, 21]], money: 420, sight: 4 }, text: 'HAAA ! Mes poings sont prêts !', win: 'Aïe… mes poings…' },
-    { id: 'tempestor', x: 5, y: 2, dir: 0, mon: 56, lvl: 45, legend: 1, hideIf: 'got56' }]
+    { id: 'tempestor', x: 5, y: 2, dir: 0, mon: 56, lvl: 56, legend: 1, showIf: 'masque', hideIf: 'got56' }]
 });
 
 M('grotte', { name: 'Grotte Mistro', music: 'cave', battleBg: 'cave', dark: 1, enc: { cave: [[82, 21, 24, 6], [88, 20, 23, 4], [20, 20, 23, 25], [35, 20, 23, 15], [29, 21, 23, 15], [48, 21, 24, 15], [44, 21, 23, 10], [21, 22, 24, 10], [37, 21, 23, 4], [50, 20, 24, 1], [30, 22, 24, 5]] }, rows: [
@@ -370,7 +370,7 @@ M('grotte', { name: 'Grotte Mistro', music: 'cave', battleBg: 'cave', dark: 1, e
     { id: 'g3', x: 14, y: 18, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[66, 21], [68, 22]], money: 500, sight: 4, grunt: 1 }, text: 'On creuse pour trouver la Mère-Orbe !', win: 'Ma pioche est cassée…' },
     { id: 'vipere', x: 21, y: 10, dir: 2, look: 'boss', talk: 'vipere', hideIf: 'vipere' },
     { id: 'g4', x: 26, y: 6, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[69, 23], [70, 23]], money: 500, sight: 4, grunt: 1 }, text: 'Derrière moi : les Terres Contaminées. Notre maison !', win: 'Vas-y… tu vas respirer la brume.' },
-    { id: 'glacior', x: 3, y: 2, dir: 0, mon: 57, lvl: 45, legend: 1, hideIf: 'got57' },
+    { id: 'glacior', x: 3, y: 2, dir: 0, mon: 57, lvl: 56, legend: 1, showIf: 'masque', hideIf: 'got57' },
     { id: 'ctball', x: 27, y: 2, dir: 0, obj: 'ball', item: 'ct22' }]
 });
 
