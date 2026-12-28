@@ -2291,7 +2291,8 @@ var MON3D = (function () {
     // visage
     var host = fo.head; if (host) face(rig, host, { gap: fo.gap, ey: fo.ey, es: fo.es, st: fo.st || (has(f, 'brows') ? 'fierce' : has(f, 'sneaky') ? 'sleepy' : SP[id][5] >= 0 && SP[id][5] <= 25 ? 'cute' : 'big'), iris: fo.iris || irisOf(c), mouth: fo.mouth || (has(f, 'teeth') || has(f, 'fangs') ? 'fang' : 'smile'), my: fo.my, blush: fo.blush, oneEye: fo.oneEye, ms: fo.ms });
     if (has(f, 'skull') && host) decal(host, [0, .05, 1], .7, .75, skullTex());
-    try { sculpt(root, rig, id); } catch (e) { console.warn('sculpt', id, e); }
+    var GLB = window.MONGLB && MONGLB.HAS[id] && !/[?&]noglb/.test(location.search);
+    if (!GLB) try { sculpt(root, rig, id); } catch (e) { console.warn('sculpt', id, e); }
     // normalisation : pieds au sol, centré, hauteur cible
     root.updateMatrixWorld(true); var bb = new T.Box3(); root.traverse(function (o) { if (o.isMesh && !o.userData.outline && !o.userData.nobb) bb.expandByObject(o); });
     var h = bb.max.y - bb.min.y, target = d.b === 'legend' || d.b === 'ultra' ? 1.25 : (d.draw ? [.62, .8, 1.02][d.st || 0] || .7 : .62 + stg * .14 + (has(f, 'big') ? .06 : 0));
@@ -2301,13 +2302,21 @@ var MON3D = (function () {
     rig.root = inner; rig.h = target; rig.base = inner.position.clone(); rig.parts.forEach(function (p) { p.r0 = p.o.rotation.clone(); p.p0 = p.o.position.clone(); p.s0 = p.o.scale.clone(); });
     if (rig.body) { rig.b0 = rig.body.position.clone(); rig.bs0 = rig.body.scale.clone(); } if (rig.head) rig.h0 = rig.head.rotation.clone();
     rig.blinkT = 1 + Math.random() * 3; rig.blink = 0; try { furShells(inner, rig); } catch (e) { console.warn('fur', e); } rig.furDone = 1; CUR = null;
-    root.userData.rig = rig; return root;
+    root.userData.rig = rig; if (GLB) glbSwap(root, rig, id, shiny); return root;
   }
+  // modèle Blender : remplace le monstro dès qu'il est chargé
+  function glbSwap(root, rig, id, shiny) { MONGLB.load(id, function (g) { if (!g) return; var m = MONGLB.make(id, g, shiny), o = m.obj, bb = m.bb, h = bb.max.y - bb.min.y, k = rig.h * (rig.fly ? .8 : .9) / Math.max(.1, h);
+      o.scale.setScalar(k); o.position.set(-(bb.max.x + bb.min.x) / 2 * k, -bb.min.y * k, -(bb.max.z + bb.min.z) / 2 * k); var hold = new T.Group(); hold.add(o); root.add(hold); rig.root.visible = false; rig.gl = m; rig.glHold = hold;
+      o.traverse(function (q) { if (q.isMesh && !q.userData.outline) [].concat(q.material).forEach(function (mt) { mt.userData.em0 = mt.emissive.clone(); mt.userData.ei0 = mt.emissiveIntensity; rig.mats.push(mt); }); });
+      if (rig.onSculpt) try { rig.onSculpt(); } catch (e) { } }); }
   function skullTex() { if (TX.skull) return TX.skull; var c = cv(128), x = c.getContext('2d'); [-1, 1].forEach(function (s) { for (var p = 0; p < 8; p++) { x.fillStyle = ['#ff4fa8', '#ffd040', '#40c0ff', '#7ad850'][p % 4]; x.beginPath(); x.arc(64 + s * 30 + Math.cos(p * .785) * 18, 52 + Math.sin(p * .785) * 18, 6, 0, 7); x.fill(); } }); x.fillStyle = '#1a0f24'; x.beginPath(); x.moveTo(64, 70); x.lineTo(58, 82); x.lineTo(70, 82); x.fill(); x.fillStyle = '#ff4fa8'; x.beginPath(); x.arc(64, 16, 9, 0, 7); x.fill(); x.strokeStyle = '#1a0f24'; x.lineWidth = 3; x.beginPath(); x.moveTo(40, 96); x.quadraticCurveTo(64, 108, 88, 96); x.stroke(); for (var t = -3; t <= 3; t++) { x.beginPath(); x.moveTo(64 + t * 7, 96 + (3 - Math.abs(t))); x.lineTo(64 + t * 7, 106 + (3 - Math.abs(t))); x.stroke(); } return (TX.skull = tex(c)); }
 
   // ================================================================== ANIMATION
   // ex = excitation (0 au repos, jusqu'à ~1,5 pendant une attaque) ; act = 'atk' / 'hit' / null
-  function anim(rig, t, dt, ex, act) { ex = ex || 0; var sp = 1 + ex * 1.6, tt = t, br = Math.sin(tt * 2.3);
+  function animGL(rig, t, dt, ex, act) { var m = rig.gl, A = m.act; if (A.attack) { if ((ex > .35 || act === 'atk') && !m.atk) { m.atk = 1; A.attack.reset().setEffectiveWeight(1).fadeIn(.12).play(); A.idle.fadeOut(.15); }
+      else if (m.atk && !A.attack.isRunning()) { m.atk = 0; A.idle.reset().fadeIn(.25).play(); } }
+    if (A.idle) A.idle.timeScale = 1 + ex * .8; m.mixer.update(Math.min(.1, dt || .016)); if (rig.fly) rig.glHold.position.y = .1 + Math.sin(t * 1.6) * .05; }
+  function anim(rig, t, dt, ex, act) { if (rig.gl) return animGL(rig, t, dt, ex || 0, act); ex = ex || 0; var sp = 1 + ex * 1.6, tt = t, br = Math.sin(tt * 2.3);
     // petit geste de temps en temps (il se secoue / rebondit), comme un vrai animal qui attend
     var FG = rig.fg || (rig.fg = { t: 3 + Math.random() * 5, u: -1 }); FG.t -= dt; if (FG.t < 0 && FG.u < 0 && ex < .2) { FG.u = 0; FG.t = 5 + Math.random() * 6; } var fv = 0; if (FG.u >= 0) { FG.u += dt / .75; if (FG.u >= 1) FG.u = -1; else fv = Math.sin(FG.u * Math.PI * 2) * (1 - FG.u); }
     var gust = 1 + .45 * Math.sin(tt * .37) * Math.sin(tt * .23 + 1);
