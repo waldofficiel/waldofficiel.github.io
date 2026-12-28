@@ -217,7 +217,7 @@ def flame(name, base, h, w, lean=(0, 0, 0), twist=.6, seg=20):
     for i in range(seg):
         for j in range(m - 1):
             a = i * m + j; b2 = ((i + 1) % seg) * m + j; fs.append((a, a + 1, b2 + 1, b2))
-    o = mesh_obj(name, vs, fs); fixn(o); s = o.modifiers.new('sub', 'SUBSURF'); s.levels = 1; apply_all(o)
+    o = mesh_obj(name, vs, fs); s = o.modifiers.new('sub', 'SUBSURF'); s.levels = 1; apply_all(o)
     for p in o.data.polygons: p.use_smooth = True
     return o
 def fire_col(y0, y1):
@@ -338,3 +338,44 @@ def pine(name, base, h, w):  # petit sapin (tronc + 3 étages)
     for q in range(3):
         y0 = base[1] + h * (.2 + q * .25); P.append(lathe(name + str(q), [(.001, h * .38), (w * (1 - q * .25), 0), (w * (1 - q * .25) * .6, -.02), (.001, -.02)], c=(base[0], y0, base[2]), seg=10))
     return join(P, name)
+
+# ---------- poser sur la vraie surface du corps (lancer de rayon) : évite les yeux qui flottent
+def surf(M, c, yaw, pitch, g=None):
+    a = math.radians(yaw); b2 = math.radians(pitch); d = V((math.sin(a) * math.cos(b2), math.sin(b2), math.cos(a) * math.cos(b2)))
+    best = None
+    for o in getattr(M, 'done_objs', []) + [q[0] for q in getattr(M, 'wobjs', [])]:
+        org = V(c) + d * 3; dd = -d
+        ok, loc, nor, idx = o.ray_cast(G(*org), G(*dd) - G(0, 0, 0))
+        if ok:
+            p = V(J(loc)); n = V(J(nor)).normalized()
+            if best is None or (p - V(c)).dot(d) > (best[0] - V(c)).dot(d): best = (p, n)
+    return best or onE(c, (.3, .3, .3), yaw, pitch)
+def eyeS(M, c, yaw, pitch, size, bone='head', sink=.35, lid=0, lidcol=None, only=0, tilt=0, squash=.42):
+    for sd in ((only,) if only else (-1, 1)):
+        p, n = surf(M, c, sd * yaw, pitch)
+        e = ellN('eye%d' % sd, p - n * size[2] * sink, (size[0], size[1], size[2] * squash * 2.2), n, up=(sd * math.sin(math.radians(tilt)), 1, 0))
+        M.X(e, 'eyeL' if sd < 0 else 'eyeR', (1, 1, 1), bone)
+        if lid:
+            L = ellN('lid%d' % sd, p - n * size[2] * sink, (size[0] * 1.08, size[1] * 1.08, size[2] * squash * 2.3), n, up=(sd * math.sin(math.radians(tilt)), 1, 0))
+            bm = bmesh.new(); bm.from_mesh(L.data); cut = G(*(p + V((0, size[1] * (1 - lid * 2), 0))))
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < cut.z], context='VERTS'); bm.to_mesh(L.data); bm.free(); M.X(L, 'lid', lidcol or (.2, .1, .1), bone)
+def arcS(M, name, c, yaw0, yaw1, p0, p1, rad, matname, col, bone='head', n=9, lift=.005):
+    pts = []
+    for i in range(n):
+        t = i / (n - 1); p, nn = surf(M, c, yaw0 + (yaw1 - yaw0) * t, p0 + (p1 - p0) * t); pts.append(tuple(p + nn * lift))
+    return M.X(skin(name, pts, [rad * (.6 + .4 * math.sin(math.pi * i / (n - 1))) for i in range(n)], sub=1), matname, col, bone)
+
+# aile de chauve-souris / dragon : bras (2 os) + doigts + membrane festonnée
+def bat_wing(M, sd, n, S_, E_, W_, span, col_m, col_b, par='chest', fingers=4):
+    S_ = V(S_); E_ = V(E_); W_ = V(W_)
+    M.bone('wing1' + n, tuple(S_), tuple(E_), par); M.bone('wing2' + n, tuple(E_), tuple(W_), 'wing1' + n)
+    tips = []
+    for k in range(fingers):
+        a = math.radians(60 - k * 32); tip = W_ + V((sd * math.cos(a) * span * (1 - k * .12), math.sin(a) * span * (1 - k * .1) - .05, -.08 - k * .05)); tips.append(tip)
+    M.bone('wing3' + n, tuple(W_), tuple(tips[1]), 'wing2' + n)
+    bones = []
+    bn = skin('warm%d' % sd, [tuple(S_), tuple(E_), tuple(W_)], [.07, .05, .04], sub=1)
+    for k, t in enumerate(tips): bones.append(skin('wf%d%d' % (sd, k), [tuple(W_), tuple(W_.lerp(t, .5) + V((0, .03, 0))), tuple(t)], [.03, .02, .006], sub=1))
+    XW(M, join([bn] + bones, 'wb%d' % sd), 'horn', col_b, ['wing1' + n, 'wing2' + n, 'wing3' + n], .1)
+    mem = wing_membrane('wm%d' % sd, tuple(W_), [tuple(t) for t in tips], (tuple(S_ + V((0, -.05, -.05))), tuple(S_ + V((0, -.35, -.2)))), (0, 0, -1), nu=10, nv=6, sag=.06, scal=.2)
+    XW(M, mem, 'memb', col_m, ['wing1' + n, 'wing2' + n, 'wing3' + n, par], .12)
