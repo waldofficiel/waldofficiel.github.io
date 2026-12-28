@@ -158,11 +158,50 @@ footer b{font-family:var(--display);font-weight:400;color:var(--fg)}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,214,10,.18)}}
 .mos{display:block;margin-top:10px;font-size:13px;color:#d6c9f2}
 @media (prefers-reduced-motion:reduce){.mcta{animation:none}}
+
+/* DERNIÈRES VIDÉOS YOUTUBE (la plus récente en premier dans VIDS) */
+.yt{position:relative;border:1px solid var(--line);border-radius:18px;padding:14px;background:linear-gradient(160deg,rgba(255,59,92,.16),rgba(18,23,53,.9) 55%);box-shadow:0 0 0 1px rgba(255,59,92,.25),0 10px 40px rgba(255,59,92,.18)}
+.yt .new{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-size:13px;color:#fff;background:var(--live);border-radius:999px;padding:4px 12px;margin-bottom:10px;animation:ytp 1.6s ease-in-out infinite}
+@keyframes ytp{50%{box-shadow:0 0 18px rgba(255,59,92,.8)}}
+.yt .frame{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+.yt .frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt .ttl{margin:10px 2px 0;font-weight:700}
+.yt .go{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;padding:12px;border-radius:12px;background:var(--live);color:#fff;text-decoration:none;font-family:var(--display);font-size:15px}
+.yt .old{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.yt .old a{display:block;color:var(--fg);text-decoration:none;font-size:13px}
+.yt .old img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){.yt .new{animation:none}}
 </style>
 
 </head>
 <body>
 <div class="wrap">
+  <section class="yt" aria-labelledby="yt-t">
+    <span class="new">● NOUVELLE VIDÉO</span>
+    <h2 id="yt-t">Je suis de <em>RETOUR</em> sur YouTube</h2>
+    <div class="frame" id="ytF"></div>
+    <p class="ttl" id="ytT"></p>
+    <a class="go" id="ytL" href="#" target="_blank" rel="noopener">▶ Regarder sur YouTube</a>
+    <div class="old" id="ytO"></div>
+  </section>
+  <script>
+  // Ajouter chaque nouvelle vidéo EN PREMIER : ['id YouTube', 'titre']
+  var VIDS = [
+    ['gBs6dAsL_Y8', 'Je reviens sur YouTube après des années… (le retour de Wald Off)']
+  ];
+  (function () {
+    var v = VIDS[0], f = document.getElementById('ytF');
+    f.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + v[0] + '?rel=0" title="' + v[1].replace(/"/g, '&quot;') + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>';
+    document.getElementById('ytT').textContent = v[1];
+    document.getElementById('ytL').href = 'https://youtu.be/' + v[0];
+    var o = document.getElementById('ytO');
+    VIDS.slice(1, 7).forEach(function (w) {
+      var a = document.createElement('a'); a.href = 'https://youtu.be/' + w[0]; a.target = '_blank'; a.rel = 'noopener';
+      a.innerHTML = '<img src="https://i.ytimg.com/vi/' + w[0] + '/hqdefault.jpg" alt="" loading="lazy">'; a.appendChild(document.createTextNode(w[1])); o.appendChild(a);
+    });
+  })();
+  </script>
+
   <header class="hero">
     <figure class="photo">
       <img src="img/hero.jpg" alt="Wald off assis sur le pare-brise d'une Polo cabriolet, pot d'échappement qui sort du capot avec une boîte de conserve" width="1100" height="1498">
