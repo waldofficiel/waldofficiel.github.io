@@ -61,7 +61,11 @@ def fuse(objs, name, voxel=.012, smooth=6, target=24000):
         s = o.modifiers.new('sm', 'CORRECTIVE_SMOOTH'); s.iterations = smooth; s.factor = .5; s.use_only_smooth = True; s.smooth_type = 'LENGTH_WEIGHTED'
         apply_all(o)
     n = len(o.data.polygons)
-    if n > target:
+    if n > target * 1.15 and UNIFORM:  # maillage régulier : on refait le remaillage avec des voxels plus gros (pas de décimation = couleurs nettes)
+        r = o.modifiers.new('rm2', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel * math.sqrt(n / target); r.use_smooth_shade = True; apply_all(o)
+        s = o.modifiers.new('sm2', 'CORRECTIVE_SMOOTH'); s.iterations = max(3, smooth // 2); s.factor = .5; s.use_only_smooth = True; apply_all(o)
+        n = len(o.data.polygons)
+    if n > target * 1.15:
         d = o.modifiers.new('dc', 'DECIMATE'); d.ratio = target / n; apply_all(o)
     for p in o.data.polygons: p.use_smooth = True
     return o
@@ -207,6 +211,7 @@ def export(path):
 
 # ---------- plumes : cartes courbées (5 colonnes x n rangées), couleur base -> pointe + rachis
 FEATH = []
+UNIFORM = False
 def feather(base, d, nrm, L, w, c0, c1, c2=None, bend=.18, n=6):
     base = V(base); d = V(d).normalized(); nrm = V(nrm); nrm = (nrm - d * nrm.dot(d)).normalized(); side = d.cross(nrm).normalized()
     vs = []; cs = []; fs = []; cols = 5
