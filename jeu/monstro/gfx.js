@@ -936,6 +936,13 @@ var GFX = (function () {
     B.foe.visible = B.me.visible = false; B.foe.userData.sh.visible = B.me.userData.sh.visible = false;
     bcam.position.set(6, 4, 10); bcam.lookAt(1.4, 1, -2.5); B.camK = 0;
   }
+  // taille en combat : le monstro (ailes, queue, vol, attaques) doit toujours rentrer dans l'écran
+  var FITC = null;
+  function fitW(mdl, rig, w, px, pz, yaw, leg) { if (!MON3D.animBox) return { w: w, dx: 0 }; if (!FITC) FITC = new T.PerspectiveCamera(40, 854 / 480, .1, 200); FITC.aspect = W && H ? W / H : 854 / 480; FITC.position.copy(CAM0); FITC.lookAt(.4, .55, -1.6); FITC.updateProjectionMatrix(); FITC.updateMatrixWorld(true);
+    var F; try { F = MON3D.animBox(mdl, rig, false); } catch (e) { return { w: w, dx: 0 }; } var bb = F.bb, v = new T.Vector3(), cy = Math.cos(yaw), sy = Math.sin(yaw), py = .18 + (leg ? .48 : 0), near = pz > -1, dx = 0;
+    function test() { var r = { t: 0, l: 0, r: 0, b: 0 }; [bb.min.x, bb.max.x].forEach(function (x) { [bb.min.y, bb.max.y].forEach(function (y) { [bb.min.z, bb.max.z].forEach(function (z) { v.set(px + dx + (x * cy + z * sy) * w, py + y * w, pz + (-x * sy + z * cy) * w).project(FITC); if (v.y > .86) r.t = 1; if (v.x > .95) r.r = 1; if (v.x < -.95) r.l = 1; if (near && v.y < -.97) r.b = 1; }); }); }); return r; }
+    for (var it = 0; it < 40; it++) { var r = test(); if (!r.t && !r.l && !r.r && !r.b) break; if (r.l && !r.r && !r.t && dx < 1.4) { dx += .1; continue; } if (r.r && !r.l && !r.t && dx > -1.4) { dx -= .1; continue; } w *= .96; }
+    return { w: w, dx: dx }; }
   function placeSpr(s, x, z, w) { var hh = (s.userData.rig ? s.userData.rig.h : .7) * w * .5; s.userData.hh = hh; s.position.set(x, .18, z); s.userData.sh.position.set(x, .2, z + .1); s.userData.base = new T.Vector3(x, .18 + hh, z); s.userData.w = w; }
   function setMon(side, id, shiny) {
     var s = side === 'foe' ? B.foe : B.me;
@@ -946,7 +953,9 @@ var GFX = (function () {
     var w = side === 'foe' ? 3.5 : 2.9; if (leg) w *= 1.15; if (B.duo) w *= .78;
     s.scale.set(w, w, w); s.userData.w = w;
     s.userData.yaw = side === 'foe' ? -.55 : 2.4;
-    if (B.duo) { var dp = DPOS[side][s.userData.slot || 0]; placeSpr(s, dp[0], dp[1], w); } else if (side === 'foe') placeSpr(s, 3.1, -4.6, w); else placeSpr(s, -2.3, .9, w);
+    var PX = side === 'foe' ? [3.1, -4.6] : [-2.3, .9]; if (B.duo) PX = DPOS[side][s.userData.slot || 0];
+    var fw = fitW(mdl, rig, w, PX[0], PX[1], s.userData.yaw, leg); w = fw.w; s.scale.set(w, w, w); s.userData.w = w; placeSpr(s, PX[0] + fw.dx, PX[1], w);
+    rig.onSculpt = function () { if (s.userData.rig !== rig) return; var f2 = fitW(mdl, rig, w0, PX[0], PX[1], s.userData.yaw, leg); s.userData.w = f2.w; placeSpr(s, PX[0] + f2.dx, PX[1], f2.w); }; var w0 = side === 'foe' ? 3.5 : 2.9; if (leg) w0 *= 1.15; if (B.duo) w0 *= .78;
     s.visible = false; s.userData.sh.visible = false; // caché : enter()/arrive() le montrent avec leur animation
     if (s.userData.aura) { battle.remove(s.userData.aura); s.userData.aura = null; }
     var LGC = { 56: 0xffd840, 57: 0x90e8ff, 58: 0xff2848, 59: 0xffa8f0, 60: 0xc890ff, 75: 0x90ff50, 87: 0x40d8ff, 90: 0xffb050, 93: 0x40ffb0 }[id];

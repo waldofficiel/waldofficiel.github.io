@@ -2356,14 +2356,25 @@ var MON3D = (function () {
   // lueur (attaque, soin…) et transparence
   function glow(rig, v, col) { var C2 = new T.Color(col || 0xffffff); rig.mats.forEach(function (m) { if (m.userData.decal) return; if (!m.emissive) return; if (v > .01) { m.emissive.copy(C2); m.emissiveIntensity = v; } else { m.emissive.copy(m.userData.em0); m.emissiveIntensity = m.userData.ei0; } }); }
   function opacity(g, rig, v) { rig.mats.forEach(function (m) { m.transparent = v < .99 || !!m.userData.decal; m.opacity = v; }); g.traverse(function (o) { if (o.userData.outline) o.visible = v > .98 && !(o.parent && o.parent.userData.fusedOff); }); }
+  // cadrage : vraie taille du monstro (ailes, queue, perchoir, vol, animations) pour que rien ne soit coupé
+  var BV = new T.Vector3();
+  function realBox(g) { var bb = new T.Box3(); g.updateMatrixWorld(true); var PI = new T.Matrix4(); if (g.parent) PI.copy(g.parent.matrixWorld).invert(); var MM = new T.Matrix4(); g.traverse(function (o) { if (!o.isMesh || o.userData.outline || o.userData.fshell || o.userData.fusedOff) return; for (var p = o; p; p = p.parent) if (!p.visible) return; var pos = o.geometry.attributes.position; if (!pos) return; MM.multiplyMatrices(PI, o.matrixWorld); var st = Math.max(1, Math.floor(pos.count / 900)); for (var i = 0; i < pos.count; i += st) { BV.fromBufferAttribute(pos, i); if (o.isSkinnedMesh) o.boneTransform(i, BV); BV.applyMatrix4(MM); bb.expandByPoint(BV); } }); return bb; }
+  function animBox(g, rig, keep) { var ry = g.rotation.y, py = g.position.y; if (!keep) g.rotation.y = 0; var bb = new T.Box3();
+    for (var k = 0; k < 6; k++) { var ex = k === 4 || k === 5 ? 1.2 : 0; anim(rig, k * .61, .05, ex, ex ? 'atk' : null); if (rig.gl) rig.gl.mixer.update(.12); bb.union(realBox(g)); }
+    if (rig.gl) { var A = rig.gl.act; rig.gl.atk = 0; if (A.attack) A.attack.stop(); if (A.idle) A.idle.reset().play(); }
+    g.rotation.y = ry; g.position.y = py; if (!isFinite(bb.min.y)) bb.set(new T.Vector3(-rig.h * .5, 0, -rig.h * .5), new T.Vector3(rig.h * .5, rig.h, rig.h * .5));
+    var R = 0; [bb.min.x, bb.max.x].forEach(function (x) { [bb.min.z, bb.max.z].forEach(function (z) { R = Math.max(R, Math.hypot(x, z)); }); }); return { y0: bb.min.y, y1: bb.max.y, x: Math.max(-bb.min.x, bb.max.x), R: R, bb: bb }; }
+  // place la caméra des photos pour que tout le monstro rentre (marge comprise, même s'il tourne)
+  function fitCam(cam, g, rig, spin) { var F = rig.fb = animBox(g, rig, !spin), tn = Math.tan(cam.fov * Math.PI / 360), hy = (F.y1 - F.y0) / 2 * 1.1, hx = (spin ? F.R : F.x) * 1.1, cy = (F.y0 + F.y1) / 2, d = Math.max(hy, hx) / tn + (spin ? F.R : (F.bb.max.z)) ;
+    cam.position.set(0, cy + d * .06, d); cam.lookAt(0, cy, 0); cam.near = Math.max(.02, d - F.R * 2 - 1); cam.far = d + F.R * 2 + 5; cam.updateProjectionMatrix(); return F; }
   // photo du monstro (menus, Monstrodex) : rendu 3D sur fond transparent
   var PIC = {};
   function pic(R3, id, back, shiny, sz, sil) { var key = id + '|' + (back ? 1 : 0) + '|' + (shiny ? 1 : 0) + '|' + (sz || 256) + '|' + (sil || ''); if (PIC[key]) return PIC[key];
     var w = sz || 256, h = w, sc = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 50);
     sc.add(new T.HemisphereLight(0xffffff, 0x9090b0, .85)); var dl = new T.DirectionalLight(0xffffff, .95); dl.position.set(2, 4, 5); sc.add(dl);
     var g = build(id, shiny), rig = g.userData.rig; anim(rig, .6, 0, 0); g.rotation.y = back ? Math.PI + .5 : -.45; sc.add(g);
-    var hh = rig.h; cam.position.set(0, hh * .62, hh * 3.4 + .3); cam.lookAt(0, hh * .48, 0); var c = cv(w, h);
-    function draw() { if (sil) { var blk = new T.MeshBasicMaterial({ color: 0x05010a }), eyeM = new T.MeshBasicMaterial({ color: 0xffffff, map: eyeTex('glow', sil, false), transparent: true, alphaTest: .2, depthTest: false }); g.traverse(function (o) { if (!o.isMesh || o.userData.outline || o.userData.fusedOff || o.userData.fshell) return; if (rig.eyes.indexOf(o) >= 0) { if (o.material !== eyeM) { o.material = eyeM; o.renderOrder = 5; o.scale.multiplyScalar(1.02); } } else if (o.material && o.material.userData && o.material.userData.decal) o.visible = false; else if (o.isSkinnedMesh) { var bm = blk.clone(); bm.skinning = true; o.material = bm; } else o.material = blk; }); g.traverse(function (o) { if (o.userData.fshell) o.visible = false; }); }
+    var c = cv(w, h);
+    function draw() { fitCam(cam, g, rig, false); anim(rig, .6, 0, 0); if (sil) { var blk = new T.MeshBasicMaterial({ color: 0x05010a }), eyeM = new T.MeshBasicMaterial({ color: 0xffffff, map: eyeTex('glow', sil, false), transparent: true, alphaTest: .2, depthTest: false }); g.traverse(function (o) { if (!o.isMesh || o.userData.outline || o.userData.fusedOff || o.userData.fshell) return; if (rig.eyes.indexOf(o) >= 0) { if (o.material !== eyeM) { o.material = eyeM; o.renderOrder = 5; o.scale.multiplyScalar(1.02); } } else if (o.material && o.material.userData && o.material.userData.decal) o.visible = false; else if (o.isSkinnedMesh) { var bm = blk.clone(); bm.skinning = true; o.material = bm; } else o.material = blk; }); g.traverse(function (o) { if (o.userData.fshell) o.visible = false; }); }
       var rt = new T.WebGLRenderTarget(w, h), oc = R3.getClearColor(new T.Color()), oa = R3.getClearAlpha(); g.updateMatrixWorld(true); R3.setClearColor(0x000000, 0); R3.setRenderTarget(rt); R3.clear(); R3.render(sc, cam); R3.setRenderTarget(null); R3.setClearColor(oc, oa);
       var px = new Uint8Array(w * h * 4); R3.readRenderTargetPixels(rt, 0, 0, w, h, px); rt.dispose();
       var x = c.getContext('2d'), im = x.createImageData(w, h);
@@ -2376,7 +2387,7 @@ var MON3D = (function () {
   function live(R3, id, shiny, sz, t) { sz = sz || 256;
     var lk = id + '|' + (shiny ? 1 : 0); if (LIVE && LIVE.key !== lk && LIVEC[lk]) LIVE = LIVEC[lk];
     if (!LIVE || LIVE.key !== lk) { if (LIVE && !LIVEC[LIVE.key]) { LIVE.rt.dispose(); } var nk = Object.keys(LIVEC); if (nk.length > 3) { LIVEC[nk[0]].rt.dispose(); delete LIVEC[nk[0]]; } var sc = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 50); sc.add(new T.HemisphereLight(0xffffff, 0x9090b0, .85)); var dl = new T.DirectionalLight(0xffffff, .95); dl.position.set(2, 4, 5); sc.add(dl);
-      var g = build(id, shiny), rig = g.userData.rig; sc.add(g); var hh = rig.h; cam.position.set(0, hh * .62, hh * 3.4 + .3); cam.lookAt(0, hh * .48, 0);
+      var g = build(id, shiny), rig = g.userData.rig; sc.add(g); var hh = rig.h; fitCam(cam, g, rig, true); rig.onSculpt = function () { try { fitCam(cam, g, rig, true); } catch (e) { } };
       // légendaires : halo qui respire, anneau de runes et étincelles qui tournent autour
       var LGC = { 56: 0xffd840, 57: 0x90e8ff, 58: 0xff2848, 59: 0xffa8f0, 60: 0xc890ff, 75: 0x90ff50, 87: 0x40d8ff, 90: 0xffb050, 93: 0x40ffb0 }[id], aur = null;
       if (LGC) { aur = new T.Group(); var gc = cv(128, 128), gx = gc.getContext('2d'), col = new T.Color(LGC), cs = 'rgba(' + (col.r * 255 | 0) + ',' + (col.g * 255 | 0) + ',' + (col.b * 255 | 0) + ',';
@@ -2399,5 +2410,5 @@ var MON3D = (function () {
     for (var yy = 0; yy < w; yy++) { var r0 = (w - 1 - yy) * w * 4, r1 = yy * w * 4; for (var xx = 0; xx < w * 4; xx += 4) { d[r1 + xx] = GAM[px[r0 + xx]]; d[r1 + xx + 1] = GAM[px[r0 + xx + 1]]; d[r1 + xx + 2] = GAM[px[r0 + xx + 2]]; d[r1 + xx + 3] = px[r0 + xx + 3]; } }
     x.putImageData(im, 0, 0); return L.c; }
   var GAM = null;
-  return { build: build, anim: anim, glow: glow, opacity: opacity, pic: pic, live: live };
+  return { build: build, anim: anim, glow: glow, opacity: opacity, pic: pic, live: live, animBox: animBox };
 })();
