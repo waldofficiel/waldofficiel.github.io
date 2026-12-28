@@ -49,7 +49,7 @@ def lapin(st):
     b('root', (0, .35 if not star else .8, 0), (0, .55 if not star else 1.2, 0)); b('chest', b and M.B['root'][1], (0, hy - HR[1] * .7, .05), 'root'); b('neck', (0, hy - HR[1] * .7, .05), (0, hy - HR[1] * .5, .07), 'chest'); b('head', (0, hy - HR[1] * .5, .07), (0, hy + HR[1], .08), 'neck')
     if not star: M.E('b', (0, .42, 0), (.42, .4, .4), 'root')
     else:
-        M.E('b', (0, .85, 0), (.28, .25, .24), 'root'); M.E('b', (0, 1.25, .02), (.26, .32, .22), 'chest'); M.T('b', [(0, 1.5, .03), (0, 1.75, .06)], [.12, .11], 'neck')
+        M.E('b', (0, .86, 0), (.3, .26, .25), 'root'); M.E('b', (0, 1.22, .02), (.3, .34, .25), 'chest'); M.E('b', (0, 1.42, .05), (.32, .14, .2), 'chest'); M.T('b', [(0, 1.5, .03), (0, 1.75, .06)], [.13, .12], 'neck')
     M.E('b', HC, HR, 'head')
     for sd, n in ((-1, 'L'), (1, 'R')):
         base = V(onE(HC, HR, sd * 22, 62, -.03)[0]); droop = (not star and sd < 0)
@@ -59,12 +59,17 @@ def lapin(st):
             sh = (sd * .3, .55, .1); ha = (sd * .38, .42, .3); b('arm1' + n, sh, ha, 'chest'); M.T('b', [sh, ha], [.07, .06], 'arm1' + n)
             b('foot' + n, (sd * .2, .15, .1), (sd * .22, .04, .4), 'root'); M.E('b', (sd * .22, .06, .22), (.12, .07, .2), 'foot' + n)
         else:
-            sh = (sd * .24, 1.45, .04); el = (sd * .42, 1.2, .15); ha = (sd * .55, 1.45, .25); b('arm1' + n, sh, el, 'chest'); b('arm2' + n, el, ha, 'arm1' + n); M.T('b', [sh, el, ha], [.06, .05, .045], ['arm1' + n, 'arm2' + n])
+            sh = (sd * .24, 1.45, .04); el = (sd * .42, 1.2, .15); ha = (sd * .55, 1.45, .25); b('arm1' + n, sh, el, 'chest'); b('arm2' + n, el, ha, 'arm1' + n); M.T('b', [sh, el, ha], [.075, .06, .05], ['arm1' + n, 'arm2' + n]); M.E('b', ha, (.075, .07, .07), 'arm2' + n)
             hp = (sd * .15, .82, 0); kn = (sd * .2, .45, .12); an = (sd * .18, .08, 0); b('leg1' + n, hp, kn, 'root'); b('leg2' + n, kn, an, 'leg1' + n)
             M.Mu('b', hp, kn, .12, .13, 'leg1' + n); M.T('b', [kn, an], [.08, .06], 'leg2' + n); M.E('b', (sd * .18, .06, .15), (.1, .06, .22), 'leg2' + n)
     M.chain('tail', [(0, .35 if not star else .82, -.38 if not star else -.22), (0, .38 if not star else .85, -.5 if not star else -.32)], 'root'); M.E('b', (0, .38 if not star else .85, -.42 if not star else -.27), (.1, .1, .1), 'tail1')
     def pc(x, y, z, v):
         c = WH
+        if star and 1.0 < y < 1.58 and abs(x) < .4 and not (abs(x) < .07 and z > .1):  # veste à paillettes
+            c = mix(lin('#8a3ae0'), lin('#d080ff'), .5 + .5 * math.sin(x * 60) * math.sin(y * 60 + z * 40))
+            if nz(x, y, z, 30) > .7: c = lin('#fff0a0')
+        if star and y < .13: c = mix(lin('#ff4ab0'), WH, sstep(.09, .12, y))  # baskets
+        if star and y > 1.0 and z > .12 and abs(x) < .07: c = lin('#fff4fa')  # col
         if abs(x) > .05 and y > hy + HR[1] * .4 and z > 0: c = mix(c, PK, .0)
         return mix(c, lin('#e8e0f0'), sstep(0, -.3, z) * .5)
     M.body('b', pc, voxel=.011, smooth=10, target=9000)
@@ -78,9 +83,10 @@ def lapin(st):
     else:
         for sd in (-1, 1):
             p, nn = surf(M, HC, sd * 30, 6); M.X(ellN('gl%d' % sd, p + nn * .02, (.11, .1, .02), nn), 'glass', lin('#ff5ab8'), 'head')
-        M.X(skin('vest', [(0, 1.15, .0), (0, 1.5, .02)], [(.3, .26), (.3, .24)], sub=2), 'cloth', lambda x, y, z, v: lin('#c070ff') if (int(x * 30) + int(y * 30)) % 3 else lin('#fff0a0'), 'chest')
+        for q in range(5): M.X(ellN('btn%d' % q, (0, 1.12 + q * .08, .27 - abs(q - 2) * .01), (.018, .018, .01), V((0, 0, 1))), 'gold', lin('#ffd040'), 'chest')
+        p, nn = surf(M, HC, -78, 10); M.X(tor('ring', p + nn * .01 + V((0, -.06, 0)), .03, .008, V((1, 0, 0))), 'gold', lin('#ffd040'), 'head')
         M.X(tor('belt', (0, .95, 0), .27, .035, (0, 1, 0)), 'gold', lin('#ffc830'), 'root')
-    M.finish(idle_gen(dict(head=6, arm=8, ear=12, bob=.04 if not star else .02)), attack_gen('lunge' if not star else 'punch'))
+    M.finish(idle_gen(dict(head=6, arm=8, ear=12, bob=.04 if not star else .02)), attack_gen('lunge' if not star else 'spin'))
 def scorp():
     M = Mon(63, seed=63); b = M.bone; PU = lin('#8a4ac0'); PU2 = lin('#4a2a7a'); GN = lin('#a0ff40')
     b('root', (0, .4, -.3), (0, .42, .1)); b('chest', (0, .42, .1), (0, .45, .45), 'root'); b('head', (0, .45, .45), (0, .5, .8), 'chest')
