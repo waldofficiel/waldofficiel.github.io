@@ -38,6 +38,20 @@ def canid(st):
     if st == 48:
         p, nn = surf(M, HC, 0, 40); moon = tor('moon', p + nn * .01, .07, .02, nn); bm = bmesh.new(); bm.from_mesh(moon.data); cc = G(*(p + V((.04, 0, 0))))
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.co - cc).length < .06], context='VERTS'); bm.to_mesh(moon.data); bm.free(); M.X(moon, 'glow', lin('#e0f0ff'), 'head')
+        # crinière de l'ombre : mèches sombres à pointes bleu nuit (cou, épaules, dos, queue)
+        rnd = random.Random(48); a0, t0 = M.B['neck']; ch = M.B['chest'][0]
+        for q in range(220):
+            t = rnd.random(); c = a0.lerp(t0, t) if q < 150 else ch.lerp(M.B['root'][0], rnd.random())
+            ph = rnd.uniform(-2.4, 2.4); d = V((math.sin(ph), math.cos(ph) * .8 + .2, 0)).normalized()
+            if q >= 150: d = V((math.sin(ph) * .6, 1, 0)).normalized()
+            p_ = c + d * (.24 if q < 100 else .22); dir_ = (d * .7 + V((0, -.2, -1))).normalized()
+            feather(tuple(p_), tuple(dir_), tuple(d), rnd.uniform(.22, .38) * (1.3 if q < 100 else .8), rnd.uniform(.06, .085), lin('#1a1a30'), lin('#3a3a60'), lin('#8a9ae0'), bend=-.05)
+        for k, bn in enumerate(('tail1', 'tail2', 'tail3')):
+            a, tt = M.B[bn]
+            for q in range(22):
+                ph = rnd.uniform(-3.14, 3.14); d = V((math.sin(ph), math.cos(ph), 0)); p_ = a.lerp(tt, rnd.random()) + d * (.1 - k * .02)
+                feather(tuple(p_), tuple(((tt - a).normalized() + d * .4).normalized()), tuple(d), .2, .06, lin('#1a1a30'), lin('#3a3a60'), lin('#8a9ae0'), bend=-.03)
+        fm = feather_mesh('mane', .006); XW(M, fm, 'feaMane', None, ['neck', 'chest', 'root', 'tail1', 'tail2', 'tail3', 'head'], .14)
     if st == 82:
         FL = []
         for q in range(9):

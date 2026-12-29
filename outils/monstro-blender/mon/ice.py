@@ -54,6 +54,19 @@ def yeti():
         hb = V((sd * .26, 2.45, .35)); M.X(cone('horn%d' % sd, tuple(hb), tuple(hb + V((sd * .3, .32, -.1))), .09, bend=(sd * .1, .08, 0)), 'horn', lin('#e8e0d0'), 'head')
         ha = M.B['arm2' + ('L' if sd < 0 else 'R')][1]
         for q in range(4): M.X(cone('cl%d%d' % (sd, q), tuple(ha + V((sd * (q - 1.5) * .07, -.18, .14))), tuple(ha + V((sd * (q - 1.5) * .08, -.3, .22))), .03, bend=(0, -.03, .02)), 'claw', lin('#2a3040'), 'arm2' + ('L' if sd < 0 else 'R'))
+    # pelage : mèches qui tombent sur tout le corps
+    rnd = random.Random(28); SEGS = [((0, .95, 0), (.5, .38, .42)), ((0, 1.4, .08), (.62, .52, .48)), ((0, 1.85, .2), (.58, .36, .42))]
+    for sd in (-1, 1):
+        SEGS += [(tuple(V((sd * .58, 1.9, .15)).lerp(V((sd * .88, 1.35, .25)), t)), (.24, .24, .24)) for t in (.3, .7)]
+        SEGS += [(tuple(V((sd * .88, 1.35, .25)).lerp(V((sd * .85, .85, .4)), t)), (.22, .22, .22)) for t in (.3, .7)]
+        SEGS += [(tuple(V((sd * .3, .9, 0)).lerp(V((sd * .38, .5, .12)), t)), (.28, .28, .28)) for t in (.3, .8)]
+    for c, r in SEGS:
+        for q in range(90 if r[0] > .4 else 30):
+            th = rnd.uniform(.35, 2.7); ph = rnd.uniform(-3.14, 3.14); d = V((math.sin(th) * math.sin(ph), math.cos(th), math.sin(th) * math.cos(ph)))
+            if c[1] > 1.6 and d.z > .55 and abs(d.x) < .5 and d.y > -.2: continue  # pas sur la poitrine/visage
+            p_ = V(c) + V((d.x * r[0], d.y * r[1], d.z * r[2])) * .97; dir_ = (d * .35 + V((0, -1, 0))).normalized()
+            feather(tuple(p_), tuple(dir_), tuple(d), rnd.uniform(.18, .3), rnd.uniform(.05, .075), lin('#a8c4e0'), SN, lin('#f4f8ff'), bend=-.06)
+    fm = feather_mesh('fur', .006); XW(M, fm, 'feaFur', None, ['root', 'spine', 'chest', 'arm1L', 'arm2L', 'arm1R', 'arm2R', 'leg1L', 'leg1R'], .14)
     M.X(ellN('nose', (0, 2.18, .78), (.06, .04, .04), V((0, .2, 1))), 'nose', lin('#3a4a6a'), 'head')
     M.finish(idle_gen(dict(head=4, arm=5, breath=.03)), attack_gen('roar'))
 floc(); yeti()

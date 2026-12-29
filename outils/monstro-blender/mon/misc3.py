@@ -20,7 +20,14 @@ def vase():
         a = q / 10 * 6.283; p = V(mo) + V((math.cos(a) * .26, 0, math.sin(a) * .26))
         M.X(cone('t%d' % q, tuple(p), tuple(p + V((-math.cos(a) * .03, .12, -math.sin(a) * .03))), .03), 'tooth', lin('#f4ecd8'), 'head', smooth=False)
     eyeS(M, (0, .7, 0), 28, 5, (.11, .12, .06), sink=.3)
-    arcS(M, 'smile', (0, .7, 0), -22, 22, -10, -10, .014, 'mouth', (.15, .03, .05))
+    p, nn = surf(M, (0, .7, 0), 0, -13); M.X(ellN('gape', p + nn * .004, (.14, .055, .012), nn), 'mouthIn', lin('#3a0a1a'), 'chest'); M.X(ellN('gtong', p + nn * .008 + V((0, -.02, 0)), (.07, .025, .008), nn), 'tongue', lin('#e85a7a'), 'chest')
+    for sd in (-1, 1):  # sourcils froncés, crocs, anses-bras, coulures de boue
+        arcS(M, 'br%d' % sd, (0, .7, 0), sd * 10, sd * 36, 17, 13, .02, 'brow', lin('#4a2a14'))
+        p, nn = surf(M, (0, .7, 0), sd * 6, -10.5); M.X(cone('fg%d' % sd, tuple(p + nn * .012), tuple(p + nn * .012 + V((0, -.055, .01))), .022), 'tooth', lin('#f4ecd8'), 'chest', smooth=False)
+        M.X(tor('handle%d' % sd, (sd * .6, .78, 0), .16, .045, (0, 0, 1)), 'body', lin('#b0582c'), 'chest')
+    for q in range(7):
+        a = q / 7 * 6.283 + .3; r0 = .3; top = V((math.sin(a) * r0, 1.12, math.cos(a) * r0)); L = .18 + (q % 3) * .1
+        M.X(skin('drip%d' % q, [tuple(top), tuple(top + V((math.sin(a) * .2, -L, math.cos(a) * .2)))], [.04, .055], sub=2), 'mud', BR, 'chest')
     BU = [ellN('bu%d' % q, (math.cos(q * 2.2) * .5, .5 + q * .15, math.sin(q * 2.2) * .5), (.05,) * 3, V((0, 1, 0))) for q in range(5)]
     M.X(join(BU, 'bub'), 'toxic', lin('#c080ff'), 'root')
     def idle(t, pb): rot(pb, 'head', x=-6 * S(t)); pb['chest'].scale = (1 + .04 * S(t * 2), 1 - .03 * S(t * 2), 1 + .04 * S(t * 2))

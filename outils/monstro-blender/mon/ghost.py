@@ -60,9 +60,19 @@ def brum():
     for p, r in puffs: M.E('b', p, (r, r * .9, r), 'chest' if p[1] > .7 else 'root')
     M.body('b', lambda x, y, z, v: mix(mix(PU2, PU, sstep(.2, 1.4, y)), GN, sstep(.7, .95, nz(x, y, z, 5)) * .5), voxel=.013, smooth=10, target=9000)
     c = (0, .98, 0); eyeS(M, c, 26, 6, (.11, .12, .06), sink=.3, tilt=-10, lid=.2, lidcol=PU2)
-    arcS(M, 'mouth', c, -24, 24, -24, -24, .014, 'mouth', (.1, .02, .05))
+    p, nn = surf(M, c, 0, -22); M.X(ellN('gape', p + nn * .004, (.2, .07, .012), nn), 'mouthIn', lin('#1a0a20'), 'chest')
+    for k in (-2, -1, 0, 1, 2):
+        q, nq = surf(M, c, k * 6, -18.5); M.X(cone('tt%d' % k, tuple(q + nq * .01), tuple(q + nq * .01 + V((0, -.05 - (abs(k) == 1) * .02, .01))), .02), 'tooth', lin('#f0ffe0'), 'chest', smooth=False)
+    for sd in (-1, 1):  # sourcils de nuage
+        arcS(M, 'br%d' % sd, c, sd * 10, sd * 36, 20, 15, .02, 'brow', PU2)
+    WS = []  # volutes de fumée toxique qui traînent en bas
+    for q in range(6):
+        a = q / 6 * 6.283; base = V((math.cos(a) * .3, .3, math.sin(a) * .25)); pts = [tuple(base)]
+        for k in range(1, 4): pts.append(tuple(base + V((math.cos(a + k * .8) * .08 * k, -.12 * k, math.sin(a + k * .8) * .08 * k))))
+        WS.append(skin('ws%d' % q, pts, [.09, .07, .045, .015], sub=1))
+    M.X(join(WS, 'wisps'), 'toxic', lambda x, y, z, v: mix(GN, PU, sstep(.3, -.1, y)), 'root')
     BU = [ellN('bu%d' % q, (math.cos(q * 1.9) * .6, .4 + q * .14, math.sin(q * 1.9) * .4), (.06 + .02 * (q % 3),) * 2 + (.06 + .02 * (q % 3),), V((0, 1, 0))) for q in range(8)]
-    M.X(join(BU, 'bub'), 'toxic', GN, 'root'); M.X(ellN('heart', (0, .78, .44), (.1, .1, .04), V((0, 0, 1))), 'toxic', lin('#b0ff60'), 'chest')
+    M.X(join(BU, 'bub'), 'toxic', GN, 'root')
     M.finish(idle_gen(dict(head=5, bob=.1, breath=.05)), attack_gen('lunge', .7))
 def calav():
     M = Mon(79, seed=79); b = M.bone; H = 1.6; ghost_rig(M, H)

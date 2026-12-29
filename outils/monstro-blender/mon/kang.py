@@ -44,18 +44,22 @@ def mole(st):
     GR = lin('#6a5a6e') if not arm_ else lin('#5a5060'); GR2 = lin('#3a3040'); PK = lin('#ff8aa8')
     hy = 1.0 if not arm_ else 1.6; HC = (0, hy, .28); HR = (.34, .3, .34) if not arm_ else (.36, .32, .36)
     b('root', (0, .3, -.1), (0, .6, 0)); b('chest', (0, .6, 0), (0, hy - .2, .15), 'root'); b('head', (0, hy - .2, .15), (0, hy + .3, .3), 'chest')
-    M.E('b', (0, .4, -.1), (.42, .38, .45) if not arm_ else (.5, .42, .5), 'root'); M.E('b', (0, hy - .35, .1), (.38, .32, .36) if not arm_ else (.5, .42, .45), 'chest'); M.E('b', HC, HR, 'head')
-    if arm_: M.E('b', (0, .85, -.02), (.52, .45, .48), 'chest')
-    M.T('b', [(0, hy - .05, HC[2] + .25), (0, hy - .08, HC[2] + .52)], [.13, .09], 'head')
+    if not arm_: M.E('b', (0, .4, -.1), (.42, .38, .45), 'root'); M.E('b', (0, hy - .35, .1), (.38, .32, .36), 'chest')
+    else: M.O('b', lathe('trunk', [(.001, .02), (.36, .06), (.52, .3), (.56, .6), (.52, .95), (.44, 1.25), (.3, 1.48), (.001, 1.55)], c=(0, 0, -.02), sz=.92), 'chest')
+    M.E('b', HC, HR, 'head')
+    if not arm_: M.T('b', [(0, .42, -.08), (0, .8, -.02)], [.4, .36], ['root', 'chest'])
+    M.T('b', [(0, hy - .02, HC[2] + .2), (0, hy - .06, HC[2] + .45), (0, hy - .08, HC[2] + .58)], [.16, .1, .07], 'head')
     for sd, n in ((-1, 'L'), (1, 'R')):
-        sh = (sd * (.32 if not arm_ else .45), hy - .32, .15); ha = (sd * (.55 if not arm_ else .78), hy - .5, .4)
+        sh = (sd * (.32 if not arm_ else .3), hy - .32, .12); ha = (sd * (.55 if not arm_ else .78), hy - .5, .4)
         b('arm1' + n, sh, ha, 'chest'); M.T('b', [sh, ha], [.12, .11] if not arm_ else [.17, .15], 'arm1' + n)
-        M.E('b', ha, (.2, .08, .2) if not arm_ else (.25, .1, .25), 'arm1' + n, rot=(0, 0, sd * 30))
+        M.E('b', ha, (.24, .07, .26) if not arm_ else (.3, .09, .3), 'arm1' + n, rot=(0, 0, sd * 55))
         b('foot' + n, (sd * .25, .2, 0), (sd * .28, .04, .3), 'root'); M.E('b', (sd * .28, .06, .18), (.13, .06, .18), 'foot' + n)
     M.chain('tail', [(0, .3, -.55), (0, .25, -.75)], 'root'); M.T('b', [(0, .3, -.52), (0, .25, -.75)], [.06, .03], 'tail1')
     def pc(x, y, z, v):
         c = mix(GR, GR2, sstep(0, -.4, z) * .5)
         if z > .3 and y < hy - .2 and abs(x) < .3: c = mix(c, lin('#8a7a8e'), .5)
+        if z > HC[2] + .18 and y > hy - .2: c = mix(c, lin('#d8a0b0'), sstep(HC[2] + .18, HC[2] + .5, z) * .8)  # museau rose
+        c = mix(c, GR2, max(0, nz(x * 3, y * 3, z * 3, 40) - .3) * .5)  # velours
         if arm_ and (int(x * 6 + 10) + int(y * 6)) % 2 == 0 and z < .2 and y > .4: c = mix(c, GR2, .4)
         return c
     M.body('b', pc, voxel=.012, smooth=10, target=10000)
@@ -65,6 +69,10 @@ def mole(st):
     for q in range(11):
         a = q / 11 * 6.283; ST.append(cone('st%d' % q, tuple(V(nose) + V((math.cos(a) * .04, math.sin(a) * .04, .02))), tuple(V(nose) + V((math.cos(a) * .13, math.sin(a) * .13, .06))), .022))
     M.X(join(ST, 'star'), 'nose', PK, 'head')
+    for sd, n in ((-1, 'L'), (1, 'R')):  # paumes roses tournées vers l'extérieur + moustaches
+        ha = V(M.B['arm1' + n][1]); M.X(ellN('palm%d' % sd, ha + V((sd * .03, .05, .02)), ((.2 if not arm_ else .25), .015, .2), V((sd * .6, .8, 0))), 'palm', PK, 'arm1' + n)
+        for q in range(3):
+            w0 = V((sd * .08, hy - .07 + (q - 1) * .03, HC[2] + .48)); M.X(skin('wh%d%d' % (sd, q), [tuple(w0), tuple(w0 + V((sd * .3, (q - 1) * .06, -.05)))], [.006, .002], sub=1), 'whisk', lin('#f0e8f0'), 'head')
     arcS(M, 'mouth', (0, hy - .05, HC[2] + .3), -14, 14, -40, -40, .009, 'mouth', (.15, .03, .05))
     for sd, n in ((-1, 'L'), (1, 'R')):
         ha = M.B['arm1' + n][1]

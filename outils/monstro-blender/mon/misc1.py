@@ -39,18 +39,32 @@ def medu():
     bm.to_mesh(bell.data); bm.free()
     M.X(bell, 'body', lambda x, y, z, v: mix(PK2, PK, sstep(1.0, 1.5, y)), 'chest'); M.done_objs = [bell]
     eyeS(M, (0, 1.25, 0), 28, 8, (.1, .11, .05), sink=.3, bone='head')
-    arcS(M, 'mouth', (0, 1.25, 0), -16, 16, -10, -10, .011, 'mouth', (.2, .05, .12), bone='head')
-    for q in range(7): p, nn = surf(M, (0, 1.25, 0), q * 51, 40); M.X(ellN('dot%d' % q, p, (.035, .035, .01), nn), 'glow', GL, 'chest')
-    for k in range(8):
-        a = k / 8 * 6.283; pts = [(math.cos(a) * .42, 1.0, math.sin(a) * .42)]
-        for q in range(1, 5): pts.append((math.cos(a) * (.42 + q * .03) + math.sin(q * 1.3 + k) * .05, 1.0 - q * .2, math.sin(a) * (.42 + q * .03)))
-        names = M.chain('tail%d_' % k, pts, 'root') if False else None
-        M.X(skin('tn%d' % k, pts, [.05, .04, .03, .02, .008], sub=1), 'body', lambda x, y, z, v: mix(PK, PK2, sstep(1.0, .2, y)), 'root')
-    for k in range(4):
-        a = k / 4 * 6.283 + .4; pts = [(math.cos(a) * .12, .98, math.sin(a) * .12), (math.cos(a) * .2, .7, math.sin(a) * .2), (math.cos(a) * .15, .45, math.sin(a) * .15)]
-        M.X(skin('oa%d' % k, pts, [(.09, .02), (.08, .02), (.05, .015)], sub=1), 'body', PK2, 'root')
-    def idle(t, pb): rot(pb, 'chest', x=3 * S(t)); pb['root'].location = (0, .08 * S(t), 0); pb['chest'].scale = (1 + .05 * S(t * 2), 1 - .04 * S(t * 2), 1 + .05 * S(t * 2))
-    def att(t, pb): r = math.sin(t * math.pi); pb['chest'].scale = (1 - .15 * r, 1 + .2 * r, 1 - .15 * r); rot(pb, 'root', x=-10 * r)
+    arcS(M, 'm1', (0, 1.25, 0), -12, 0, -9, -12, .011, 'mouth', (.2, .05, .12), bone='head'); arcS(M, 'm2', (0, 1.25, 0), 0, 12, -12, -9, .011, 'mouth', (.2, .05, .12), bone='head')
+    for q in range(16):  # couronne de points lumineux sur le bord + taches sur le dessus
+        yy = q * 22.5 + 11
+        if yy < 60 or yy > 300: continue
+        p, nn = surf(M, (0, 1.1, 0), yy, -14 if q % 2 else -4); M.X(ellN('rim%d' % q, p + nn * .004, (.028, .028, .01), nn), 'glow', GL, 'chest')
+    for q in range(9): p, nn = surf(M, (0, 1.25, 0), q * 40 + 20, 60 + (q % 3) * 8); M.X(ellN('dot%d' % q, p + nn * .004, (.03, .03, .01), nn), 'glow', lin('#ffe0ff'), 'chest')
+    TB = []
+    for k in range(10):
+        a = k / 10 * 6.283; pts = [(math.cos(a) * .44, 1.0, math.sin(a) * .44)]
+        for q in range(1, 6): pts.append((math.cos(a) * (.44 + q * .02) + math.sin(q * 1.3 + k) * .04, 1.0 - q * .18, math.sin(a) * (.44 + q * .02)))
+        names = M.chain('tn%d_' % k, pts, 'root'); TB.append(names)
+        XW(M, skin('tn%d' % k, pts, [.045, .04, .032, .024, .016, .006], sub=1), 'body', lambda x, y, z, v: mix(PK, PK2, sstep(1.0, .2, y)), names, .1)
+    for k in range(4):  # bras buccaux à volants
+        a = k / 4 * 6.283 + .4; pts = [(math.cos(a) * .1, .98, math.sin(a) * .1), (math.cos(a) * .18, .72, math.sin(a) * .18), (math.cos(a) * .14, .48, math.sin(a) * .14), (math.cos(a) * .2, .3, math.sin(a) * .2)]
+        names = M.chain('oa%d_' % k, pts, 'root'); TB.append(names)
+        o = skin('oa%d' % k, pts, [(.1, .02), (.1, .02), (.08, .02), (.03, .01)], sub=2); bm = bmesh.new(); bm.from_mesh(o.data)
+        for v in bm.verts: p = J(v.co); v.co.x += .025 * math.sin(p[1] * 40); v.co.y += .025 * math.cos(p[1] * 40)
+        bm.to_mesh(o.data); bm.free(); XW(M, o, 'frill', lambda x, y, z, v: mix(PK2, lin('#ffd0f0'), .5 + .5 * math.sin(y * 30)), names, .1)
+    def idle(t, pb):
+        rot(pb, 'chest', x=3 * S(t)); pb['root'].location = (0, .08 * S(t), 0); pb['chest'].scale = (1 + .05 * S(t * 2), 1 - .04 * S(t * 2), 1 + .05 * S(t * 2))
+        for k, names in enumerate(TB):
+            for i, n in enumerate(names): rot(pb, n, x=(6 + i * 3) * S(t * 2 - i * .12 + k * .1), z=(4 + i * 2) * S(t * 2 - i * .15 + k * .37 + .25))
+    def att(t, pb):
+        r = math.sin(t * math.pi); pb['chest'].scale = (1 - .15 * r, 1 + .2 * r, 1 - .15 * r); rot(pb, 'root', x=-10 * r)
+        for names in TB:
+            for i, n in enumerate(names): rot(pb, n, x=-25 * r)
     M.finish(idle, att)
 def mimi():
     M = Mon(49, seed=49); b = M.bone; ST = lin('#8a8478'); ST2 = lin('#5a554e'); MO = lin('#6aa040')
