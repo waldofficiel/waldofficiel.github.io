@@ -62,17 +62,25 @@ var GFX = (function () {
   var removable = {};
   var FL = {};
   function groundCanvas(m) {
-    var c = ART.cv(m.w * 32, m.h * 32), x = c.getContext('2d');
+    var TS = m.inside ? 32 : Math.max(32, Math.min(GQ === 0 ? 64 : 96, Math.floor(4096 / Math.max(m.w, m.h)))), c = ART.cv(m.w * TS, m.h * TS), x = c.getContext('2d'), KD = [], PATS = {};
+    function pat(k) { if (PATS[k]) return PATS[k]; var src = ART.tile(k, 0), p = x.createPattern(src, 'repeat'); try { p.setTransform(new DOMMatrix().scale(TS * 2 / src.width)); } catch (e) { } return (PATS[k] = p); }
     for (var y = 0; y < m.h; y++) for (var i = 0; i < m.w; i++) {
       var t = m.rows[y][i], k;
       if ('YLWRZ'.indexOf(t) >= 0) { var nb = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0]].map(function (d) { var r = m.rows[y + d[1]]; return r && r[i + d[0]]; }).filter(function (q) { return q && 'YLWRZ=HDS#X'.indexOf(q) < 0; }); t = nb[0] || '.'; }
       if (m.inside) k = (t === 'O') ? 'path' : m.floor === '_' ? 'floor' : m.floor === 't' ? 'tilefloor' : m.floor === 'g' ? 'gymfloor' : m.floor === 'v' ? 'tower' : 'floor';
       else { k = TILEC[t] || 'grass'; if (m.id === 'grotte' && (t === 'X' || t === 'r')) k = 'cave'; if (t === 'C' && !m.dark && m.id !== 'grotte') k = m.biome === 'desert' ? 'sand' : 'path'; if (m.tox && (t === '.' || t === ',')) k = 'ash'; if ((m.id === 'ville3') && t === '.') k = 'ash'; if (m.biome === 'desert' && '.,XrSKk#'.indexOf(t) >= 0 && k === 'grass') k = 'sand'; if (FL.fin && (m.tox || m.id === 'ville3') && 'x.,apWRZ'.indexOf(t) >= 0) k = ((i * 7 + y * 5) % 6 === 0) ? 'flowers' : 'grass'; }
-      x.drawImage(ART.tile(k, k === 'gymfloor' ? m.floorV : (i * 7 + y * 13) % 3), i * 32, y * 32);
-      if (t === 'p' && !FL.fin) { var gr = x.createRadialGradient(i * 32 + 16, y * 32 + 16, 2, i * 32 + 16, y * 32 + 16, 16); gr.addColorStop(0, '#c0ff50'); gr.addColorStop(.6, '#60b020'); gr.addColorStop(1, 'rgba(60,120,20,0)'); x.fillStyle = gr; x.fillRect(i * 32, y * 32, 32, 32); }
-      if (t === 'O' && m.inside) { x.fillStyle = '#c03860'; x.fillRect(i * 32 + 2, y * 32 + 4, 28, 24); x.fillStyle = '#f070a0'; x.fillRect(i * 32 + 4, y * 32 + 6, 24, 2); }
+      KD.push(k);
+      if (TS > 32 && !m.inside) { x.fillStyle = pat(k); x.fillRect(i * TS, y * TS, TS, TS); }
+      else x.drawImage(ART.tile(k, k === 'gymfloor' ? m.floorV : (i * 7 + y * 13) % 3), i * TS, y * TS, TS, TS);
+      if (t === 'p' && !FL.fin) { var gr = x.createRadialGradient(i * TS + TS / 2, y * TS + TS / 2, 2, i * TS + TS / 2, y * TS + TS / 2, TS / 2); gr.addColorStop(0, '#c0ff50'); gr.addColorStop(.6, '#60b020'); gr.addColorStop(1, 'rgba(60,120,20,0)'); x.fillStyle = gr; x.fillRect(i * TS, y * TS, TS, TS); }
+      if (t === 'O' && m.inside) { x.fillStyle = '#c03860'; x.fillRect(i * TS + 2, y * TS + 4, TS - 4, TS - 8); x.fillStyle = '#f070a0'; x.fillRect(i * TS + 4, y * TS + 6, TS - 8, 2); }
     }
-    // ombres douces aux bords des chemins
+    // bords naturels entre deux sols (chemin / herbe…) : morceaux irréguliers du sol voisin qui débordent, plus de quadrillage
+    if (TS > 32 && !m.inside) { var rr = 7; function R2() { rr = (rr * 16807) % 2147483647; return rr / 2147483647; }
+      for (var y2 = 0; y2 < m.h; y2++) for (var i2 = 0; i2 < m.w; i2++) { var k0 = KD[y2 * m.w + i2]; [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d) { var xx = i2 + d[0], yy = y2 + d[1]; if (xx < 0 || yy < 0 || xx >= m.w || yy >= m.h) return; var k1 = KD[yy * m.w + xx]; if (k1 === k0 || !(k0 === 'grass' || k0 === 'flowers' || k0 === 'ash') || !(k1 === 'path' || k1 === 'sand')) return;
+        x.fillStyle = pat(k0); for (var q = 0; q < 3; q++) { var t0 = R2(), bx = (i2 + .5 + d[0] * .5) * TS + (d[1] ? (t0 - .5) * TS : 0), by = (y2 + .5 + d[1] * .5) * TS + (d[0] ? (t0 - .5) * TS : 0), rad = TS * (.04 + R2() * .08); x.beginPath(); x.ellipse(bx + d[0] * rad * .4, by + d[1] * rad * .4, rad, rad * (.6 + R2() * .5), R2() * 3, 0, 7); x.fill(); } }); }
+      // ombre douce le long des bords des chemins
+      x.globalAlpha = .12; x.fillStyle = '#000'; for (var y3 = 0; y3 < m.h; y3++) for (var i3 = 0; i3 < m.w; i3++) { var kk = KD[y3 * m.w + i3]; if (kk === 'path' || kk === 'sand') { [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d) { var k1 = KD[(y3 + d[1]) * m.w + i3 + d[0]]; if (k1 && k1 !== kk && i3 + d[0] >= 0 && i3 + d[0] < m.w) { x.fillRect(i3 * TS + (d[0] > 0 ? TS - 3 : 0), y3 * TS + (d[1] > 0 ? TS - 3 : 0), d[0] ? 3 : TS, d[1] ? 3 : TS); } }); } } x.globalAlpha = 1; }
     return c;
   }
   // meuble arrondi (bords biseautés)
@@ -322,28 +330,38 @@ var GFX = (function () {
         if (b === 'pine') for (var t = 0; t < 4; t++) { var pt = treeMesh('pine', 0x2f6a3a); var aa = t * 1.6 + i; pt.position.set(x + Math.cos(aa) * 3.2, 0, z + Math.sin(aa) * 3.2); pt.scale.setScalar(1.4); hg.add(pt); } }
       hg.add(mesh); }
     mapG.add(hg); }
+  // ---- vrais modèles 3D libres (CC0) chargés une fois, puis copiés : voitures, tonneaux, caisses, fleurs
+  var GLBC = {};
+  function glbGet(path, cb) { var e = GLBC[path]; if (e) { if (e.sc) cb(e.sc); else e.q.push(cb); return; } e = GLBC[path] = { q: [cb] };
+    try { new T.GLTFLoader().load('models/' + path, function (gl) { e.sc = gl.scene; e.q.forEach(function (f) { try { f(e.sc); } catch (er) { console.warn(er); } }); e.q = []; }, undefined, function () { e.q = []; }); } catch (er) { } }
+  function glbProp(path, sz, opt) { opt = opt || {}; var g = new T.Group();
+    glbGet(path, function (sc) { var o = sc.clone(true), bb = new T.Box3().setFromObject(o), d = new T.Vector3(); bb.getSize(d);
+      var k = opt.l ? opt.l / Math.max(d.x, d.z) : sz / Math.max(.001, d.y); o.scale.setScalar(k); var c = new T.Vector3(); bb.getCenter(c); o.position.set(-c.x * k, -bb.min.y * k, -c.z * k);
+      o.traverse(function (m) { if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true; if (opt.tint) { m.material = m.material.clone(); m.material.color.multiply(new T.Color(opt.tint)); if (m.material.roughness !== undefined) m.material.roughness = Math.min(1, (m.material.roughness || .5) + .35); if (m.material.metalness !== undefined) m.material.metalness *= .4; }
+        if (opt.rust) { var rs = opt.rust; m.material.onBeforeCompile = function (sh) { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float Lr = dot(diffuseColor.rgb, vec3(.3, .59, .11)); vec3 rq = vec3(.42, .22, .12) * (.6 + Lr); float rn = fract(sin(dot(floor(vViewPosition.xy * 9.), vec2(12.9, 78.2))) * 43758.); diffuseColor.rgb = mix(mix(vec3(Lr), diffuseColor.rgb, .3), rq, ' + rs.toFixed(2) + ' * (.55 + rn * .45)) * .8;'); }; m.material.customProgramCacheKey = function () { return 'rust' + rs; }; } });
+      g.add(o); if (opt.done) opt.done(o); });
+    return g; }
   function wreck3d(v, reborn) {
-    var g = new T.Group(), rust = std([0x8a4a28, 0x6a5040, 0x7a3a2a][v], { flatShading: true }), dk = std(0x2a2220);
-    var b = new T.Mesh(G('wrb', function () { return new T.BoxGeometry(1.3, .4, .7); }), rust); b.position.y = .32; b.rotation.z = .08; b.castShadow = true; g.add(b);
-    var c = new T.Mesh(G('wrc', function () { return new T.BoxGeometry(.7, .32, .62); }), rust); c.position.set(-.1, .66, 0); c.rotation.z = -.06; c.castShadow = true; g.add(c);
-    [[-.42, .3], [.42, .3], [-.42, -.3], [.42, -.3]].forEach(function (q, i) { if (i === 3 && v === 1) return; var w = new T.Mesh(G('wrw', function () { return new T.CylinderGeometry(.17, .17, .12, 10); }), dk); w.rotation.x = Math.PI / 2; w.position.set(q[0], .17, q[1]); g.add(w); });
-    if (!reborn) { for (var k = 0; k < 4; k++) { var sp = new T.Mesh(G('wrs', function () { return new T.ConeGeometry(.05, .35, 5); }), std(0xb0b0b8)); sp.position.set(-.5 + k * .33, .62, .36); sp.rotation.x = .6; g.add(sp); } }
-    else { var pot = new T.Mesh(G('wrp', function () { return new T.IcosahedronGeometry(.22, 0); }), std(0xe85a8a, { flatShading: true })); pot.position.set(.35, .62, 0); g.add(pot); var lf = new T.Mesh(G('wrl', function () { return new T.IcosahedronGeometry(.28, 0); }), std(0x58b048, { flatShading: true })); lf.position.set(-.3, .95, 0); g.add(lf); }
+    var g = new T.Group(), car = glbProp(['cars/rouillarde.glb', 'cars/fourgon.glb', 'cars/bolide.glb'][v % 3], 0, { l: 1.35, rust: reborn ? .15 : .6 });
+    car.rotation.z = v === 1 ? .12 : -.04; car.rotation.x = v === 2 ? .06 : 0; g.add(car);
+    if (reborn) { var fl = glbProp('nature/flower_redA.glb', .3); fl.position.set(.2, .55, 0); g.add(fl); var fl2 = glbProp('nature/flower_yellowA.glb', .26); fl2.position.set(-.3, .5, .1); g.add(fl2); }
+    else { var gl = new T.Mesh(G('wrglow', function () { return new T.CircleGeometry(.4, 14); }), new T.MeshBasicMaterial({ color: 0x80ff40, transparent: true, opacity: .2, blending: T.AdditiveBlending, depthWrite: false })); gl.rotation.x = -Math.PI / 2; gl.position.set(.1, .015, .2); g.add(gl); }
     return g;
   }
   var fires = [];
   function barrel3d(reborn) {
-    var g = new T.Group(), b = new T.Mesh(G('brl', function () { return new T.CylinderGeometry(.26, .26, .7, 12); }), std(reborn ? 0x3a80c0 : 0x5a3a2a)); b.position.y = .35; b.castShadow = true; g.add(b);
-    [.12, .58].forEach(function (yy) { var r = new T.Mesh(G('brr', function () { return new T.TorusGeometry(.265, .025, 4, 16); }), std(0x2a2220)); r.rotation.x = Math.PI / 2; r.position.y = yy; g.add(r); });
+    var g = new T.Group(); g.add(glbProp('deco/q_Barrel.glb', .72, { tint: reborn ? 0x80b0e0 : 0x9a7058 }));
     if (reborn) { var fl = new T.Mesh(G('brf', function () { return new T.IcosahedronGeometry(.3, 0); }), std(0xf8d040, { flatShading: true })); fl.position.y = .85; g.add(fl); return g; }
     var f = new T.Mesh(G('brfire', function () { return new T.ConeGeometry(.22, .6, 8); }), new T.MeshBasicMaterial({ color: 0xff8a20, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false })); f.position.y = 1.0; g.add(f); fires.push(f);
     var f2 = new T.Mesh(G('brfire2', function () { return new T.ConeGeometry(.12, .4, 8); }), new T.MeshBasicMaterial({ color: 0xfff080, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false })); f2.position.y = .9; g.add(f2); fires.push(f2);
     return g;
   }
   function junk3d(reborn) {
-    var g = new T.Group(), cols = reborn ? [0xe0c060, 0x60a0e0, 0xe06080] : [0x6a6a70, 0x7a4a30, 0x4a4a50];
-    for (var i = 0; i < 6; i++) { var b = new T.Mesh(G('jk' + i, function () { return new T.BoxGeometry(.25 + (i % 3) * .1, .2 + (i % 2) * .2, .3); }), std(cols[i % 3], { flatShading: true })); b.position.set((i % 3 - 1) * .25, .12 + Math.floor(i / 3) * .3, ((i * 7) % 3 - 1) * .15); b.rotation.set(i * .4, i, i * .2); b.castShadow = true; g.add(b); }
-    if (!reborn) { var t = new T.Mesh(G('jkt', function () { return new T.TorusGeometry(.22, .09, 6, 12); }), std(0x1a1a1a)); t.position.set(.2, .6, 0); t.rotation.x = 1.2; g.add(t); }
+    var g = new T.Group(), tn = reborn ? 0xf0e0c0 : 0x8a7060;
+    var c1 = glbProp('deco/q_Crate.glb', .5, { tint: tn }); c1.position.set(-.18, 0, .05); c1.rotation.y = .3; g.add(c1);
+    var c2 = glbProp('deco/q_Crate.glb', .4, { tint: tn }); c2.position.set(.25, 0, -.1); c2.rotation.y = -.5; g.add(c2);
+    var c3 = glbProp('deco/q_Crate.glb', .36, { tint: tn }); c3.position.set(-.1, .5, 0); c3.rotation.y = .9; g.add(c3);
+    if (!reborn) { var b = glbProp('deco/q_Barrel.glb', .55, { tint: 0x6a8050 }); b.position.set(.3, 0, .3); b.rotation.z = 1.5; b.position.y = .25; g.add(b); }
     return g;
   }
   var grassTex = null;

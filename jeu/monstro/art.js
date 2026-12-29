@@ -1158,8 +1158,33 @@ var ART = (function () {
   // ---------------- TEXTURES DU SOL (pixel art 32 px) ----------------
   function rnd(s) { return function () { s = (s * 16807) % 2147483647; return (s & 0xffff) / 65535; }; }
   var tcache = {};
+  // sols peints en haute définition (256 px, raccord parfait quand ça se répète) : herbe en brins, terre et cailloux, sable ridé, terre morte craquelée…
+  var HDK = { grass: 1, path: 1, sand: 1, ash: 1, cave: 1, snow: 1, flowers: 1 };
+  function tileHD(kind, v) {
+    var N = 256, c = cv(N), x = c.getContext('2d'), r = rnd(kind.length * 977 + (v || 0) * 31 + 11);
+    function W(f) { for (var dx = -N; dx <= N; dx += N) for (var dy = -N; dy <= N; dy += N) f(dx, dy); }
+    function blobs(cols, n, r0, r1, a) { for (var i = 0; i < n; i++) { var px = r() * N, py = r() * N, rr = r0 + r() * (r1 - r0), col = cols[(r() * cols.length) | 0]; x.globalAlpha = a; x.fillStyle = col; W(function (dx, dy) { x.beginPath(); x.ellipse(px + dx, py + dy, rr, rr * (.6 + r() * .5), r() * 3, 0, 7); x.fill(); }); } x.globalAlpha = 1; }
+    function pebbles(n, cA, cB, s0, s1) { for (var i = 0; i < n; i++) { var px = r() * N, py = r() * N, rr = s0 + r() * (s1 - s0), ang = r() * 3; W(function (dx, dy) { x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(px + dx + 1, py + dy + 1.5, rr, rr * .7, ang, 0, 7); x.fill(); x.fillStyle = cA; x.beginPath(); x.ellipse(px + dx, py + dy, rr, rr * .7, ang, 0, 7); x.fill(); x.fillStyle = cB; x.beginPath(); x.ellipse(px + dx - rr * .25, py + dy - rr * .25, rr * .45, rr * .3, ang, 0, 7); x.fill(); }); } }
+    function blades(n, cols, l0, l1) { x.lineCap = 'round'; for (var i = 0; i < n; i++) { var px = r() * N, py = r() * N, L = l0 + r() * (l1 - l0), a = -1.57 + (r() - .5) * .9, col = cols[(r() * cols.length) | 0]; x.strokeStyle = col; x.lineWidth = .8 + r() * 1.2; W(function (dx, dy) { x.beginPath(); x.moveTo(px + dx, py + dy); x.quadraticCurveTo(px + dx + Math.cos(a) * L * .5 + (r() - .5) * 2, py + dy + Math.sin(a) * L * .5, px + dx + Math.cos(a) * L, py + dy + Math.sin(a) * L); x.stroke(); }); } }
+    function cracks(n, col, w) { x.strokeStyle = col; x.lineWidth = w; for (var i = 0; i < n; i++) { var px = r() * N, py = r() * N, a = r() * 6.28, pts = [[px, py]]; for (var k = 0; k < 6; k++) { a += (r() - .5) * 1.2; px += Math.cos(a) * (6 + r() * 10); py += Math.sin(a) * (6 + r() * 10); pts.push([px, py]); } W(function (dx, dy) { x.beginPath(); pts.forEach(function (q, j) { if (j) x.lineTo(q[0] + dx, q[1] + dy); else x.moveTo(q[0] + dx, q[1] + dy); }); x.stroke(); }); } }
+    function grain(n, cols, s) { for (var i = 0; i < n; i++) { x.fillStyle = cols[(r() * cols.length) | 0]; x.fillRect(r() * N, r() * N, s, s); } }
+    if (kind === 'grass' || kind === 'flowers') { x.fillStyle = '#4fae3e'; x.fillRect(0, 0, N, N); blobs(['#3f9a34', '#62c050', '#58b446', '#3a8e30', '#74c85a'], 70, 14, 46, .28); grain(1800, ['#4aa63a', '#5cba4a', '#3e9632'], 2);
+      blades(2600, ['#3a9230', '#4caa3c', '#64c452', '#7ad262', '#2f8228'], 4, 9); blades(500, ['#8ce070', '#a8ec88'], 3, 6);
+      if (kind === 'flowers') for (var f = 0; f < 22; f++) { var fx = r() * N, fy = r() * N, fc = ['#ffffff', '#ff6a8a', '#ffd84a', '#b088ff'][f % 4]; W(function (dx, dy) { for (var q = 0; q < 5; q++) { x.fillStyle = fc; x.beginPath(); x.arc(fx + dx + Math.cos(q * 1.26) * 2.6, fy + dy + Math.sin(q * 1.26) * 2.6, 2, 0, 7); x.fill(); } x.fillStyle = '#ffcf30'; x.beginPath(); x.arc(fx + dx, fy + dy, 1.5, 0, 7); x.fill(); }); } }
+    else if (kind === 'path') { x.fillStyle = '#c9a26a'; x.fillRect(0, 0, N, N); blobs(['#b88e58', '#d8b47c', '#a8804c', '#e0c08c'], 80, 10, 40, .35); grain(3500, ['#b08650', '#dcbc88', '#9c7444', '#e8cc98'], 2); pebbles(46, '#a89a88', '#d8ccbc', 2, 5); pebbles(10, '#8a7a6a', '#c0b0a0', 5, 8); cracks(6, 'rgba(110,78,40,.35)', 1); }
+    else if (kind === 'sand') { x.fillStyle = '#e6cf94'; x.fillRect(0, 0, N, N); blobs(['#dcc282', '#f0dca8', '#d4b674'], 60, 16, 50, .35); grain(5000, ['#d8be80', '#f4e2b4', '#c8aa6a', '#fff0cc'], 1.5);
+      x.strokeStyle = 'rgba(170,130,70,.22)'; x.lineWidth = 2; for (var k2 = 0; k2 < 14; k2++) { var yy = k2 * N / 14; x.beginPath(); for (var xx = 0; xx <= N; xx += 8) x.lineTo(xx, yy + Math.sin(xx / N * 6.28 * 2 + k2) * 4); x.stroke(); } pebbles(12, '#c0a070', '#e8d0a0', 1.5, 3.5); }
+    else if (kind === 'ash') { x.fillStyle = '#5e5560'; x.fillRect(0, 0, N, N); blobs(['#4e4652', '#6e6470', '#57505c', '#7a6a6e', '#4a5048'], 90, 12, 48, .35); grain(4500, ['#544c58', '#6a606c', '#463e4a', '#7c7280'], 2);
+      cracks(26, 'rgba(25,18,30,.7)', 1.6); cracks(30, 'rgba(25,18,30,.4)', .8); pebbles(30, '#6a6266', '#8e868a', 2, 5);
+      for (var t = 0; t < 7; t++) { var tx = r() * N, ty = r() * N, tr = 4 + r() * 9; W(function (dx, dy) { var gr = x.createRadialGradient(tx + dx, ty + dy, 0, tx + dx, ty + dy, tr * 1.6); gr.addColorStop(0, 'rgba(150,255,70,.55)'); gr.addColorStop(.6, 'rgba(90,200,40,.25)'); gr.addColorStop(1, 'rgba(90,200,40,0)'); x.fillStyle = gr; x.beginPath(); x.arc(tx + dx, ty + dy, tr * 1.6, 0, 7); x.fill(); }); }
+      blades(180, ['#3a3040', '#4a3e4e', '#5a4a40'], 3, 7); }
+    else if (kind === 'cave') { x.fillStyle = '#5e5048'; x.fillRect(0, 0, N, N); blobs(['#4e4038', '#6e5e54', '#544640'], 80, 12, 44, .4); grain(4000, ['#544640', '#6a5a50', '#463a34', '#7a6a60'], 2); cracks(18, 'rgba(20,14,10,.55)', 1.4); pebbles(26, '#6a5c54', '#8a7c72', 2, 6); }
+    else if (kind === 'snow') { x.fillStyle = '#eef4fa'; x.fillRect(0, 0, N, N); blobs(['#dce8f4', '#ffffff', '#d0dfee'], 70, 16, 50, .45); grain(1500, ['#ffffff', '#d8e4f0'], 1.5); for (var sp = 0; sp < 80; sp++) { x.fillStyle = 'rgba(255,255,255,.95)'; x.fillRect(r() * N, r() * N, 1.5, 1.5); } }
+    return c;
+  }
   function tile(kind, v) {
     var key = kind + (v || 0); if (tcache[key]) return tcache[key];
+    if (HDK[kind]) return (tcache[key] = tileHD(kind, v));
     var c = cv(32), x = c.getContext('2d'), r = rnd(kind.length * 977 + (v || 0) * 31 + 7);
     function noise(base, cols, n, w) { x.fillStyle = base; x.fillRect(0, 0, 32, 32); for (var i = 0; i < n; i++) { x.fillStyle = cols[(r() * cols.length) | 0]; x.fillRect((r() * 32) | 0, (r() * 32) | 0, w || 1, w || 1); } }
     if (kind === 'grass') { noise('#5cb848', ['#4ea83e', '#6cc858', '#78d062', '#46a038'], 120, 2); for (var i = 0; i < 10; i++) { var gx = (r() * 30) | 0, gy = (r() * 30) | 0; x.fillStyle = '#3e9632'; x.fillRect(gx, gy, 1, 2); x.fillRect(gx + 2, gy - 1, 1, 3); } }
