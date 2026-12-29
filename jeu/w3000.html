@@ -66,7 +66,7 @@ h2 { margin: 0; font-size: 28px; }
 #ten { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; margin-top: 14px; }
 #ten button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px 10px; background: #bfe3f2; font-size: 15px; } #ten button.eq { background: var(--or); } #ten canvas { position: static; width: 96px; height: 104px; } #ten small { font: 600 14px 'FK'; }
 #pau .car { width: min(340px, 100%); display: grid; gap: 14px; text-align: center; }
-@media (min-aspect-ratio: 1/1) { #vil { left: auto; right: var(--sr); top: var(--st); transform: none; width: 210px; } #combo { top: calc(var(--st) + 50px); } #menu > div:nth-child(2) { width: 58%; align-self: flex-start; } #menu .b { width: 58%; align-self: flex-start; flex-wrap: nowrap; } #menu .b .go { flex: 1; } }
+@media (min-aspect-ratio: 1/1) { #vil { top: auto; bottom: var(--sb); width: 300px; } #aide { bottom: 24%; } #menu > div:nth-child(2) { width: 58%; align-self: flex-start; } #menu .b { width: 58%; align-self: flex-start; flex-wrap: nowrap; } #menu .b .go { flex: 1; } }
 @media (max-aspect-ratio: 1/1) { #menu > div:nth-child(2) { margin-bottom: auto; margin-top: 4vh; } }
 @media (max-width: 560px) { #fin .car { grid-template-columns: 1fr; } #menu .b { gap: 10px; } #menu .b .go { width: 100%; order: -1; } #combo { top: calc(var(--st) + 56px); } }
 @media (max-height: 420px) { #but { margin-top: 8px; } .car { padding: 12px 16px; } button.go { min-height: 54px; } }
@@ -106,6 +106,6 @@ h2 { margin: 0; font-size: 28px; }
 
 <script src="net.js"></script>
 <script src="w3000/dessins.js?v=1"></script>
-<script src="w3000/jeu.js?v=1"></script>
+<script src="w3000/jeu.js?v=2"></script>
 </body>
 </html>

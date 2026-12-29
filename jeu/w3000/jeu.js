@@ -39,23 +39,23 @@ var S = {
 function vib(n) { try { if (navigator.vibrate && !SV.mute) navigator.vibrate(n); } catch (e) {} }
 
 /* ---------- écran ---------- */
-var W, H, Z, DPR, VW, VH, BAS;
-function taille() { W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2); cv.width = W * DPR; cv.height = H * DPR; Z = Math.min(H / 690, W / 600); VW = W / Z; VH = H / Z; BAS = -clamp(VH * .2, 130, 300); D.qual(clamp(Z * DPR * 1.05, .8, 2)); }
+var W, H, Z, DPR, VW, VH, BAS, GX;
+function taille() { W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2); cv.width = W * DPR; cv.height = H * DPR; Z = Math.min(H / 790, W / 800); VW = W / Z; VH = H / Z; BAS = -clamp(VH * .2, 130, 400); GX = W > H ? .3 : .2; D.qual(clamp(Z * DPR * 1.05, .8, 2)); }
 addEventListener('resize', taille); taille();
 
 /* ---------- partie ---------- */
-var ST = 'menu', G, cam = { x: 0, y: BAS, s: 0 }, T = 0, tenir = false, PT = [], TR = [];
+var PORTEE = 400, ST = 'menu', G, cam = { x: 0, y: BAS, s: 0 }, T = 0, tenir = false, PT = [], TR = [];
 function neuf() {
-  G = { p: { x: 0, y: 62, vx: 0, vy: 0, a: 0, va: 0 }, h: null, L: 0, st: [], ec: [], ob: [], ten: [], nx: -900, dmax: 0, combo: 0, mult: 1, fel: 0, turbo: 0, gen: 300, graine: Math.random() * 1e9 | 0, ecl: 0, vil: 0, tour: 0, cont: 0, t: 0, inv: 0, rec: 0, nec: 0, ral: 1, tut: SV.tuto ? 9 : 0, der: null, mort: '' };
+  G = { p: { x: 0, y: 62, vx: 0, vy: 0, a: 0, va: 0 }, h: null, L: 0, st: [], ec: [], ob: [], ten: [], nx: -900, dmax: 0, combo: 0, mult: 1, fel: 0, turbo: 0, gen: 300, graine: Math.random() * 1e9 | 0, ecl: 0, vil: 0, tour: 0, cont: 0, t: 0, inv: 0, rec: 0, nec: 0, ral: 1, tut: SV.tuto > 1 ? 9 : 0, der: null, mort: '' };
   G.r = D.rnd(G.graine); PT.length = TR.length = 0; genere();
 }
 function diff() { return clamp(G.gen / 70000, 0, 1); }
 function genere() {
   while (G.gen < cam.x + VW + 1500) {
-    var r = G.r, d = diff(), y = 305 + r() * (150 + d * 70), ty = r(), s = { x: G.gen, y: y, y0: y, ty: ty < .6 ? 0 : ty < .82 ? 1 : 2, am: G.gen > 14000 && r() < .15 + d * .3 ? 30 + r() * 40 : 0, ph: r() * 6 };
-    if (G.gen < 1500) { s.y = s.y0 = 370; s.am = 0; } G.st.push(s);
-    var pas = lerp(270, 400, d) + r() * lerp(50, 120, d);
-    if (r() < .75) { var n = 4 + (r() * 4 | 0), ye = y - 60 - r() * 160; for (var i = 0; i < n; i++) { var u = i / (n - 1); G.ec.push({ x: G.gen + 50 + u * (pas - 70), y: ye + Math.sin(u * Math.PI) * 90 }); } }
+    var r = G.r, d = diff(), y = (G.haut = !G.haut) ? 470 + r() * (130 + d * 50) : 330 + r() * 110, ty = r(), s = { x: G.gen, y: y, y0: y, ty: ty < .6 ? 0 : ty < .82 ? 1 : 2, am: G.gen > 14000 && r() < .15 + d * .3 ? 30 + r() * 40 : 0, ph: r() * 6 };
+    if (G.gen < 1300) { s.y = s.y0 = 400; s.am = 0; } G.st.push(s);
+    var pas = lerp(470, 590, d) + r() * lerp(70, 130, d);
+    if (r() < .75) { var n = 4 + (r() * 4 | 0), ye = Math.min(y, 430) - 40 - r() * 130; for (var i = 0; i < n; i++) { var u = i / (n - 1); G.ec.push({ x: G.gen + 50 + u * (pas - 70), y: ye + Math.sin(u * Math.PI) * 90 }); } }
     if (G.gen > 900 && r() < .4 && Math.abs(G.gen + 100 - Math.round(G.gen / VIL) * VIL) > 420) G.ten.push({ x: G.gen + r() * 200, v: r() < .5 ? 0 : 1, sq: 0 });
     if (G.gen > 9000 && r() < .12 + d * .25) G.ob.push({ ty: 'barque', x: G.gen + 160, y: 150 + r() * 180, vx: -30 - r() * 60, ph: r() * 6, sq: 0 });
     else if (G.gen > 3500 && r() < .055) G.ob.push({ ty: 'turbo', x: G.gen + 140, y: 250 + r() * 160, vx: 0, ph: 0 });
@@ -63,14 +63,22 @@ function genere() {
   }
   var m = cam.x - 700, f = function (o) { return o.x > m; }; if (G.st[0] && G.st[0].x < m - 400) { G.st = G.st.filter(f); G.ec = G.ec.filter(f); G.ten = G.ten.filter(f); G.ob = G.ob.filter(f); }
 }
-function cible() { var p = G.p, b = null, bs = 1e9; G.st.forEach(function (s) { var dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy); if (d > 470 || dx < -50 || dy < -10) return; var q = Math.abs(dx - 170) + d * .35 + (s === G.der ? 160 : 0); if (q < bs) { bs = q; b = s; } }); return b; }
+function cible() { var p = G.p, b = null, bs = 1e9; G.st.forEach(function (s) { var dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy); if (d > PORTEE || dx < -40 || dy < 20 || s === G.der) return; var q = Math.abs(dx - 170) + d * .35; if (q < bs) { bs = q; b = s; } }); return b; }
 function etinc(x, y, n, col, v, g) { for (var i = 0; i < n; i++) { var a = Math.random() * 6.28, q = v * (.3 + Math.random()); PT.push({ x: x, y: y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, t: 0, d: .4 + Math.random() * .5, r: 3 + Math.random() * 6, c: col, g: g === undefined ? 500 : g }); } if (PT.length > 260) PT.splice(0, PT.length - 260); }
-function accroche(s) { var p = G.p; G.h = s; G.der = s; G.L = Math.hypot(s.x - p.x, s.y - p.y); G.tour = 0; G.aa = Math.atan2(p.y - s.y, p.x - s.x); G.nh = (G.nh || 0) + 1; mis('hook', 1); S.hook(G.combo); vib(12); etinc(s.x, s.y, 8, '#fff', 200, 0); }
+function appui() { tenir = true; G.app = .13; G.rate = 0; }
+function accroche(s) { var p = G.p; G.app = 0; G.h = s; G.der = s; G.bal = 0; G.or = 0; G.tendu = 0; G.L = Math.hypot(s.x - p.x, s.y - p.y); G.tour = 0; G.aa = Math.atan2(p.y - s.y, p.x - s.x); G.nh = (G.nh || 0) + 1; mis('hook', 1); S.hook(G.combo); vib(12); etinc(s.x, s.y, 8, '#fff', 200, 0); }
 function lache() {
-  var p = G.p, v = Math.hypot(p.vx, p.vy), a = Math.atan2(p.vy, p.vx) * 57.3; G.h = null; if (G.tut === 2) { G.tut = 3; aide('Encore ! Vise la suivante'); }
-  if (a > 14 && a < 66 && v > 430) { G.combo++; G.mult = Math.min(1 + Math.floor(G.combo / 2), 6); mis('parf', 1); mis('combo', G.combo); var q = Math.min(1.1, 1000 / v); p.vx *= q; p.vy *= q; p.va = -9; S.lance(G.combo); vib(20); etinc(p.x, p.y, 14, TEN[SV.ten].t, 320); if (G.combo % 5 === 0) cri(['', 'ÇA VOLE !', 'EN ORBITE !', 'INTERSTELLAIRE !', 'LÉGENDE !'][Math.min(G.combo / 5, 4)]); else if (G.combo < 3) cri('PARFAIT !'); }
-  else { S.lance(0); p.va = -3; }
+  var p = G.p, v = Math.hypot(p.vx, p.vy) || 1, z = zone(), q; G.h = null; G.pause = .16; if (G.tut === 2) { G.tut = 3; aide('Encore ! Vise la suivante'); }
+  if (z === 2) {   // pile au bon moment : gros coup de vitesse, de plus en plus fort avec le combo
+    G.combo++; G.mult = Math.min(1 + Math.floor(G.combo / 2), 6); mis('parf', 1); mis('combo', G.combo); q = Math.min(v * 1.12 + 70, VMAX()) / v; p.vx *= q; p.vy *= q; p.va = -9; G.eclat = 1; S.lance(G.combo + 1); vib(25); etinc(p.x, p.y, 22, '#ffd166', 380);
+    cri(G.combo % 5 === 0 ? ['', 'ÇA VOLE !', 'EN ORBITE !', 'INTERSTELLAIRE !', 'LÉGENDE !'][Math.min(G.combo / 5, 4)] : 'PARFAIT !');
+  } else if (z === 1) { q = Math.min(v * 1.02, VMAX()) / v; p.vx *= q; p.vy *= q; S.lance(0); p.va = -4; }
+  else { G.combo = 0; G.mult = 1; p.vx *= .72; p.vy *= .72; S.n(150, .18, 'sawtooth', .12, 0, 80); p.va = -2; cri(p.vx > 0 && Math.atan2(p.vy, p.vx) < .5 ? 'TROP TÔT' : 'TROP TARD'); }
 }
+// vitesse max : monte avec le combo
+function VMAX() { return 860 + Math.min(G.combo, 10) * 38; }
+// 2 = moment parfait (la corde devient dorée), 1 = correct, 0 = raté
+function zone() { var p = G.p, a = Math.atan2(p.vy, p.vx) * 57.3; if (!G.h || !G.tendu || G.bal < .5 || p.vx < 0 || p.x < G.h.x) return 0; return a > 27 && a < 53 ? 2 : a > 15 && a < 66 ? 1 : 0; }
 function rebond(v, vy) { var p = G.p; p.vy = vy; p.vx = Math.max(p.vx * 1.05, 470); G.combo++; G.mult = Math.min(1 + Math.floor(G.combo / 2), 6); mis('reb', 1); mis('combo', G.combo); S.boing(); vib(30); p.va = -12; etinc(p.x, p.y - 30, 14, '#fff1e2', 300); cri('BOING !'); }
 function choc(sol) {
   var p = G.p; if (G.inv > 0 && !sol) return; G.combo = 0; G.mult = 1; G.h = null; cam.s = 1; S.casse(); vib([40, 30, 60]);
@@ -88,14 +96,14 @@ function pas(dt) {
   G.st.forEach(function (s) { if (s.am) s.y = s.y0 + Math.sin(T * 1.6 + s.ph) * s.am; });
   if (G.turbo > 0) { G.turbo -= dt; p.vx = lerp(p.vx, 1350, dt * 5); p.vy = (340 + Math.sin(T * 5) * 40 - p.y) * 4; p.a = -.9; p.x += p.vx * dt; p.y += p.vy * dt; G.inv = .6; if (Math.random() < .5) etinc(p.x - 40, p.y - 10, 1, '#ffb347', 120, -60); if (G.turbo <= 0) { p.vx = 820; p.vy = 330; } }
   else {
-    if (tenir && !G.h) { var s = cible(); if (s) { accroche(s); if (G.tut === 1) { G.tut = 2; aide('Relâche en montant !'); } } }
+    G.pause = (G.pause || 0) - dt; G.app = (G.app || 0) - dt; if (tenir && !G.h && G.app > 0 && G.pause <= 0) { var s = cible(); if (s) { accroche(s); if (G.tut === 1) { G.tut = 2; aide('Relâche quand la corde est dorée !'); } } }
     if (G.h) {
       var h = G.h; p.vy -= 1500 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      var max = Math.min(300, h.y - 95); if (G.L > max) G.L = Math.max(max, G.L - 620 * dt); else G.L = Math.max(120, G.L - 40 * dt);
+      var max = Math.min(330, h.y - 95); if (G.L > max) G.L = Math.max(max, G.L - 620 * dt); else G.L = Math.max(120, G.L - 40 * dt);
       var dx = p.x - h.x, dy = p.y - h.y, d = Math.hypot(dx, dy) || 1;
-      if (d > G.L) { var nx = dx / d, ny = dy / d; p.x = h.x + nx * G.L; p.y = h.y + ny * G.L; var vr = p.vx * nx + p.vy * ny; if (vr > 0) { p.vx -= vr * nx; p.vy -= vr * ny; } var tx = -ny, ty = nx; if (tx < 0 && ny < 0) { tx = -tx; ty = -ty; } p.vx += tx * 350 * dt * (ny < .2 ? 1 : .3); p.vy += ty * 350 * dt * (ny < .2 ? 1 : .3); }
-      var a = Math.atan2(p.y - h.y, p.x - h.x), da = a - G.aa; if (da > 3.14) da -= 6.283; if (da < -3.14) da += 6.283; G.aa = a; G.tour += da; if (Math.abs(G.tour) > 6.28) { G.tour = 0; gagne(5); mis('boucle', 1); cri('LOOPING +5'); S.fanf(3); }
-      var cv0 = Math.hypot(p.vx, p.vy); if (cv0 > 1000) { p.vx *= 1000 / cv0; p.vy *= 1000 / cv0; }
+      if (d > G.L) { var nx = dx / d, ny = dy / d; p.x = h.x + nx * G.L; p.y = h.y + ny * G.L; var vr = p.vx * nx + p.vy * ny; if (vr > 0) { var v0 = Math.hypot(p.vx, p.vy); p.vx -= vr * nx; p.vy -= vr * ny; var v1 = Math.hypot(p.vx, p.vy); if (!G.tendu && v1 > 1) { G.tendu = 1; var kk = Math.max(v0 * .97, 430) / v1; if (p.vx < 0 && ny < 0) kk = -kk; p.vx *= kk; p.vy *= kk; } } var tx = -ny, ty = nx; if (tx < 0 && ny < 0) { tx = -tx; ty = -ty; } var PO = Math.hypot(p.vx, p.vy) < 520 ? 620 : 200; p.vx += tx * PO * dt * (ny < .2 ? 1 : .3); p.vy += ty * PO * dt * (ny < .2 ? 1 : .3); }
+      var a = Math.atan2(p.y - h.y, p.x - h.x), da = a - G.aa; if (da > 3.14) da -= 6.283; if (da < -3.14) da += 6.283; G.aa = a; G.tour += da; G.bal += Math.abs(da); var zz = zone(); if (zz === 2 && G.or !== 2) { S.n(S.note(12), .07, 'sine', .12); } G.or = zz; if (Math.abs(G.tour) > 6.28) { G.tour = 0; gagne(5); mis('boucle', 1); cri('LOOPING +5'); S.fanf(3); }
+      var cv0 = Math.hypot(p.vx, p.vy); if (cv0 > 1250) { p.vx *= 1250 / cv0; p.vy *= 1250 / cv0; }
       var vise = Math.atan2(h.x - p.x, h.y - p.y); p.a += (vise - p.a) * Math.min(1, dt * 14);
     } else { p.vy -= 720 * dt; p.vx *= 1 - .05 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.va *= 1 - 1.5 * dt; p.a -= p.va * dt; if (Math.abs(p.va) < 1.2) p.a += Math.atan2(Math.sin(.25 - p.a), Math.cos(.25 - p.a)) * dt * 3; if (p.y > 900) p.vy -= 900 * dt; }
   }
@@ -117,11 +125,11 @@ function aide(t) { $('aide').textContent = t; $('aide').hidden = !t; }
 function ecran(n) { document.body.className = n; }
 function menu() { ST = 'menu'; cam.x = W > H ? -VW * .82 : -VW * .56; cam.y = BAS; neuf(); ecran('menu'); aide(''); $('mE').textContent = fmt(SV.sh); var h = ''; for (var i = 0; i < 10; i++) h += '<li class="' + (i < SV.vil ? 'on' : '') + '"></li>'; $('lamp').innerHTML = h; $('bS').textContent = 'Son : ' + (SV.mute ? 'non' : 'oui'); }
 function lance() {
-  S.on(); cam.x = -VW * .3; cam.y = BAS; neuf(); ST = 'jeu'; ecran('jeu'); tenir = false; var p = G.p; p.vx = 560; p.vy = 560; p.va = -8; S.boing(); S.fusee(); vib(40); etinc(0, 40, 24, '#fff1e2', 360); SV.runs++; hud(1);
+  S.on(); cam.x = -VW * GX; cam.y = BAS; neuf(); ST = 'jeu'; ecran('jeu'); tenir = false; var p = G.p; p.vx = 560; p.vy = 560; p.va = -8; S.boing(); S.fusee(); vib(40); etinc(0, 40, 24, '#fff1e2', 360); SV.runs++; hud(1);
   if (G.tut === 0) aide(''); else cri('FUIS LA NUIT !');
 }
 function montre() {
-  var m = Math.floor(G.dmax), nv = m > SV.best, reste = Math.ceil(SV.best - m), pv = (G.vil + 1) * VIL / 10 - m; mis('dist', m); if (nv) { SV.best = m; envoi(); } SV.tuto = 1; save(); ST = 'fin'; ecran('fin');
+  var m = Math.floor(G.dmax), nv = m > SV.best, reste = Math.ceil(SV.best - m), pv = (G.vil + 1) * VIL / 10 - m; mis('dist', m); if (nv) { SV.best = m; envoi(); } SV.tuto = 2; save(); ST = 'fin'; ecran('fin');
   $('fD').textContent = fmt(m) + ' m'; $('fM').textContent = nv ? 'Nouveau record !' : pv < 130 ? 'Plus que ' + Math.ceil(pv) + ' m et tu rallumais ' + (NOMS[G.vil] || 'le phare suivant') + ' !' : reste < 250 ? 'Plus que ' + reste + ' m pour battre ton record !' : (G.mort === 'nuit' ? 'La Grande Nuit t\'a avalé. ' : 'Ton casque a lâché. ') + 'Record : ' + fmt(SV.best) + ' m';
   $('fE').textContent = '+' + G.ecl + '  (total ' + fmt(SV.sh) + ')'; var pr = 60; $('bC').hidden = G.cont || m < 150; $('bC').disabled = SV.sh < pr; $('bC').textContent = 'Continuer (' + pr + ' éclats)';
   $('mis').innerHTML = SV.mis.map(function (q) { return '<li class="' + (q.ok ? 'ok' : '') + '"><span><span>' + MT[q.k][0].replace('{n}', q.n) + '</span><span>' + (q.ok ? 'Réussi +' + q.g : Math.min(q.v, q.n) + ' / ' + q.n) + '</span></span><u><b style="width:' + 100 * q.v / q.n + '%"></b></u></li>'; }).join('');
@@ -142,9 +150,9 @@ function clic(i, f) { $(i).addEventListener('click', function (e) { e.stopPropag
 clic('bJ', lance); clic('bR', lance); clic('bC', suite); clic('bM', menu); clic('pM', menu); clic('bP', pause); clic('pR', function () { ST = 'jeu'; ecran('jeu'); }); clic('bT', boutique); clic('bT2', boutique);
 clic('bX', function () { if (retB === 'fin') { ecran('fin'); $('fE').textContent = 'Total ' + fmt(SV.sh); $('bC').disabled = SV.sh < 60; } else menu(); });
 clic('bS', function () { SV.mute = SV.mute ? 0 : 1; S.on(); if (SG) SG.gain.value = SV.mute ? 0 : .5; $('bS').textContent = 'Son : ' + (SV.mute ? 'non' : 'oui'); save(); }); clic('bQ', function () { save(); location.href = '../launcher/?from=w3000'; });
-addEventListener('pointerdown', function (e) { if (e.target.closest('button,.car')) return; S.on(); if (ST === 'jeu') tenir = true; else if (ST === 'menu' && document.body.className === 'menu') lance(); });
+addEventListener('pointerdown', function (e) { if (e.target.closest('button,.car')) return; S.on(); if (ST === 'jeu') appui(); else if (ST === 'menu' && document.body.className === 'menu') lance(); });
 ['pointerup', 'pointercancel', 'blur'].forEach(function (n) { addEventListener(n, function () { if (tenir) { tenir = false; if (ST === 'jeu' && G.h) lache(); } }); });
-addEventListener('keydown', function (e) { if (e.repeat) return; if (e.code === 'Escape') { if (ST === 'jeu') pause(); else if (ST === 'pause') { ST = 'jeu'; ecran('jeu'); } return; } if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Enter') { if (document.body.className === 'bout') return; e.preventDefault(); S.on(); if (ST === 'jeu') tenir = true; else if (ST === 'menu' || (ST === 'fin' && Date.now() - FT > 500)) lance(); } });
+addEventListener('keydown', function (e) { if (e.repeat) return; if (e.code === 'Escape') { if (ST === 'jeu') pause(); else if (ST === 'pause') { ST = 'jeu'; ecran('jeu'); } return; } if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Enter') { if (document.body.className === 'bout') return; e.preventDefault(); S.on(); if (ST === 'jeu') appui(); else if (ST === 'menu' || (ST === 'fin' && Date.now() - FT > 500)) lance(); } });
 addEventListener('keyup', function (e) { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Enter') { if (tenir) { tenir = false; if (ST === 'jeu' && G.h) lache(); } } });
 addEventListener('contextmenu', function (e) { e.preventDefault(); }); document.addEventListener('visibilitychange', function () { if (document.hidden) { pause(); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 
@@ -168,7 +176,7 @@ function decor() {
   for (var i = 0; i < 46; i++) { var sx = ((i * 197.3 - cam.x * .015) % (VW + 40) + VW + 40) % (VW + 40) - 20, sy = (i * 83.7) % (hz * .75), r = i % 7 === 0 ? 7 : 1.6 + i % 3 * .6; c.globalAlpha = .55 + .45 * Math.sin(T * 2 + i); if (i % 7 === 0) etoile(sx, sy, r, '#fff'); else { c.fillStyle = '#fff'; c.fillRect(sx, sy, r, r); } }
   c.globalAlpha = .4; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(VW * .9, -60, VW * .34, 1.2, 2.7); c.stroke(); c.beginPath(); c.moveTo(-10, hz * .42); c.lineTo(VW * .75, hz * .66); c.stroke(); c.globalAlpha = 1;
   // la lune, posée au fond
-  var lr = Math.min(VH * .27, 260), lx = VW * .24 - (cam.x * .004) % 60, ly = hz * .44 + (cam.y - BAS) * .1; c.save(); c.beginPath(); c.arc(lx, ly, lr, 0, 7); c.clip(); c.fillStyle = mel(A.lune, B.lune, m); c.fillRect(lx - lr, ly - lr, lr * 2, lr * 2); c.fillStyle = mel(A.luneO, B.luneO, m);
+  var lr = Math.min(VH * .27, 360), lx = VW * .24 - (cam.x * .004) % 60, ly = hz * .44 + (cam.y - BAS) * .1; c.save(); c.beginPath(); c.arc(lx, ly, lr, 0, 7); c.clip(); c.fillStyle = mel(A.lune, B.lune, m); c.fillRect(lx - lr, ly - lr, lr * 2, lr * 2); c.fillStyle = mel(A.luneO, B.luneO, m);
   [[-.35, -.45, .2], [.12, -.3, .27], [-.5, .1, .24], [-.05, .28, .17], [.42, .12, .12], [.35, -.62, .1], [-.25, .62, .16], [.2, .6, .09], [-.72, -.25, .09]].forEach(function (q, i) { c.globalAlpha = .75; c.beginPath(); c.ellipse(lx + q[0] * lr, ly + q[1] * lr, q[2] * lr, q[2] * lr * .8, i, 0, 7); c.fill(); c.globalAlpha = .9; c.lineWidth = 2.5; c.strokeStyle = mel(A.ciel[1], B.ciel[1], m); c.beginPath(); c.ellipse(lx + q[0] * lr, ly + q[1] * lr, q[2] * lr, q[2] * lr * .8, i, 2.6, 5.6); c.stroke(); });
   var gl = c.createLinearGradient(lx - lr, ly + lr * .4, lx + lr * .7, ly - lr * .5); gl.addColorStop(0, mel(A.ciel[1], B.ciel[1], m)); gl.addColorStop(.55, 'rgba(255,255,255,0)'); c.globalAlpha = .9; c.fillStyle = gl; c.fillRect(lx - lr, ly - lr, lr * 2, lr * 2); c.restore(); c.globalAlpha = 1;
   var es = VW * .83, ey = hz * .3; c.globalAlpha = .35 + .1 * Math.sin(T * 2); var hg = c.createRadialGradient(es, ey, 4, es, ey, 95); hg.addColorStop(0, '#ffb3c4'); hg.addColorStop(1, 'rgba(255,120,150,0)'); c.fillStyle = hg; c.fillRect(es - 100, ey - 100, 200, 200); c.globalAlpha = 1; c.globalAlpha = .6; etoile(es, ey, 50, '#ffd0da', .78); etoile(es, ey, 22, '#fff', 0); c.globalAlpha = 1;
@@ -228,8 +236,8 @@ function dessine() {
   // ombre au sol
   c.globalAlpha = clamp(.55 - p.y / 1400, .12, .5); c.fillStyle = PAL[bio()].omb; c.beginPath(); c.ellipse(X(p.x) + 8 + p.y * .06, sy0 + 5, clamp(46 - p.y * .03, 18, 46), 8, 0, 0, 7); c.fill(); c.globalAlpha = 1;
   var ax = X(p.x), ay = Y(p.y);
-  if (G.h) { var hx0 = X(G.h.x), hy0 = Y(G.h.y), ux = hx0 - ax, uy = hy0 - ay, ul = Math.hypot(ux, uy) || 1, mx = ax + ux / ul * 78, my = ay + uy / ul * 78; [[9, INK], [4.5, TT.c]].forEach(function (q) { c.lineWidth = q[0]; c.strokeStyle = q[1]; c.lineCap = 'round'; c.beginPath(); c.moveTo(mx, my); for (var i = 1; i <= 10; i++) { var u = i / 10, w = Math.sin(u * 14 + T * 26) * 5 * Math.sin(u * 3.14); c.lineTo(lerp(mx, hx0, u) - uy / ul * w, lerp(my, hy0, u) + ux / ul * w); } c.stroke(); }); }
-  if (!(ST === 'mort' && G.mort === 'nuit' && G.tm > .25) && !(G.inv > 0 && G.turbo <= 0 && ST === 'jeu' && Math.sin(T * 40) > .3)) { c.save(); c.translate(ax, ay); if (G.turbo > 0) { c.rotate(1.45); flamme(0, 34, 0, 1.6); pose('turbo', bio(), 0, 44, 1.05); c.rotate(-1.45); c.translate(-6, -48); c.rotate(1.2); } else c.rotate(p.a); c.scale(1.02, 1.02); D.astro(c, TT, { t: ST === 'menu' ? 0 : T, acc: !!G.h, stand: ST === 'menu', fel: G.fel }); c.restore(); }
+  if (G.h) { var hx0 = X(G.h.x), hy0 = Y(G.h.y), ux = hx0 - ax, uy = hy0 - ay, ul = Math.hypot(ux, uy) || 1, mx = ax + ux / ul * 78, my = ay + uy / ul * 78; var orr = zone() === 2; if (orr) { c.globalAlpha = .5; c.lineWidth = 22; c.strokeStyle = '#ffd166'; c.beginPath(); c.moveTo(mx, my); c.lineTo(hx0, hy0); c.stroke(); c.globalAlpha = 1; } [[orr ? 13 : 9, INK], [orr ? 7.5 : 4.5, orr ? '#ffe27a' : TT.c]].forEach(function (q) { c.lineWidth = q[0]; c.strokeStyle = q[1]; c.lineCap = 'round'; c.beginPath(); c.moveTo(mx, my); for (var i = 1; i <= 10; i++) { var u = i / 10, w = Math.sin(u * 14 + T * 26) * 5 * Math.sin(u * 3.14); c.lineTo(lerp(mx, hx0, u) - uy / ul * w, lerp(my, hy0, u) + ux / ul * w); } c.stroke(); }); }
+  if (!(ST === 'mort' && G.mort === 'nuit' && G.tm > .25) && !(G.inv > 0 && G.turbo <= 0 && ST === 'jeu' && Math.sin(T * 40) > .3)) { c.save(); c.translate(ax, ay); if (G.turbo > 0) { c.rotate(1.45); flamme(0, 34, 0, 1.6); pose('turbo', bio(), 0, 44, 1.05); c.rotate(-1.45); c.translate(-6, -48); c.rotate(1.2); } else c.rotate(p.a); c.scale(1.14, 1.14); D.astro(c, TT, { t: ST === 'menu' ? 0 : T, acc: !!G.h, stand: ST === 'menu', fel: G.fel }); c.restore(); }
   PT.forEach(function (q) { var u = 1 - q.t / q.d; c.globalAlpha = u; c.fillStyle = q.c; c.beginPath(); c.arc(X(q.x), Y(q.y), q.r * u, 0, 7); c.fill(); }); c.globalAlpha = 1;
   if (ST !== 'menu') nuit();
   // danger : bord gauche qui bat quand la nuit arrive
@@ -245,13 +253,13 @@ function avance(dt) {
   if (ST === 'jeu') {
     var ral = 1;   // tutoriel : le temps ralentit au bon moment
     if (G.tut === 0 && p.x > 90 && cible()) { G.tut = 1; aide('Maintiens ton doigt appuyé'); }
-    if (G.tut === 1) ral = .06; if (G.tut === 2 && G.h && p.x > G.h.x + 20 && Math.atan2(p.vy, p.vx) > .45) ral = .08; if (G.tut === 3 && G.p.x > 1600) { G.tut = 9; aide(''); G.t = 0; G.nx = p.x - 1100; cri('LA NUIT ARRIVE !'); }
+    if (G.tut === 1) ral = .06; if (G.tut === 2 && G.h && zone() === 2) ral = .07; if (G.tut === 3 && G.p.x > 1600) { G.tut = 9; aide(''); G.t = 0; G.nx = p.x - 1100; cri('LA NUIT ARRIVE !'); }
     G.ral += (ral - G.ral) * Math.min(1, dt * 12); acc += dt * G.ral; var n = 0; while (acc > 1 / 120 && n++ < 12 && ST === 'jeu') { pas(1 / 120); acc -= 1 / 120; } if (n > 12) acc = 0; genere(); TR.push({ x: p.x, y: p.y }); if (TR.length > 22) TR.shift(); hud();
   } else if (ST === 'mort') { G.tm += dt; if (G.mort === 'sol') { p.vy -= 900 * dt; p.y += p.vy * dt; p.x += p.vx * dt * .5; p.a += dt * 8; if (p.y < 34) { p.y = 34; p.vy = Math.abs(p.vy) * .35; p.vx *= .5; } } else { p.x -= 160 * dt; p.a -= dt * 6; } G.nx += 620 * dt * (G.mort === 'nuit' ? 1 : .6); if (G.tm > 1) { FT = Date.now(); montre(); } }
-  if (ST === 'jeu' || ST === 'mort') { var tx = p.x - VW * .3 + clamp(p.vx * .08, 0, 90), ty = Math.max(BAS, p.y - (VH + BAS) * .9 - BAS * 0 + 0); ty = p.y > BAS + VH * .84 ? p.y - VH * .84 : BAS; cam.x += (tx - cam.x) * Math.min(1, dt * 9); cam.y += (ty - cam.y) * Math.min(1, dt * 6); }
+  if (ST === 'jeu' || ST === 'mort') { var tx = p.x - VW * GX + clamp(p.vx * .08, 0, 90), ty = Math.max(BAS, p.y - (VH + BAS) * .9 - BAS * 0 + 0); ty = p.y > BAS + VH * .8 ? p.y - VH * .8 : BAS; cam.x += (tx - cam.x) * Math.min(1, dt * 9); cam.y += (ty - cam.y) * Math.min(1, dt * 6); }
   for (var i = PT.length; i--;) { var q = PT[i]; q.t += dt; if (q.t > q.d) { PT.splice(i, 1); continue; } q.vy -= q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
 }
 function boucle(t) { requestAnimationFrame(boucle); var dt = Math.min(.05, (t - der) / 1000 || 0); der = t; try { if (ST !== 'pause') avance(dt); if (document.body.className !== 'bout') dessine(); S.mus(); } catch (e) { if (!boucle.e) { boucle.e = 1; console.error(e); } } }
-menu(); window.W3 = { S: S, get G() { return G; }, get st() { return ST; }, set st(v) { ST = v; }, SV: SV, cam: cam, avance: avance, dessine: dessine, lance: lance, menu: menu, cible: cible, tenir: function (v) { if (tenir && !v && G.h) lache(); tenir = v; }, meurt: meurt, montre: montre };
+menu(); window.W3 = { S: S, get G() { return G; }, get st() { return ST; }, set st(v) { ST = v; }, SV: SV, cam: cam, avance: avance, dessine: dessine, lance: lance, menu: menu, cible: cible, tenir: function (v) { if (v) return appui(); if (tenir && G.h) lache(); tenir = false; }, zone: zone, meurt: meurt, montre: montre };
 if (!TEST) requestAnimationFrame(boucle); else document.fonts.load('20px RG').then(function () { dessine(); W3.pret = 1; });
 })();
