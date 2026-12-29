@@ -31,67 +31,74 @@ def mush(st):
     SP = [ellN('spr%d' % q, (math.cos(q * 2.1) * .5, .2 + q * .1, math.sin(q * 2.1) * .4), (.025,) * 3, V((0, 1, 0))) for q in range(6)]
     M.X(join(SP, 'spores'), 'spore', lin('#f8e070'), 'root')
     M.finish(idle_gen(dict(head=5, arm=8, bob=.03)), attack_gen('lunge', .7))
-def wizard():  # 41 CHAMPIROI = MAGICIEN CHAMPIGNON : chapeau-champignon pointu tordu, barbe de mycélium, robe étoilée, bâton à champignons lumineux
+def wizard():  # 41 CHAMPIMAGE = Champichou devenu vieux mage : SON chapeau de champignon rouge à pois = chapeau de mage, barbe, robe violette + écharpe dorée, bâton à flamme
     M = Mon(41, seed=41); b = M.bone; H = 1.9
-    b('root', (0, .1, 0), (0, H * .4, 0)); b('chest', (0, H * .4, 0), (0, H * .62, 0), 'root'); b('head', (0, H * .62, 0), (0, H * .9, 0), 'chest')
-    M.T('b', [(0, .1, 0), (0, H * .45, 0), (0, H * .6, .02)], [.22, .24, .2], ['root', 'chest'])
-    HC = (0, H * .69, .06); M.E('b', HC, (.3, .28, .27), 'head')
+    b('root', (0, .1, 0), (0, H * .4, 0)); b('chest', (0, H * .4, 0), (0, H * .62, 0), 'root'); b('head', (0, H * .62, 0), (0, H, 0), 'chest')
+    M.T('b', [(0, .05, 0), (0, H * .45, 0), (0, H * .7, .0)], [.36, .38, .33], ['root', 'chest'])
     for sd, n in ((-1, 'L'), (1, 'R')):
-        b('foot' + n, (sd * .14, .12, .05), (sd * .16, .03, .25), 'root'); M.E('b', (sd * .15, .06, .16), (.11, .07, .16), 'foot' + n)
-        sh = (sd * .3, H * .56, .0); ha = (sd * .58, H * .4, .26); b('arm1' + n, sh, ha, 'chest'); M.T('b', [sh, ha], [.08, .06], 'arm1' + n); M.E('b', ha, (.075, .07, .075), 'arm1' + n)
-    M.body('b', lambda x, y, z, v: mix(lin('#ecd8b4'), lin('#fff0d4'), sstep(H * .55, H * .8, y)), voxel=.011, smooth=8, target=7000)
-    eyeS(M, HC, 24, 4, (.085, .09, .05), sink=.3, tilt=10, lid=.2, lidcol=lin('#d8c49c'))
-    for sd in (-1, 1):  # gros sourcils blancs broussailleux en biais
-        BR = [cone('br%d%d' % (sd, q), tuple(V(surf(M, HC, sd * (12 + q * 9), 20)[0]) + V((0, .01, .01))), tuple(V(surf(M, HC, sd * (22 + q * 9), 27 + q * 2)[0]) + V((sd * .05, .03, .03))), .025) for q in range(3)]
-        M.X(join(BR, 'brow%d' % sd), 'beard', lin('#f4f2ff'), 'head')
-    nose, nn = surf(M, HC, 0, -4); M.X(ellN('nose', nose, (.05, .05, .055), nn), 'b2', lin('#f0c8a0'), 'head')
-    # barbe de mycélium : mèches blanches qui tombent jusqu'au ventre
+        b('foot' + n, (sd * .16, .12, .05), (sd * .18, .03, .28), 'root'); M.E('b', (sd * .18, .07, .14), (.13, .08, .17), 'foot' + n)
+        sh = (sd * .34, H * .5, .03); ha = (sd * .62, H * .36, .24); b('arm1' + n, sh, ha, 'chest'); M.T('b', [sh, ha], [.1, .08], 'arm1' + n); M.E('b', ha, (.085, .08, .085), 'arm1' + n)
+    M.body('b', lambda x, y, z, v: mix(lin('#e8d6b4'), lin('#fff2d8'), sstep(0, H * .6, y)), voxel=.011, smooth=8, target=7000)
+    fc = (0, H * .55, .05)
+    eyeS(M, fc, 26, 6, (.1, .11, .06), sink=.3, tilt=0, lid=0, lidcol=lin('#e8d8b0'))  # grands yeux de Champichou
+    arcS(M, 'mouth', fc, -12, 12, -14, -14, .009, 'mouth', (.2, .05, .08))
+    for sd in (-1, 1): p, nn = surf(M, fc, sd * 46, -6); M.X(ellN('bl%d' % sd, p, (.05, .035, .01), nn), 'blush', lin('#ffaab8'), 'head')
+    # moustache + grande barbe blanche qui tombe sur la robe
     BE = []
-    for q in range(9):
-        a = (q - 4) * 11; p0, n0 = surf(M, HC, a, -30); L = .55 + .18 * math.cos((q - 4) * .5)
-        BE.append(skin('bd%d' % q, [tuple(p0), tuple(V(p0) + V((math.sin(math.radians(a)) * .06, -L * .5, .08))), tuple(V(p0) + V((math.sin(math.radians(a)) * .1, -L, .02)))], [.05, .045, .01], sub=1))
-    XW(M, join(BE, 'beard'), 'beard', lambda x, y, z, v: mix(lin('#d8d4e8'), lin('#ffffff'), sstep(.5, 1.2, y)), ['head', 'chest'])
-    # robe longue étoilée (bord doré)
-    robe = lathe('robe', [(.001, H * .6), (.2, H * .6), (.3, H * .52), (.36, H * .3), (.5, .2), (.62, .03), (.58, .0), (.001, .0)], c=(0, 0, 0))
+    for q in range(11):
+        a = (q - 5) * 9; p0, n0 = surf(M, fc, a, -24); L = .5 + .2 * math.cos((q - 5) * .4)
+        BE.append(skin('bd%d' % q, [tuple(p0), tuple(V(p0) + V((math.sin(math.radians(a)) * .07, -L * .5, .1))), tuple(V(p0) + V((math.sin(math.radians(a)) * .04, -L, .07)))], [.055, .05, .012], sub=1))
+    for sd in (-1, 1):
+        p0, n0 = surf(M, fc, sd * 8, -17)
+        BE.append(skin('mu%d' % sd, [tuple(p0), tuple(V(p0) + V((sd * .12, -.03, .04))), tuple(V(p0) + V((sd * .2, -.1, .0)))], [.035, .03, .008], sub=1))
+    XW(M, join(BE, 'beard'), 'beard', lambda x, y, z, v: mix(lin('#e4dccc'), lin('#ffffff'), sstep(.6, 1.1, y)), ['head', 'chest'])
+    # robe violette + écharpe dorée en travers
+    robe = lathe('robe', [(.001, H * .52), (.3, H * .52), (.4, H * .42), (.44, H * .25), (.54, .15), (.6, .03), (.56, .0), (.001, .0)], c=(0, 0, 0))
     def rc(x, y, z, v):
-        c = mix(lin('#3a1a78'), lin('#6a2ad0'), sstep(0, H * .6, y))
-        if y < .09: return lin('#ffc830')
-        if abs(x) < .045 and z > 0: return lin('#ffc830')
-        if (int(x * 9 + 50) * 7 + int(y * 9) * 13 + int(z * 9 + 50) * 3) % 17 == 0: return lin('#ffe9a0')
+        c = mix(lin('#4a2a70'), lin('#7a4aa8'), sstep(0, H * .5, y))
+        if y < .07: return lin('#3a1a58')
+        if abs(x) < .012 and z > 0 and y < H * .3: return lin('#2a1440')
         return c
     XW(M, robe, 'robe', rc, ['chest', 'root'])
-    for sd, n in ((-1, 'L'), (1, 'R')):  # grandes manches évasées
-        sh = (sd * .3, H * .56, .0); ha = V((sd * .58, H * .4, .26)); sl = skin('sl%d' % sd, [sh, tuple(V(sh) + (ha - V(sh)) * .5), tuple(ha - (ha - V(sh)).normalized() * .08)], [.12, .14, .17], sub=2)
-        M.X(sl, 'sleeve', lambda x, y, z, v: lin('#5a26b8') if abs(x) < .5 else lin('#ffc830'), 'arm1' + n)
-    # chapeau = champignon de magicien : grand bord ondulé avec lamelles dessous + pointe haute qui se tord
-    cy = H * .87
-    brim = lathe('brim', [(.001, .1), (.3, .1), (.55, .04), (.7, -.08), (.74, -.17), (.7, -.18), (.45, -.06), (.001, -.03)], c=(0, cy, 0))
-    for vv in brim.data.vertices:  # bord qui ondule
-        x, z = vv.co.x, -vv.co.y if False else vv.co.y
-    cone_pts = [(0, cy + .02, 0), (0, cy + .38, -.03), (0, cy + .72, -.12), (.05, cy + .98, -.32), (.14, cy + 1.08, -.52), (.2, cy + 1.04, -.66)]
-    tip = skin('tip', cone_pts, [.42, .3, .2, .12, .06, .02], sub=2)
-    def hc(x, y, z, v):
-        if y < cy + .0: return lin('#f0dcc0') if abs(math.sin(math.atan2(x, z) * 34)) > .35 else lin('#b89a7a')  # lamelles
-        c = mix(lin('#7a2ad8'), lin('#c040f0'), sstep(cy, cy + 1, y))
-        if cy + .1 < y < cy + .19: return lin('#ffc830')  # bandeau doré
-        if math.sin(x * 13 + 1) * math.sin(z * 13 + 2) * math.sin(y * 10) > .42: return lin('#ffe0f8')  # taches
-        return c
-    M.X(join([brim, tip], 'hat'), 'cap', hc, 'head')
-    ST = [ellN('st%d' % q, (math.cos(q * 1.9) * .3, cy + .2 + q * .1, -.02 - q * .05 + math.sin(q * 1.9) * .2 * (1 - q / 8)), (.03, .03, .012), V((math.cos(q * 1.9), 0, math.sin(q * 1.9)))) for q in range(6)]
-    M.X(join(ST, 'stars'), 'star', lin('#fff2a0'), 'head')
-    # bâton tordu en bois avec grappe de champignons lumineux
-    hx, hy, hz = .58, H * .4, .26
-    SP = [(hx + .03 * math.sin(q * 1.3), -.0 + q * .22, hz + .03 * math.cos(q * 1.3)) for q in range(11)]
-    SP += [(hx + .1, SP[-1][1] + .1, hz), (hx + .05, SP[-1][1] + .2, hz - .02)]
-    M.X(skin('staff', SP, [.035] * (len(SP) - 2) + [.03, .025], sub=1), 'wood', lambda x, y, z, v: mix(lin('#4a2a14'), lin('#8a5a30'), .5 + .5 * math.sin(y * 30)), 'arm1R')
-    top = SP[-1]; ORB = []
-    for q in range(5):
-        a = q * 1.3; c = (top[0] + math.cos(a) * .09, top[1] + .04 + (q % 2) * .06, top[2] + math.sin(a) * .09)
-        ORB.append(lathe('om%d' % q, [(.001, .09), (.05, .085), (.08, .05), (.075, .035), (.02, .04), (.018, -.03), (.001, -.03)], c=c))
-    M.X(join(ORB, 'orb'), 'orb', lambda x, y, z, v: lin('#60fff0') if y > top[1] + .06 else lin('#d0fff8'), 'arm1R')
-    SPO = [ellN('spr%d' % q, (math.cos(q * 1.4) * (.55 + q % 3 * .1), .4 + q * .13, math.sin(q * 1.4) * .45), (.022,) * 3, V((0, 1, 0))) for q in range(9)]
-    M.X(join(SPO, 'spores'), 'spore', lin('#b8ff70'), 'root')
-    M.finish(idle_gen(dict(head=6, arm=6, bob=.03)), attack_gen('lunge', .7))
+    def rr(y):
+        P = [(.4, H * .42), (.44, H * .25), (.54, .15)]
+        for (r0, y0), (r1, y1) in zip(P, P[1:]):
+            if y1 <= y <= y0: return r0 + (r1 - r0) * (y0 - y) / (y0 - y1)
+        return .4
+    SA = []
+    for q in range(9):
+        t = q / 8; y = H * .48 - t * H * .36; x = -.36 + t * .72; r = rr(y) + .035; SA.append((x, y, math.sqrt(max(r * r - x * x, .01))))
+    XW(M, skin('sash', SA, [(.07, .015)] * len(SA), sub=1), 'sash', lin('#ffc030'), ['chest', 'root'])
+    for sd, n in ((-1, 'L'), (1, 'R')):  # manches larges
+        sh = (sd * .34, H * .5, .03); ha = V((sd * .62, H * .36, .24)); sl = skin('sl%d' % sd, [sh, tuple(V(sh) + (ha - V(sh)) * .5), tuple(ha - (ha - V(sh)).normalized() * .07)], [.13, .15, .17], sub=2)
+        M.X(sl, 'sleeve', lin('#6a3a98'), 'arm1' + n)
+    # LE CHAPEAU = le chapeau de champignon de Champichou en grand (dôme rouge à gros pois blancs, pointe douce de mage)
+    R = .82; cy = H * .69
+    PR = [(.001, R * .98), (R * .2, R * .9), (R * .45, R * .7), (R * .72, R * .42), (R * .92, R * .16), (R, R * .02), (R * .97, -.04), (R * .7, -.07), (R * .3, -.05), (.001, -.05)]
+    cap = lathe('cap', PR, c=(0, cy, 0))
+    M.X(cap, 'cap', lambda x, y, z, v: (lin('#c89868') if abs(math.sin(math.atan2(x, z) * 34)) > .35 else lin('#8a6040')) if y < cy + .005 else mix(lin('#b02a1a'), lin('#e2552e'), sstep(cy, cy + R * .9, y)), 'head')
+    def cpt(t, ph):  # point du dessus du chapeau, t de 0 (sommet) à 5 (bord)
+        i = min(int(t), 4); f = t - i; r0, y0 = PR[i]; r1, y1 = PR[i + 1]; r = r0 + (r1 - r0) * f; y = y0 + (y1 - y0) * f
+        p = V((math.sin(ph) * r, cy + y, math.cos(ph) * r)); tg = V((math.sin(ph) * (r1 - r0), y1 - y0, math.cos(ph) * (r1 - r0)))
+        n = tg.cross(V((math.cos(ph), 0, -math.sin(ph)))).normalized()
+        if n.y < 0: n = -n
+        return p + n * .006, n
+    DOTS = []
+    for q, (t, ph, s) in enumerate([(1.6, .3, .12), (1.8, 1.5, .11), (2.2, -1.2, .12), (3.3, .7, .08), (3.4, -.5, .09), (2.6, 2.6, .11), (2.4, -2.7, .12), (1.7, 3.5, .1), (3.5, 1.9, .08), (3.6, -1.9, .08), (3.2, 3.1, .09), (1.1, -2.2, .09)]):
+        p, n = cpt(t, ph); DOTS.append(ellN('dot%d' % q, p, (s, s * .85, .018), n))
+    M.X(join(DOTS, 'dots'), 'dots', lin('#fff4e4'), 'head')
+    # bâton tordu avec flamme magique au bout
+    hx, hy, hz = .62, H * .36, .24
+    SP = [(hx + .035 * math.sin(q * 1.5), q * .2, hz + .035 * math.cos(q * 1.5)) for q in range(12)]
+    M.X(skin('staff', SP, [.038] * len(SP), sub=1), 'wood', lambda x, y, z, v: mix(lin('#4a2a14'), lin('#7a4a24'), .5 + .5 * math.sin(y * 30)), 'arm1R')
+    top = SP[-1]
+    M.X(tor('ring', (top[0], top[1] + .02, top[2]), .07, .02, (0, 1, 0)), 'wood', lin('#5a3418'), 'arm1R')
+    M.X(lathe('orb', [(.001, .3), (.04, .22), (.09, .12), (.1, .06), (.07, .02), (.001, .0)], c=(top[0], top[1] + .03, top[2])), 'orb', lambda x, y, z, v: mix(lin('#ff9a20'), lin('#fff0a0'), sstep(top[1], top[1] + .25, y)), 'arm1R')
+    FL = [ellN('fl%d' % q, (top[0] + math.cos(q * 2.3) * .16, top[1] + .1 + q * .06, top[2] + math.sin(q * 2.3) * .1), (.03,) * 3, V((0, 1, 0))) for q in range(5)]
+    M.X(join(FL, 'star'), 'star', lin('#ffe070'), 'arm1R')
+    SPO = [ellN('spr%d' % q, (math.cos(q * 1.4) * (.6 + q % 3 * .1), .4 + q * .13, math.sin(q * 1.4) * .5), (.022,) * 3, V((0, 1, 0))) for q in range(8)]
+    M.X(join(SPO, 'spores'), 'spore', lin('#f8e070'), 'root')
+    M.finish(idle_gen(dict(head=5, arm=6, bob=.03)), attack_gen('lunge', .7))
 def necro():
     M = Mon(74, seed=74); b = M.bone
     b('root', (0, .05, 0), (0, .6, 0)); b('chest', (0, .6, 0), (0, 1.3, .05), 'root'); b('neck', (0, 1.3, .05), (0, 1.65, .2), 'chest'); b('head', (0, 1.65, .2), (0, 1.95, .45), 'neck')
