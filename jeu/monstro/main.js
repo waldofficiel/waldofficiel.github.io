@@ -15,7 +15,7 @@ function setF(k) { S.flags[k] = 1; }
 function give(it, n) { S.bag[it] = (S.bag[it] || 0) + (n || 1); }
 
 // ------------------------------------------------------------ carte
-var BLOCK = '#~FrKkXcHTBbPMwVSYLWRZJQ&%@!^G';
+var BLOCK = '#~FrKkXcHTBbPMwVSYLWRZJQ&%@!^Gu';
 function tileAt(x, y) { if (x < 0 || y < 0 || x >= MAP.w || y >= MAP.h) return null; return MAP.rows[y][x]; }
 function npcAt(x, y) { for (var k in NPC) { var n = NPC[k]; if (n.vis && !n.deco && n.x === x && n.y === y) return n; } return null; }
 function blocked(x, y, forPlayer) {
@@ -97,7 +97,7 @@ var ZONES = [
   { map: 'bourg', n: 'garde0', t: function (x, y) { return y <= 1 && x >= 8 && x <= 13; } },       // pas de hautes herbes sans monstro
   { map: 'ville2', n: 'garde2', t: function (x, y) { return y <= 1 && x >= 9 && x <= 14; } },      // Mont Zébulon : Badge Vague
   { map: 'route2', n: 'rival2', t: function (x, y) { return x >= 37 && y >= 11 && y <= 14; } },    // combat du rival avant Lagune
-  { map: 'grotte', n: 'vipere', t: function (x, y) { return x >= 24; } },                            // Vipère avant les Terres
+  { map: 'grotte', n: 'vipere', come: 1, t: function (x, y) { return x >= 24; } },                            // Vipère avant les Terres
   { map: 'tour1', n: 'rival3', t: function (x, y) { return y <= 3; } },                              // le rival avant l'escalier
   { map: 'victoire', n: 'gardeVic', t: function (x, y) { return x >= 2; } }];                        // Route Victoire fermée
 function tryMove(d) {
@@ -114,7 +114,7 @@ function tryMove(d) {
   }
   // passages gardés : impossible de contourner un garde ou un combat obligatoire par une case libre à côté
   var zn = ZONES.find(function (z) { var n = NPC[z.n]; return z.map === MAP.id && n && n.vis && z.t(nx, ny); });
-  if (zn) { var zz = NPC[zn.n]; SND.bump(); script(function () { zz.dir = zz.x > P.x ? 2 : zz.x < P.x ? 3 : zz.y > P.y ? 1 : 0; return talk(zz); }); return; }
+  if (zn) { var zz = NPC[zn.n]; SND.bump(); script(async function () { if (zn.come) await npcCome(zz); zz.dir = zz.x > P.x ? 2 : zz.x < P.x ? 3 : zz.y > P.y ? 1 : 0; P.dir = zz.x > P.x ? 3 : zz.x < P.x ? 2 : zz.y > P.y ? 0 : 1; return talk(zz); }); return; }
   var t = tileAt(nx, ny);
   if (P.surf && t !== '~' && !blocked(nx, ny)) { P.surf = false; }
   else if (blocked(nx, ny, true)) { SND.bump(); return; }
@@ -179,6 +179,19 @@ async function trainerSpot(n) {
     await waitMs(330); }
   P.dir = [1, 0, 3, 2][n.dir];
   await trainerBattle(n);
+}
+// un boss qui t'a repéré te coupe la route : « ! » puis il marche jusqu'à toi (on le voit arriver), avant le combat obligatoire
+async function npcCome(n) {
+  if (Math.abs(n.x - P.x) + Math.abs(n.y - P.y) <= 1) return;
+  SND.excl && SND.excl(); n.dir = Math.abs(P.x - n.x) > Math.abs(P.y - n.y) ? (P.x > n.x ? 3 : 2) : (P.y > n.y ? 0 : 1); await bubble(n);
+  var guard = 60;
+  while (Math.abs(n.x - P.x) + Math.abs(n.y - P.y) > 1 && guard-- > 0) {
+    var opts = [], dx = P.x - n.x, dy = P.y - n.y;
+    if (dx) opts.push(dx > 0 ? 3 : 2); if (dy) opts.push(dy > 0 ? 0 : 1); if (Math.abs(dy) > Math.abs(dx)) opts.reverse();
+    opts = opts.concat([0, 1, 2, 3].filter(function (q) { return opts.indexOf(q) < 0; }));
+    var d = opts.find(function (q) { var nx = n.x + DX[q], ny = n.y + DY[q]; return !(nx === P.x && ny === P.y) && !blocked(nx, ny) && !(n.px === nx && n.py === ny && opts.indexOf(q) > 1); });
+    if (d === undefined) break;
+    n.dir = d; n.px = n.x; n.py = n.y; n.x += DX[d]; n.y += DY[d]; n.mv = 1; n.mk = 0; await waitMs(260); }
 }
 function waitMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 function bubble(n, k) { k = k || 1; return new Promise(function (res) { var t = 0; var L = UI.push({ draw: function (c, dt) { t += dt; for (var i = 0; i < k; i++) { var bx = k === 1 ? 286 : 244 + i * 84, pop = Math.min(1, t * 6) , yy = 120 - (1 - pop) * 14; UI.box(bx, yy, 68, 64, 'light'); UI.txt('!', bx + 34, yy + 14, '#e0307a', 34, 'center'); } if (t > .8) { UI.remove(L); res(); } } }); }); }
