@@ -323,7 +323,17 @@ async function startMenu() {
     if (c === 3) await regionMap();
     if (c === 4) await card();
     if (c === 5) { if (await UI.yesno('Sauvegarder la partie ?')) { await UI.say(saveGame() ? S.name + ' sauvegarde la partie… C\'est fait !' : 'La sauvegarde a échoué.'); } }
-    if (c === 6) { var v = await UI.pick('Volume de la musique ?', ['FORT', 'NORMAL', 'DOUX', 'COUPÉ']); if (v >= 0) { S.opt.vol = [.8, .5, .25, 0][v]; SND.setVol(S.opt.vol); } }
+    if (c === 6) await optionsMenu();
+  }
+}
+async function optionsMenu() {
+  while (true) {
+    var q = GFX.getQ(), ct = MMCTL.get();
+    var o = await UI.choose(['GRAPHISMES : ' + ['MINIMUM', 'ÉLEVÉ', 'MAX'][q], 'COMMANDES : ' + (ct ? 'TACTILE' : 'CONSOLE'), 'MUSIQUE', 'RETOUR'], { x: 330, y: 8, w: 405, style: 'dark', lh: 36 });
+    if (o < 0 || o === 3) return;
+    if (o === 0) { var g = await UI.pick('Graphismes ? (Max = plus beau, plus lourd)', ['MINIMUM', 'ÉLEVÉ', 'MAX']); if (g >= 0 && g !== q) { GFX.setQ(g); try { enterMap(S.map, P.x, P.y, P.dir); } catch (e) { } await UI.say(['Graphismes MINIMUM : le plus fluide, pour les petits téléphones.', 'Graphismes ÉLEVÉ : ombres plus fines, ombrage dans les coins, plus d\'herbe et de détails.', 'Graphismes MAX : image suréchantillonnée, ombres très fines, ombrage poussé, halo de lumière et herbe très dense.'][g]); } }
+    if (o === 1) { var m = await UI.pick('Commandes ?', ['CONSOLE (manettes sur les côtés)', 'TACTILE (boutons sur l\'écran)']); if (m >= 0) MMCTL.set(m); }
+    if (o === 2) { var v = await UI.pick('Volume de la musique ?', ['FORT', 'NORMAL', 'DOUX', 'COUPÉ']); if (v >= 0) { S.opt.vol = [.8, .5, .25, 0][v]; SND.setVol(S.opt.vol); } }
   }
 }
 async function card() {
@@ -502,3 +512,27 @@ function natPick(m) {
       key: function (b) { if (b === 'up') { i = (i + N - 1) % N; SND.tick(); } else if (b === 'down') { i = (i + 1) % N; SND.tick(); }
         else if (b === 'a') { UI.remove(L); SND.blip(); res(i); } else if (b === 'b') { UI.remove(L); SND.back(); res(-1); } } }); });
 }
+// ------------------------------------------------ mode des commandes : CONSOLE (manettes sur les côtés) ou TACTILE (plein écran, boutons sur l'image)
+var MMCTL = (function () {
+  var st = document.createElement('style');
+  st.textContent = [
+    'html.tm #con{left:0;top:0;transform:none;width:100vw;height:100vh;display:block}',
+    'html.tm #body{position:absolute;inset:0;padding:0;border-radius:0;background:#000;box-shadow:none}',
+    'html.tm #scr{border-radius:0;box-shadow:none;width:min(100vw,calc(100vh * 16 / 9));max-height:none}',
+    'html.tm .jc{position:absolute;bottom:0;top:auto;height:70%;width:23%;padding:0 0 3% 0;background:none!important;box-shadow:none!important;z-index:5;justify-content:flex-end;gap:5%;opacity:.78}',
+    'html.tm .jl{left:1%} html.tm .jr{right:1%}',
+    'html.tm .jc::after,html.tm .home,html.tm .stick{display:none}',
+    'html.tm .jl .dp{width:82%;max-width:200px}',
+    'html.tm .jr .cross{width:74%;max-width:180px}',
+    'html.tm .jc .sm{position:absolute;top:-12%;width:30%;max-width:56px;background:rgba(20,10,30,.55);box-shadow:0 0 0 2px rgba(255,140,220,.6)}',
+    'html.tm .jl .sm{left:8%} html.tm .jr .sm{right:8%}',
+    'html.tm .cross .k{background:radial-gradient(circle at 40% 30%,rgba(90,80,100,.85),rgba(26,20,32,.85) 75%);box-shadow:0 0 0 2px rgba(255,255,255,.35)}',
+    'html.tm .cross.abxy .ri{background:radial-gradient(circle at 40% 30%,#ff9ad0,#c01860 75%)}'
+  ].join('\n');
+  document.head.appendChild(st);
+  function get() { try { return +localStorage.getItem('mm_ctl') || 0; } catch (e) { return 0; } }
+  function apply() { document.documentElement.classList.toggle('tm', get() === 1); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60); }
+  function set(v) { try { localStorage.setItem('mm_ctl', v); } catch (e) { } apply(); }
+  apply();
+  return { get: get, set: set };
+})();

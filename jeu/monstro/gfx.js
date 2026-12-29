@@ -6,6 +6,8 @@ var GFX = (function () {
   var WIND = { value: 0 }, SWAY = [], PETALS = null, SHAFTS = [], doorArrows = [], slideDoors = [], spinners = [], bldFade = [], wShake = 0, BASEL = null, MYS = 0, FOCUS = null, HFOC = null;
   // QUALITÉ GRAPHIQUE : 0 = minimum, 1 = normal, 2 = max (gardée sur l'appareil)
   var GQ = (function () { try { var v = localStorage.getItem('mm_gfx'); if (v !== null) return +v; } catch (e) { } return /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent) ? 0 : 1; })();
+  function qPR() { var d = window.devicePixelRatio || 1; return GQ === 0 ? Math.min(d, 2) : GQ === 1 ? Math.min(Math.max(d, 1.25), 2) : Math.min(Math.max(d * 1.5, 1.75), 2.5); }
+  function qShadow() { return GQ === 0 ? 2048 : 4096; }
   var mapG = null, chars = {}, sun, hemi, amb, torch, waterMats = [], grassIM = null, clock = 0, mode = 'world', camT = new T.Vector3(), camInit = false;
   var tweens = [];
   function tex(c, nearest) { var t = new T.CanvasTexture(c); if (nearest) { t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.generateMipmaps = false; } t.encoding = T.sRGBEncoding; return t; }
@@ -13,25 +15,28 @@ var GFX = (function () {
 
   function init(canvas) {
     R3 = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false });
-    R3.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    R3.setPixelRatio(qPR());
     R3.shadowMap.enabled = true; R3.shadowMap.type = /[?&]pcf/.test(location.search) ? T.PCFSoftShadowMap : T.VSMShadowMap;
     R3.outputEncoding = T.sRGBEncoding;
     setTimeout(function () { try { qsInit(); } catch (e) { } }, 1500);
-    rt = new T.WebGLRenderTarget(2, 2, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true, stencilBuffer: true }); // profondeur 24 bits (en 16 bits le sol scintillait en bandes)
+    rt = new T.WebGLRenderTarget(2, 2, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true, stencilBuffer: true }); try { if (R3.capabilities.isWebGL2 || R3.extensions.get('WEBGL_depth_texture')) { rt.depthTexture = new T.DepthTexture(2, 2); rt.depthTexture.type = T.UnsignedInt248Type; rt.depthTexture.format = T.DepthStencilFormat; } } catch (e) { } // profondeur 24 bits (en 16 bits le sol scintillait en bandes)
     postScene = new T.Scene(); postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     postMat = new T.ShaderMaterial({
-      uniforms: { tD: { value: rt.texture }, uR: { value: new T.Vector2(640, 480) }, uTilt: { value: 1 }, uTint: { value: new T.Vector3(1, 1, 1) }, uFlash: { value: 0 }, uT: { value: 0 }, uSun: { value: new T.Vector2(.18, 1.25) }, uRay: { value: 1 }, uBloom: { value: 1 } },
+      uniforms: { tD: { value: rt.texture }, uR: { value: new T.Vector2(640, 480) }, uTilt: { value: 1 }, uTint: { value: new T.Vector3(1, 1, 1) }, uFlash: { value: 0 }, uT: { value: 0 }, uSun: { value: new T.Vector2(.18, 1.25) }, uRay: { value: 1 }, uBloom: { value: 1 }, tZ: { value: rt.depthTexture || null }, uQ: { value: GQ }, uNF: { value: new T.Vector2(.1, 100) } },
       vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: [
-        'uniform sampler2D tD;uniform vec2 uR,uSun;uniform float uTilt,uFlash,uT,uRay,uBloom;uniform vec3 uTint;varying vec2 v;',
+        'uniform sampler2D tD,tZ;uniform vec2 uR,uSun,uNF;uniform float uTilt,uFlash,uT,uRay,uBloom,uQ;uniform vec3 uTint;varying vec2 v;',
+        'float Z(vec2 p){float z=texture2D(tZ,p).x*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}',
         'vec3 S(vec2 p){return pow(max(texture2D(tD,p).rgb,vec3(0.)),vec3(.4545));}',
         'void main(){',
         ' float d=abs(v.y-.46); float b=smoothstep(.34,.62,d)*uTilt*.9;',
         ' vec3 c=S(v); if(b>.01){ vec3 s=c; float w=1.;',
         '  for(int i=0;i<8;i++){float a=float(i)*.785; vec2 o=vec2(cos(a),sin(a))*b/uR; s+=S(v+o)+S(v+o*2.); w+=2.;}',
         '  c=s/w; } else { vec2 px=1./uR; vec3 nb=S(v+vec2(px.x,0.))+S(v-vec2(px.x,0.))+S(v+vec2(0.,px.y))+S(v-vec2(0.,px.y)); c=clamp(c+(c-nb*.25)*.45,0.,1.); }',
+        // occlusion ambiante (Élevé / Max) : coins, pieds des murs et contact des persos plus sombres
+        ' if(uQ>.5){ float dc=Z(v); if(dc<uNF.y*.9){ float ao=0.; float rr=min(26.,9./dc*18.); for(int i=0;i<16;i++){ if(uQ<1.5&&i>=8) break; float a=float(i)*2.39996+fract(sin(dot(v,vec2(12.9,78.2)))*43758.)*6.28; float rad=rr*(.35+.65*fract(float(i)*.618)); float ds=Z(v+vec2(cos(a),sin(a))*rad/uR); float dd=dc-ds; ao+=smoothstep(.02,.35,dd)*(1.-smoothstep(.6,2.2,dd)); } ao/=uQ<1.5?8.:16.; c*=1.-ao*(uQ<1.5?.42:.55); } }',
         // halo lumineux doux (bloom) sur 2 anneaux
-        ' vec3 gl=vec3(0.); for(int j=0;j<8;j++){float a2=float(j)*.785+.39; vec2 o2=vec2(cos(a2),sin(a2))/uR; gl+=max(S(v+o2*6.)-vec3(.84),vec3(0.))+max(S(v+o2*15.)-vec3(.8),vec3(0.))*.7;} c+=gl*.1*uBloom;',
+        ' vec3 gl=vec3(0.); for(int j=0;j<8;j++){float a2=float(j)*.785+.39; vec2 o2=vec2(cos(a2),sin(a2))/uR; gl+=max(S(v+o2*6.)-vec3(.84),vec3(0.))+max(S(v+o2*15.)-vec3(.8),vec3(0.))*.7;} c+=gl*.1*uBloom; if(uQ>1.5){ vec3 g3=vec3(0.); for(int j=0;j<12;j++){float a3=float(j)*.5236; g3+=max(S(v+vec2(cos(a3),sin(a3))/uR*30.)-vec3(.78),vec3(0.));} c+=g3*.05*uBloom; vec2 dq=(v-.5)*.0025; c.r=mix(c.r,S(v+dq).r,.5*smoothstep(.3,.75,length(v-.5))); c.b=mix(c.b,S(v-dq).b,.5*smoothstep(.3,.75,length(v-.5))); }',
         // rayons de lumière qui descendent du soleil
         ' if(uRay>.01){ vec2 dv=(uSun-v)/14.; vec2 p=v; float il=1., ry=0.; for(int k=0;k<14;k++){ p+=dv; vec3 q=S(p); ry+=max(dot(q,vec3(.3,.59,.11))-.8,0.)*il; il*=.9;} c+=vec3(1.,.9,.72)*ry*.16*uRay*smoothstep(1.4,.2,length(v-uSun)); }',
         // étalonnage : ombres légèrement violettes, lumières chaudes, couleurs plus vives
@@ -43,7 +48,7 @@ var GFX = (function () {
     });
     postScene.add(new T.Mesh(new T.PlaneGeometry(2, 2), postMat));
     hemi = new T.HemisphereLight(0xdfeeff, 0x6a8a50, .75); world.add(hemi);
-    sun = new T.DirectionalLight(0xfff1d8, .95); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    sun = new T.DirectionalLight(0xfff1d8, .95); sun.castShadow = true; sun.shadow.mapSize.set(qShadow(), qShadow());
     var sc = sun.shadow.camera; sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 60; sun.shadow.bias = -.0006; sun.shadow.normalBias = .08; sun.shadow.radius = 6; sun.shadow.blurSamples = 10;
     world.add(sun); world.add(sun.target);
     torch = new T.PointLight(0xffc890, 0, 9, 1.6); world.add(torch);
@@ -1013,7 +1018,7 @@ var GFX = (function () {
   }
   function buildBattle() {
     B.light = new T.HemisphereLight(0xffffff, 0x80a070, .9); battle.add(B.light);
-    B.sun = new T.DirectionalLight(0xffffff, .7); B.sun.position.set(-4, 8, 6); B.sun.castShadow = true; B.sun.shadow.mapSize.set(512, 512); battle.add(B.sun);
+    B.sun = new T.DirectionalLight(0xffffff, .7); B.sun.position.set(-4, 8, 6); B.sun.castShadow = true; B.sun.shadow.mapSize.set(GQ === 0 ? 512 : GQ === 1 ? 1024 : 2048, GQ === 0 ? 512 : GQ === 1 ? 1024 : 2048); battle.add(B.sun);
     B.bg = new T.Mesh(new T.PlaneGeometry(40, 20), new T.MeshBasicMaterial({ color: 0xffffff })); B.bg.position.set(0, 6, -14); battle.add(B.bg);
     B.ground = new T.Mesh(new T.PlaneGeometry(60, 40), std(0x6cc058)); B.ground.rotation.x = -Math.PI / 2; B.ground.receiveShadow = true; battle.add(B.ground);
     function plat(x, z, r) { var g = new T.Group(); var d = new T.Mesh(new T.CylinderGeometry(r, r * 1.08, .2, 48), [std(0xffffff, { map: platTex() }), std(0xffffff, { map: platTex() }), std(0xffffff, { map: platTex() })]);
@@ -1872,7 +1877,7 @@ var GFX = (function () {
       for (var k2 in chars) { var c = chars[k2]; if (c.visible && c.userData.sp) c.userData.sp.quaternion.copy(cam.quaternion); if (c.userData.aura) { var pk = 1 + Math.sin(clock * 3) * .12; c.userData.aura.scale.set(pk, pk, pk); c.userData.aura.rotation.z += dt; c.userData.sp.scale.set(1 + Math.sin(clock * 2) * .03, 1 - Math.sin(clock * 2) * .03, 1); } }
       postMat.uniforms.uTilt.value = 1; postMat.uniforms.uRay.value = (MAP && (MAP.inside || MAP.biome === 'cave')) ? .25 : 1; postMat.uniforms.uSun.value.set(.18, 1.25);
     }
-    if (POSTON) { try { R3.setRenderTarget(rt); R3.render(scene, camera); R3.setRenderTarget(null); R3.render(postScene, postCam); return; } catch (e) { POSTON = false; console.warn('post', e); } }
+    if (POSTON) { try { postMat.uniforms.uNF.value.set(camera.near, camera.far); R3.setRenderTarget(rt); R3.render(scene, camera); R3.setRenderTarget(null); R3.render(postScene, postCam); return; } catch (e) { POSTON = false; console.warn('post', e); } }
     R3.setRenderTarget(null); R3.render(scene, camera);
   }
   function monPic(id, back, shiny) { if (!R3 || !SP[id]) return ART.mon(id, back, shiny); try { return MON3D.pic(R3, id, back, shiny, 320); } catch (e) { return ART.mon(id, back, shiny); } }
@@ -1880,7 +1885,9 @@ var GFX = (function () {
   function monSil(id, col) { if (!R3) return ART.mon(id); return MON3D.pic(R3, id, false, false, 320, col); }
   function setMode(m) { mode = m; }
   function flashV() { return postMat.uniforms.uFlash.value; }
-  return { flashV: flashV, init: init, resize: resize, loadMap: loadMap, makeChar: makeChar, setChar: setChar, hideChar: hideChar, follow: follow, render: render, removeAt: removeAt, setMode: setMode,
+  function setQ(q) { GQ = q; try { localStorage.setItem('mm_gfx', q); } catch (e) { } R3.setPixelRatio(qPR()); resize(W, H); postMat.uniforms.uQ.value = q;
+    [[sun, qShadow()], [B.sun, q === 0 ? 512 : q === 1 ? 1024 : 2048]].forEach(function (a) { if (!a[0]) return; a[0].shadow.mapSize.set(a[1], a[1]); if (a[0].shadow.map) { a[0].shadow.map.dispose(); a[0].shadow.map = null; } }); }
+  return { setQ: setQ, getQ: function () { return GQ; }, flashV: flashV, init: init, resize: resize, loadMap: loadMap, makeChar: makeChar, setChar: setChar, hideChar: hideChar, follow: follow, render: render, removeAt: removeAt, setMode: setMode,
     _focus: function () { return FOCUS ? FOCUS.t : -1; },
     roar: function (cid) { var c = chars[cid]; if (c) { c.userData.roarT = 2.6; FOCUS = { c: c, t: 5.5 }; } wShake = .35; }, mystic: function () { },
     chibi: chibi, portrait3d: portrait3d, trainerArt: trainerArt, bustArt: bustArt, healAnim: healAnim, trainerWait: trainerWait, trainerPreload: trainerPreload, qsReady: qsReady, qsInit: qsInit, trainerBody: trainerBody, monPic: monPic, monLive: monLive, monSil: monSil, battleSetup: battleSetup, legendFx: legendFx, dslot: dslot, duo: duo,  arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, playerThrow: playerThrow, trainerIntro: trainerIntro, stageEnd: stageEnd, trainerShow: trainerShow, monClose: monClose, wildIntro: wildIntro, shot: shot, shotOff: shotOff, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, trainerBack: trainerBack, trainerGone: trainerGone, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
