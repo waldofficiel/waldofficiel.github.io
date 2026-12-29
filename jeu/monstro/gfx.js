@@ -995,7 +995,7 @@ var GFX = (function () {
     var pc = new T.Color(gc).offsetHSL(0, -.18, .02);
     [B.pFoe, B.pMe, B.pFoe2, B.pMe2].forEach(function (p) { var d = p.children[0]; if (d.userData.top) d.userData.top.material.color.copy(pc); else d.material.color.copy(pc); });
     B.light.intensity = kind === 'cave' || kind === 'tower' || kind === 'legend' ? .6 : .95;
-    battle.fog = new T.Fog(new T.Color(gc).offsetHSL(0, 0, -.1), 18, 40);
+    battle.fog = new T.Fog(new T.Color(gc).offsetHSL(0, 0, -.1), 22, 64);
     battle.background = new T.Color(0x000000);
     tr3Clear('tr3'); tr3Clear('tr3b'); tr3Clear('pl3'); dslot('foe', 0); dslot('me', 0); duo(false); [B.foe2, B.me2].forEach(function (q) { q.visible = false; q.userData.sh.visible = false; });
     mode = 'battle';
@@ -1467,7 +1467,7 @@ var GFX = (function () {
   function camAt(px, py, pz, lx, ly, lz) { bcam.position.set(px, py, pz); bcam.lookAt(lx, ly, lz); }
   function lerp3(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
   function ease(k) { return k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }
-  function dimScene(v) { var c = 1 - v; B.bg.material.color.setRGB(c, c * (1 - v * .15), c); if (battle.fog) { if (!B.fog0 || v === 0) B.fog0 = B.fog0 || battle.fog.color.clone(); battle.fog.color.copy(B.fog0).multiplyScalar(1 - v * .85); battle.fog.near = 18 + v * 6; if (v === 0) B.fog0 = null; } B.light.intensity = B.li0 * (1 - v * .6); }
+  function dimScene(v) { var c = 1 - v; B.bg.material.color.setRGB(c, c * (1 - v * .15), c); if (battle.fog) { if (!B.fog0 || v === 0) B.fog0 = B.fog0 || battle.fog.color.clone(); battle.fog.color.copy(B.fog0).multiplyScalar(1 - v * .85); battle.fog.near = 22 + v * 6; if (v === 0) B.fog0 = null; } B.light.intensity = B.li0 * (1 - v * .6); }
   var GALT = null; function galTex2() { if (GALT) return GALT; var c = ART.cv(256, 256), x = c.getContext('2d'); x.translate(128, 128);
     var g = x.createRadialGradient(0, 0, 4, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.15, 'rgba(255,220,255,.9)'); g.addColorStop(.45, 'rgba(160,90,255,.45)'); g.addColorStop(1, 'rgba(20,0,60,0)'); x.fillStyle = g; x.fillRect(-128, -128, 256, 256);
     for (var i = 0; i < 900; i++) { var a = i * .21, r = Math.pow(i / 900, .7) * 120, arm = (i % 3) * 2.094; x.fillStyle = ['#fff', '#ffd0ff', '#a0e0ff', '#ffe890'][i % 4]; x.globalAlpha = .4 + (i % 5) * .12; x.fillRect(Math.cos(a * .06 + arm + r * .045) * r, Math.sin(a * .06 + arm + r * .045) * r, 1.6, 1.6); }
@@ -1475,7 +1475,7 @@ var GFX = (function () {
   function legendFx(kind, side) { try { return legendFx0(kind, side); } catch (e) { console.warn('cinématique', e); B.cin = false; B.bg.scale.set(1, 1, 1); try { dimScene(0); } catch (e2) { } return Promise.resolve(); } }
   function legendFx0(kind, side) {
     var a = sideSpr(side), d = sideSpr(side === 'foe' ? 'me' : 'foe'), ua = UA(a), ud = UA(d), ab = a.userData.base.clone(), db = d.userData.base.clone(), L = [], foeSide = side === 'foe';
-    var C0 = [bcam.position.x, bcam.position.y, bcam.position.z]; B.cin = true; B.li0 = B.light.intensity; B.fog0 = battle.fog ? battle.fog.color.clone() : null; B.bg.scale.set(2.6, 1.8, 1);
+    var C0 = [bcam.position.x, bcam.position.y, bcam.position.z]; B.cin = true; B.li0 = B.light.intensity; B.fog0 = battle.fog ? battle.fog.color.clone() : null; B.bg.scale.set(1, 1.3, 1);
     // caméra : derrière l'épaule de l'attaquant puis sur la cible
     var near = [ab.x + (foeSide ? 3 : -3.2), ab.y + 1.8, ab.z + (foeSide ? 5 : 5.6)], wide = [-1.5, 5.5, 13], onT = [db.x + (foeSide ? 2.5 : -2.5), db.y + 1.3, db.z + 4.5];
     function done() { fxGone(L); dimScene(0); B.cin = false; B.bg.scale.set(1, 1, 1); resetUA(a); resetUA(d); B.beam.visible = false; }
@@ -1578,7 +1578,8 @@ var GFX = (function () {
   function keyLight() { if (B.keyL) return B.keyL; var l = new T.PointLight(0xfff2e0, 0, 14, 1.4); battle.add(l); B.keyL = l; return l; }
   function keyOn(p, v) { var l = keyLight(); l.position.copy(p); l.intensity = v; }
   // décor tout autour (on filme aussi vers l'arrière maintenant)
-  function bgAround() { if (B.bgx) return; B.bgx = []; [[0, 6, 22, Math.PI], [-24, 6, 2, Math.PI / 2], [24, 6, 2, -Math.PI / 2]].forEach(function (q) { var m = new T.Mesh(new T.PlaneGeometry(52, 20), B.bg.material); m.position.set(q[0], q[1], q[2]); m.rotation.y = q[3]; battle.add(m); B.bgx.push(m); }); }
+  function bgAround() { if (!B.bgx) { B.bgx = 1; B.bg.geometry.dispose(); B.bg.geometry = new T.CylinderGeometry(30, 30, 22, 96, 1, true); B.bg.position.set(0, 7, -1); B.bg.material.side = T.BackSide; B.bg.material.needsUpdate = true; B.ground.geometry.dispose(); B.ground.geometry = new T.CircleGeometry(44, 72); }
+    var mp = B.bg.material.map; if (mp && mp.repeat.x !== 4) { mp.wrapS = T.MirroredRepeatWrapping; mp.repeat.x = 4; mp.needsUpdate = true; } var gm = B.ground.material.map; if (gm) gm.repeat.set(14, 14); }
   function headOf(m) { var h = m.head || (m.head = handBone(m, 'Head')); var v = new T.Vector3(); if (h) h.getWorldPosition(v); else { v.copy(m.g.position); v.y += 2.2; } return v; }
   function fwdOf(m) { var r = m.g.rotation.y; return new T.Vector3(Math.sin(r), 0, Math.cos(r)); }
   // ---------- PLATEAU : gros plan du dresseur devant un ciel lumineux à rayons + traits de vitesse
