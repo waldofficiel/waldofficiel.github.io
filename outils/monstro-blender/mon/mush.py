@@ -46,7 +46,7 @@ def wizard():  # 41 CHAMPIMAGE = Champichou devenu vieux mage : SON chapeau de c
     # moustache + grande barbe blanche qui tombe sur la robe
     BE = []
     for q in range(11):
-        a = (q - 5) * 9; p0, n0 = surf(M, fc, a, -24); L = .5 + .2 * math.cos((q - 5) * .4)
+        a = (q - 5) * 9; p0, n0 = surf(M, fc, a, -24); L = .26 + .07 * math.cos((q - 5) * .4)
         BE.append(skin('bd%d' % q, [tuple(p0), tuple(V(p0) + V((math.sin(math.radians(a)) * .07, -L * .5, .1))), tuple(V(p0) + V((math.sin(math.radians(a)) * .04, -L, .07)))], [.055, .05, .012], sub=1))
     for sd in (-1, 1):
         p0, n0 = surf(M, fc, sd * 8, -17)
@@ -66,8 +66,9 @@ def wizard():  # 41 CHAMPIMAGE = Champichou devenu vieux mage : SON chapeau de c
             if y1 <= y <= y0: return r0 + (r1 - r0) * (y0 - y) / (y0 - y1)
         return .4
     yb = H * .3; rb = rr(yb)
-    XW(M, tor('belt', (0, yb, 0), rb + .005, .045, (0, 1, 0)), 'sash', lin('#ffc030'), ['chest', 'root'])
-    XW(M, ellN('buckle', (0, yb, rb + .04), (.07, .06, .025), V((0, 0, 1))), 'sash', lin('#ffe070'), ['chest', 'root'])
+    bt = XW(M, tor('belt', (0, yb, 0), rb + .02, .04, (0, 1, 0)), 'sash', lin('#ffc030'), ['chest', 'root']); bt['nofit'] = 1
+    bk = XW(M, ellN('buckle', (0, yb, rb + .055), (.07, .06, .025), V((0, 0, 1))), 'sash', lin('#ffe070'), ['chest', 'root']); bk['nofit'] = 1
+    robe['nofit'] = 1
     for sd, n in ((-1, 'L'), (1, 'R')):  # manches larges
         sh = (sd * .34, H * .5, .03); ha = V((sd * .72, H * .36, .26)); sl = skin('sl%d' % sd, [sh, tuple(V(sh) + (ha - V(sh)) * .5), tuple(ha - (ha - V(sh)).normalized() * .07)], [.13, .15, .17], sub=2)
         M.X(sl, 'sleeve', lin('#6a3a98'), 'arm1' + n)

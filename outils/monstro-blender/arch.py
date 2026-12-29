@@ -144,12 +144,64 @@ class Mon:
         R = Rig()
         for n, h, t, par in s.bones: R.bone(n, h, t, par)
         R.done(); objs = list(getattr(s, 'done_objs', []))
+        # pièces collées au corps (yeux, bouche, ceinture, boucle…) : elles prennent les poids de la peau juste dessous,
+        # sinon le visage bouge et les yeux restent fixes (ils rentrent dans la tête)
+        from mathutils.kdtree import KDTree
+        BV = []; BW = []
+        for bo in objs:
+            nm = {g.index: g.name for g in bo.vertex_groups}
+            for v in bo.data.vertices:
+                BV.append(V(J(bo.matrix_world @ v.co))); BW.append({nm[g.group]: g.weight for g in v.groups if g.weight > .001})
+        kd = KDTree(len(BV)) if BV else None
+        if kd:
+            for i, q in enumerate(BV): kd.insert(q, i)
+            kd.balance()
+        ys = [q.y for q in BV] or [0, 1]; HH = max(.5, max(ys) - min(ys))
+        PAR = {n: par for n, h, t, par in s.bones}
+        def anc(n):
+            out = set()
+            while n: out.add(n); n = PAR.get(n)
+            return out
+        ALW = [None]
+        def wadd(acc, w, k):
+            for n, x in w.items():
+                if ALW[0] is None or n in ALW[0]: acc[n] = acc.get(n, 0) + x * k
         for o, mn, col, b in s.objs:
             if col is None: pass
             elif callable(col): paint(o, col)
             else: paint(o, lambda x, y, z, v, col=col: col)
             mat(o, mn)
-            if b != '__multi': vg = o.vertex_groups.new(name=b); vg.add([v.index for v in o.data.vertices], 1.0, 'REPLACE')
+            if not o.get('nofit'):
+                own = [b] if b != '__multi' else [o.vertex_groups[g].name for g in range(len(o.vertex_groups))]
+                ALW[0] = set().union(*[anc(n) for n in own]) if own else None
+                P = [V(J(o.matrix_world @ v.co)) for v in o.data.vertices]
+                lo = V((min(q.x for q in P), min(q.y for q in P), min(q.z for q in P))); hi = V((max(q.x for q in P), max(q.y for q in P), max(q.z for q in P))); size = (hi - lo).length
+                near = [kd.find(q) for q in P] if kd else []
+                close = HH * .045; done_ = False
+                def clr():
+                    for g in list(o.vertex_groups): o.vertex_groups.remove(g)
+                if near and size < HH * .22:  # petite pièce : reste rigide mais suit la peau du dessous
+                    acc = {}; cnt = 0
+                    for (co, i, d) in near:
+                        if d < close: wadd(acc, BW[i], 1); cnt += 1
+                    if cnt >= max(1, len(P) * .15) and acc:
+                        tw = sum(acc.values()); clr()
+                        for n, x in acc.items():
+                            g = o.vertex_groups.get(n) or o.vertex_groups.new(name=n); g.add([v.index for v in o.data.vertices], x / tw, 'REPLACE')
+                        done_ = True
+                elif near and sum(1 for (co, i, d) in near if d < close * 1.4) > len(P) * .6:  # grande pièce qui épouse le corps (ceinture, col…)
+                    old = [{o.vertex_groups[g.group].name: g.weight for g in v.groups} for v in o.data.vertices] if b == '__multi' else None; clr()
+                    for vi, (v, (co, i, d)) in enumerate(zip(o.data.vertices, near)):
+                        k = max(0, min(1, 1 - (d - close) / (close * 1.5))); acc = {}; wadd(acc, BW[i], k)
+                        if old: wadd(acc, old[vi] or {}, 1 - k)
+                        else: acc[b] = acc.get(b, 0) + (1 - k)
+                        if not acc and own: acc = {own[0]: 1}
+                        tw = sum(acc.values()) or 1
+                        for n, x in acc.items():
+                            g = o.vertex_groups.get(n) or o.vertex_groups.new(name=n); g.add([v.index], x / tw, 'REPLACE')
+                    done_ = True
+                if not done_ and b != '__multi': vg = o.vertex_groups.new(name=b); vg.add([v.index for v in o.data.vertices], 1.0, 'REPLACE')
+            elif b != '__multi': vg = o.vertex_groups.new(name=b); vg.add([v.index for v in o.data.vertices], 1.0, 'REPLACE')
             objs.append(o)
         model = join(objs, 'mon%d' % s.id); skin_to(model, R)
         anim(R, 'idle', frames, idle); anim(R, 'attack', 30, attack)
