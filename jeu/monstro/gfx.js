@@ -1147,6 +1147,24 @@ var GFX = (function () {
     // traits d'encre là où la couleur change fort
     var ink = new Uint8Array(n); for (var y = 1; y < h - 1; y++) for (var x = 1; x < w - 1; x++) { var i2 = y * w + x; if (Lm[i2] < 0) continue; var a = Lm[i2 - 1], b2 = Lm[i2 + 1], c = Lm[i2 - w], e = Lm[i2 + w]; if (a < 0 || b2 < 0 || c < 0 || e < 0) continue; var gx = b2 - a, gy = e - c; if (gx * gx + gy * gy > .045) ink[i2] = 1; }
     for (var j = 0; j < n; j++) if (ink[j]) { var q = j * 4; d[q] = d[q] * .25 + 18 * .75; d[q + 1] = d[q + 1] * .25 + 8 * .75; d[q + 2] = d[q + 2] * .25 + 24 * .75; } }
+
+  // PORTRAIT EN BUSTE (tête + épaules) rendu en 3D, bien éclairé de face : pour l'écran VS sur la carte
+  var BUST = {};
+  function bustArt(name, side) { var key = name + '|' + side; if (BUST[key]) return BUST[key]; var m = trainerBody(name); if (!m || !R3) return null; var w = 512, h = 512;
+    var rt2 = new T.WebGLRenderTarget(w, h), sc = new T.Scene(), c3 = new T.PerspectiveCamera(22, 1, .05, 50);
+    sc.add(new T.HemisphereLight(0xfff8f0, 0x806a90, 1.25)); var dl = new T.DirectionalLight(0xfff2e4, 1.7); dl.position.set(side === 'L' ? -1.5 : 1.5, 2.2, 4); sc.add(dl);
+    var fl = new T.DirectionalLight(0xffeedd, .7); fl.position.set(0, .5, 5); sc.add(fl); var rl = new T.DirectionalLight(side === 'L' ? 0x8ad0ff : 0xffb070, 1.4); rl.position.set(side === 'L' ? 3 : -3, 2, -3); sc.add(rl);
+    sc.add(m.g); m.g.rotation.y = side === 'L' ? .42 : -.42; freeze(m, 'Idle_Loop', .6); m.g.updateMatrixWorld(true);
+    var hb = handBone(m, 'Head'), hp = new T.Vector3(0, 1.7, 0); if (hb) hb.getWorldPosition(hp);
+    c3.position.set(hp.x + (side === 'L' ? .25 : -.25), hp.y + .06, hp.z + 2.1); c3.lookAt(hp.x, hp.y - .06, hp.z);
+    var oc = R3.getClearColor(new T.Color()), oa = R3.getClearAlpha(); R3.setClearColor(0x000000, 0); R3.setRenderTarget(rt2); R3.clear(); R3.render(sc, c3); R3.setRenderTarget(null); R3.setClearColor(oc, oa);
+    var px = new Uint8Array(w * h * 4); R3.readRenderTargetPixels(rt2, 0, 0, w, h, px); rt2.dispose(); sc.remove(m.g);
+    var cv = ART.cv(w, h), x = cv.getContext('2d'), id = x.createImageData(w, h);
+    for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { var s0 = ((h - 1 - yy) * w + xx) * 4, d0 = (yy * w + xx) * 4; for (var k = 0; k < 4; k++) id.data[d0 + k] = px[s0 + k]; }
+    for (var i = 0; i < id.data.length; i += 4) for (var k2 = 0; k2 < 3; k2++) { var v = id.data[i + k2] / 255; v = v < .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055; id.data[i + k2] = Math.round(255 * Math.min(1, v * 1.04)); }
+    x.putImageData(id, 0, 0); var o = ART.cv(w, h), ox = o.getContext('2d'); for (var a = 0; a < 16; a++) { var an = a / 16 * 6.283; ox.drawImage(cv, Math.cos(an) * 5, Math.sin(an) * 5); } ox.globalCompositeOperation = 'source-in'; ox.fillStyle = '#ffffff'; ox.fillRect(0, 0, w, h); ox.globalCompositeOperation = 'source-over';
+    var o2 = ART.cv(w, h), o2x = o2.getContext('2d'); for (var b = 0; b < 16; b++) { var bn = b / 16 * 6.283; o2x.drawImage(cv, Math.cos(bn) * 9, Math.sin(bn) * 9); } o2x.globalCompositeOperation = 'source-in'; o2x.fillStyle = '#140820'; o2x.fillRect(0, 0, w, h); o2x.globalCompositeOperation = 'source-over'; o2x.drawImage(o, 0, 0); o2x.drawImage(cv, 0, 0);
+    return (BUST[key] = o2); }
   function artFromBody(name, view, rim) { var m = trainerBody(name); if (!m) return null; var L = m.L, w = 640, h = 1008;
     var rt2 = new T.WebGLRenderTarget(w, h), sc = new T.Scene(), c3 = new T.PerspectiveCamera(18, w / h, .1, 80);
     var CBk = m.cb ? .62 : .72; sc.add(new T.HemisphereLight(0xfff8f0, 0x705a80, 1.35 * CBk)); var dl = new T.DirectionalLight(0xfff0e0, 1.9 * CBk); dl.position.set(view === 'back' ? -2 : 2.4, 3.5, 5); sc.add(dl);
@@ -1362,6 +1380,40 @@ var GFX = (function () {
   }
   var NOPROJ = { bubbles: 1, beam: 1, bolt: 1, boulder: 1, meteor: 1, quake: 1, wave: 1, blizzard: 1, tornado: 1, psy: 1, powder: 1, drain: 1, hearts: 1, sound: 1, shadow: 1, flames: 1, jet: 1, poison: 1, shards: 1, leaves: 1, stars: 1, notes: 1 };
   function mfx(id, M) { var x = (typeof MFX !== 'undefined' && MFX[id]) || null; if (x) return x; var t = M[1], c = (TYPEFX[t] || TYPEFX.normal)[0]; if (M[2] === 'X') return [M[6] && (M[6].self || M[6].heal) ? 'buff' : 'psy', c, 1]; return [M[2] === 'S' ? 'beam' : 'punch', c, 1]; }
+
+  // ---------- EFFET DE TYPE À L'IMPACT (en plus de l'animation de l'attaque) : chaque type a sa signature ----------
+  function spiral(c, col, n, rad, hgt, life, sz) { for (var i = 0; i < n; i++) { var a = R() * 6.28, r = rad * (.3 + R() * .7); var p = B.pv[B.pi]; B.pi = (B.pi + 1) % B.pv.length; p.x = c.x + Math.cos(a) * r; p.y = c.y - .8 + R() * .5; p.z = c.z + .4 + Math.sin(a) * r * .5; p.vx = -Math.sin(a) * 2.6; p.vz = Math.cos(a) * 1.3; p.vy = hgt * (.6 + R() * .6); p.l = p.l0 = life * (.6 + R() * .4); p.g = 0; var cc = new T.Color(col); p.r = cc.r; p.gg = cc.g; p.b = cc.b; p.s = (sz || .5) * (.5 + R()); } }
+  function sprBurst(kind, col, c, n, spd, sz, dur, grav, spin) { var Ls = []; for (var i = 0; i < n; i++) { var s = fxSpr(kind, col, c.x, c.y, c.z + .6, sz * (.6 + R() * .7)); var a = R() * 6.28, b = (R() - .3) * 2.6; s.userData.v = new T.Vector3(Math.cos(a) * spd, b * spd * .6 + (grav ? spd * .5 : 0), Math.sin(a) * spd * .4); s.userData.r = (R() - .5) * (spin || 0); s.material.rotation = R() * 6; Ls.push(s); }
+    return tw(dur, function (k) { Ls.forEach(function (s) { var v = s.userData.v; s.position.addScaledVector(v, .016); v.y -= (grav || 0) * .016; v.multiplyScalar(.985); s.material.rotation += s.userData.r * .016; s.material.opacity = 1 - k * k; }); }).then(function () { fxGone(Ls); }); }
+  function boltLine(c, col, rad) { var pts = [], a = R() * 6.28, x0 = c.x + Math.cos(a) * rad, y0 = c.y + 1.6 + R(), x1 = c.x + (R() - .5) * .4, y1 = c.y - .2; for (var j = 0; j <= 7; j++) { var t = j / 7; pts.push(new T.Vector3(x0 + (x1 - x0) * t + (R() - .5) * .45 * (1 - t), y0 + (y1 - y0) * t, c.z + .7)); }
+    var ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: col, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); battle.add(ln); return ln; }
+  function typeFx(type, c, big, ab) { var col = (TYPEFX[type] || TYPEFX.normal)[0], k0 = big ? 1.5 : 1, P = [];
+    var halo = fxSpr('glow', col, c.x, c.y, c.z + .5, 0); P.push(tw(.7, function (k) { halo.scale.setScalar(Math.sin(Math.min(1, k * 1.6) * 3.14) * 4.2 * k0); halo.material.opacity = (1 - k) * .9; }).then(function () { fxGone([halo]); }));
+    switch (type) {
+      case 'feu': emit(c.x, c.y, c.z + .5, 0xffd060, 50 * k0, 4.5, .6, 0, .5, .9); emit(c.x, c.y - .3, c.z + .5, 0xff5010, 40 * k0, 1.6, 1.2, -5, 1, .7); spiral(c, 0xff8a20, 40 * k0, 1.2, 3.5, 1.1, .7); ring(c.x, c.y - .8, c.z + .2, 0xff6a10, 4.5 * k0); break;
+      case 'eau': for (var i = 0; i < 3; i++) setTimeout(function () { emit(c.x, c.y - .4, c.z + .5, 0x8fd4ff, 40 * k0, 5, .8, 9, .8, .6); }, i * 90); emit(c.x, c.y, c.z + .6, 0xffffff, 30 * k0, 2.5, .6, 4, 1, 1.2); ring(c.x, c.y - .8, c.z + .2, 0x60c0ff, 4 * k0); ring(c.x, c.y, c.z + .6, 0xffffff, 3 * k0); break;
+      case 'plante': P.push(sprBurst('leaf', 0x70e050, c, 14 * k0, 4, .5, 1.1, 2, 8)); spiral(c, 0xb8ff80, 30 * k0, 1.3, 2.5, 1, .5); break;
+      case 'elec': var Lb = []; for (var j = 0; j < 5; j++) Lb.push(boltLine(c, j % 2 ? 0xffffff : col, 1.4)); P.push(tw(.55, function (k) { Lb.forEach(function (l, q) { l.visible = Math.sin(k * 60 + q * 2) > -.2; }); if (Math.sin(k * 40) > .9) postMat.uniforms.uFlash.value = Math.max(postMat.uniforms.uFlash.value, .3); }).then(function () { fxGone(Lb); })); emit(c.x, c.y, c.z + .5, 0xfff080, 70 * k0, 6, .35, 0, .3, .4); break;
+      case 'glace': P.push(sprBurst('shard', 0xd8f8ff, c, 16 * k0, 5, .55, .9, 3, 0)); emit(c.x, c.y, c.z + .5, 0xffffff, 40 * k0, 1.2, 1.4, -.3, 1.4, 1.3); ring(c.x, c.y - .8, c.z + .2, 0xb0f0ff, 4 * k0); break;
+      case 'combat': ring(c.x, c.y, c.z + .7, 0xffffff, 5 * k0); setTimeout(function () { ring(c.x, c.y, c.z + .7, col, 6.5 * k0); }, 90); P.push(sprBurst('star', 0xffe080, c, 6, 4, .6, .7, 0, 6)); camShake = Math.max(camShake, .22); break;
+      case 'poison': emit(c.x, c.y - .6, c.z + .5, 0xd070ff, 50 * k0, 1.2, 1.4, -2.5, 1.2, .8); P.push(sprBurst('skull', 0xc050ff, c, 3, 1.5, .55, 1.2, -1, 1)); break;
+      case 'sol': case 'roche': emit(c.x, c.y - .8, c.z + .5, 0xc8a878, 60 * k0, 3, 1.1, 5, 1, 1.4); var Rk = []; for (var q = 0; q < 8 * k0; q++) { var rk = new T.Mesh(G('fxrock', function () { return new T.IcosahedronGeometry(.3, 0); }), std(0x9a8462, { flatShading: true })); rk.position.set(c.x, c.y - .5, c.z + .4); rk.scale.setScalar(.5 + R() * .7); rk.userData.v = new T.Vector3((R() - .5) * 6, 4 + R() * 4, (R() - .3) * 3); battle.add(rk); Rk.push(rk); }
+        P.push(tw(1, function () { Rk.forEach(function (r) { r.position.addScaledVector(r.userData.v, .016); r.userData.v.y -= 14 * .016; r.rotation.x += .2; r.rotation.y += .14; if (r.position.y < .15) { r.position.y = .15; r.userData.v.multiplyScalar(.4); r.userData.v.y = Math.abs(r.userData.v.y) * .3; } }); }).then(function () { Rk.forEach(function (r) { battle.remove(r); }); })); camShake = Math.max(camShake, .3); break;
+      case 'vol': P.push(sprBurst('slash', 0xffffff, c, 8, 3, 1.1, .7, 0, 10)); spiral(c, 0xe8f0ff, 50 * k0, 1.5, 3, .8, .4); break;
+      case 'psy': for (var r2 = 0; r2 < 3; r2++) (function (d) { setTimeout(function () { ring(c.x, c.y, c.z + .7, d % 2 ? 0xffffff : col, (4 - d) * k0); }, d * 110); })(r2); spiral(c, 0xffa0e0, 40 * k0, 1.2, 1.2, 1, .5); break;
+      case 'insecte': spiral(c, 0xd0f040, 60 * k0, 1.1, 2, .9, .45); P.push(sprBurst('glow', 0xb0e020, c, 8, 3, .35, .7, 0, 0)); break;
+      case 'spectre': spiral(c, 0xa070ff, 60 * k0, 1.3, 2.2, 1.4, .8); emit(c.x, c.y, c.z + .5, 0x5020a0, 40 * k0, 1, 1.4, -1.5, 1.2, 1.4); break;
+      case 'dragon': spiral(c, 0x8a60ff, 50 * k0, 1.4, 4, 1, .8); spiral(c, 0x60d0ff, 30 * k0, .9, 4.5, .9, .6); ring(c.x, c.y - .8, c.z + .2, 0x9070ff, 5 * k0); camShake = Math.max(camShake, .2); break;
+      case 'tenebres': var dk = fxSpr('glow', 0x000000, c.x, c.y, c.z + .7, 0); dk.material.blending = T.NormalBlending; P.push(tw(.8, function (k) { dk.scale.setScalar(Math.sin(k * 3.14) * 3.6 * k0); dk.material.opacity = .85 * (1 - k); }).then(function () { fxGone([dk]); })); emit(c.x, c.y, c.z + .5, 0xff3050, 40 * k0, 3.5, .5, 0, .6, .5); break;
+      case 'acier': emit(c.x, c.y, c.z + .6, 0xffffff, 70 * k0, 7, .3, 6, .2, .3); P.push(sprBurst('star', 0xe0e8ff, c, 5, 3, .7, .6, 0, 4)); ring(c.x, c.y, c.z + .7, 0xd8e4ff, 4 * k0); break;
+      case 'fee': P.push(sprBurst(R() < .5 ? 'heart' : 'star', 0xffb0e0, c, 10 * k0, 2.5, .45, 1.2, -1, 2)); spiral(c, 0xffd0f0, 40 * k0, 1.2, 2, 1.1, .5); break;
+      default: P.push(sprBurst('star', 0xffffff, c, 7, 3.5, .55, .7, 0, 5)); ring(c.x, c.y, c.z + .7, 0xffffff, 4 * k0);
+    }
+    return Promise.all(P); }
+  // boule d'énergie avec traînée (attaques spéciales)
+  function orbShot(a, b, col, dur, sz) { var core = fxSpr('glow', 0xffffff, a.x, a.y, a.z + .4, .9 * sz), aur = fxSpr('glow', col, a.x, a.y, a.z + .4, 2.2 * sz), V = new T.Vector3();
+    return tw(dur, function (k) { var e = k * k * (3 - 2 * k); V.lerpVectors(a, b, e); V.y += Math.sin(e * 3.14) * .9; core.position.set(V.x, V.y, V.z + .4); aur.position.copy(core.position); var p = 1 + Math.sin(k * 50) * .15; core.scale.setScalar(.9 * sz * p); aur.scale.setScalar(2.2 * sz * p); aur.material.rotation = k * 8;
+      emit(V.x, V.y, V.z + .4, col, 5, .7, .45, 0, .25 * sz, .7 * sz); emit(V.x, V.y, V.z + .4, 0xffffff, 2, .3, .25, 0, .1, .35 * sz); }).then(function () { fxGone([core, aur]); }); }
   // éclat d'impact : étoile de lumière qui jaillit + anneau, à la couleur de l'attaque
   var START = null;
   function starTex() { if (START) return START; var c = ART.cv(256, 256), x = c.getContext('2d'); x.translate(128, 128); var g = x.createRadialGradient(0, 0, 0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(255,255,255,.85)'); g.addColorStop(.45, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-128, -128, 256, 256);
@@ -1380,17 +1432,17 @@ var GFX = (function () {
     // 1) préparation : recul + écrasement (physique) / charge lumineuse (spéciale)
     ua.glowC = fx[0];
     var p1 = special
-      ? tw(.42, function (k) { ua.glow = k * .55; ua.sx = 1 + Math.sin(k * 20) * .03; ua.sy = 1 + k * .08; if (Math.random() < .7) { var an = Math.random() * 6.28, r = 1.4 * (1 - k) + .2; emit(ab.x + Math.cos(an) * r, ab.y + Math.sin(an) * r, ab.z + .5, fx[0], 1, .2, .4, 0, 0); } })
+      ? tw(.6, function (k) { ua.glow = k * .6; ua.sx = 1 + Math.sin(k * 20) * .03; ua.sy = 1 + k * .08; for (var q = 0; q < 3; q++) { var an = Math.random() * 6.28, r = 2.2 * (1 - k) + .3; var p = B.pv[B.pi]; B.pi = (B.pi + 1) % B.pv.length; p.x = ab.x + Math.cos(an) * r; p.y = ab.y + Math.sin(an) * r; p.z = ab.z + .6; p.vx = -Math.cos(an) * r * 2.2; p.vy = -Math.sin(an) * r * 2.2; p.vz = 0; p.l = p.l0 = .4; p.g = 0; var cc = new T.Color(fx[0]); p.r = cc.r; p.gg = cc.g; p.b = cc.b; p.s = .5; } if (k > .5 && Math.random() < .2) ring(ab.x, ab.y, ab.z + .6, fx[0], 1.6); })
       : tw(.22, function (k) { ua.ox = -dir.x * .08 * k; ua.oz = -dir.z * .08 * k; ua.sx = 1 + k * .12; ua.sy = 1 - k * .12; ua.rz = (side === 'foe' ? -1 : 1) * k * .12; });
     return p1.then(function () {
       var X = mfx(mvId, M); if (NOPROJ[X[0]]) { ua.glow = .3; return famFx(X[0], X[1], X[2], side, ab, db).then(function () { ua.glow = 0; }); }
-      if (special) { var pr = new T.Vector3(); ua.glow = .2; return tw(.38, function (k) { pr.lerpVectors(ab, db, k); var arc = Math.sin(k * 3.14) * .9; for (var i = 0; i < 4; i++) emit(pr.x, pr.y + arc, pr.z + .3, fx[0], 1, .5, .45, 0, .25); ua.sx = ua.sy = 1; }); }
+      if (special) { ua.glow = .2; ua.sx = ua.sy = 1; return orbShot(ab, db, fx[0], .55, big ? 1.3 : 1); }
       // 2) ruée vers la cible avec étirement
       return tw(.16, function (k) { var kk = k * k; ua.ox = dir.x * .55 * kk; ua.oz = dir.z * .55 * kk; ua.oy = Math.sin(k * 3.14) * .3; ua.sx = 1 - k * .1; ua.sy = 1 + k * .14; ua.rz = 0; });
     }).then(function () { var X = mfx(mvId, M); if (!NOPROJ[X[0]]) return famFx(X[0], X[1], X[2], side, ab, db); }).then(function () {
       // 3) impact : flash, onde de choc, recul de la cible, particules
       emit(db.x, db.y, db.z + .5, fx[0], big ? 140 : 70, big ? 5.5 : 3.8, .9, fx[1] === 'snow' ? -1 : fx[1] === 'up' ? 2 : -3, .8);
-      emit(db.x, db.y, db.z + .5, 0xffffff, 25, 6, .25, 0, .2); impactStar(db, fx[0], big ? 1.6 : 1.1); emit(db.x, db.y, db.z + .4, fx[0], big ? 40 : 24, 1.2, 1.1, -.4, .8, 1.1);
+      emit(db.x, db.y, db.z + .5, 0xffffff, 25, 6, .25, 0, .2); impactStar(db, fx[0], big ? 1.6 : 1.1); typeFx(M[1], db, big, ab); emit(db.x, db.y, db.z + .4, fx[0], big ? 40 : 24, 1.2, 1.1, -.4, .8, 1.1);
       ring(db.x, db.y, db.z + .6, fx[0], big ? 4.5 : 3);
       if (e.anim === 'tooth' || e.anim === 'goldtooth') { emit(db.x, db.y + .5, db.z + .4, e.anim === 'goldtooth' ? 0xffd040 : 0xffffff, 160, 6.5, 1, 0, .3); ring(db.x, db.y, db.z + .7, 0xffffff, 6); }
       if (e.anim === 'sky') { B.beam.visible = true; B.beam.position.set(db.x, 6, db.z); B.beam.scale.set(3, 14, 3); B.beam.material.color.set(0xff8a30); }
@@ -1733,5 +1785,5 @@ var GFX = (function () {
   return { flashV: flashV, init: init, resize: resize, loadMap: loadMap, makeChar: makeChar, setChar: setChar, hideChar: hideChar, follow: follow, render: render, removeAt: removeAt, setMode: setMode,
     _focus: function () { return FOCUS ? FOCUS.t : -1; },
     roar: function (cid) { var c = chars[cid]; if (c) { c.userData.roarT = 2.6; FOCUS = { c: c, t: 5.5 }; } wShake = .35; }, mystic: function () { },
-    chibi: chibi, portrait3d: portrait3d, trainerArt: trainerArt, healAnim: healAnim, trainerWait: trainerWait, trainerPreload: trainerPreload, qsReady: qsReady, qsInit: qsInit, trainerBody: trainerBody, monPic: monPic, monLive: monLive, monSil: monSil, battleSetup: battleSetup, legendFx: legendFx, dslot: dslot, duo: duo,  arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, playerThrow: playerThrow, trainerIntro: trainerIntro, stageEnd: stageEnd, trainerShow: trainerShow, monClose: monClose, wildIntro: wildIntro, shot: shot, shotOff: shotOff, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, trainerBack: trainerBack, trainerGone: trainerGone, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
+    chibi: chibi, portrait3d: portrait3d, trainerArt: trainerArt, bustArt: bustArt, healAnim: healAnim, trainerWait: trainerWait, trainerPreload: trainerPreload, qsReady: qsReady, qsInit: qsInit, trainerBody: trainerBody, monPic: monPic, monLive: monLive, monSil: monSil, battleSetup: battleSetup, legendFx: legendFx, dslot: dslot, duo: duo,  arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, playerThrow: playerThrow, trainerIntro: trainerIntro, stageEnd: stageEnd, trainerShow: trainerShow, monClose: monClose, wildIntro: wildIntro, shot: shot, shotOff: shotOff, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, trainerBack: trainerBack, trainerGone: trainerGone, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
 })();

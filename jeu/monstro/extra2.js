@@ -297,8 +297,44 @@ var TILEACT = {
       }
       c.restore(); if (t > 1.2) { UI.remove(L); res(); } } }); }); }
   var tr0 = transition;
+
+  // ÉCRAN VS SUR LA CARTE (comme les jeux de monstres récents) : traits de lumière, bande au milieu de l'écran, ta tête et la sienne, VS
+  function mapVS(tr) { var A = null, Bp = null, B2 = null; try { A = GFX.bustArt('hero', 'L'); Bp = GFX.bustArt(tr.look, 'R'); if (tr.look2) B2 = GFX.bustArt(tr.look2, 'R'); } catch (e) { console.warn(e); }
+    var boss = !!tr.boss, mean = ART.LOOK[tr.look] && ART.LOOK[tr.look].mean, TO = boss ? 2.6 : 2.05, col = boss ? ['#ff9a3a', '#ffe28a'] : mean ? ['#ff3a5a', '#ffb0b8'] : ['#40a8ff', '#c8ecff'];
+    var sil = null; if (Bp) { sil = ART.cv(Bp.width, Bp.height); var sx = sil.getContext('2d'); sx.drawImage(Bp, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#0c0614'; sx.fillRect(0, 0, sil.width, sil.height); }
+    var streaks = []; for (var i = 0; i < 16; i++) streaks.push({ y: 30 + Math.random() * 420, h: 3 + Math.random() * 14, sp: 1600 + Math.random() * 2200, d: Math.random() * .35, l: 120 + Math.random() * 360 });
+    SND.whoosh && SND.whoosh(); setTimeout(function () { SND.slam && SND.slam(); }, boss ? 900 : 650);
+    return new Promise(function (res) { var t = 0, L = UI.push({ draw: function (c, dt) { t += dt; var X0 = -107, W = 854, i;
+      // 1) traits de lumière qui traversent l'écran par-dessus la carte
+      c.save(); c.globalCompositeOperation = 'lighter'; streaks.forEach(function (s) { var x = X0 + (t - s.d) * s.sp - s.l; if (x > X0 + W || t < s.d) return; var g = c.createLinearGradient(x, 0, x + s.l, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.8, 'rgba(255,245,220,.85)'); g.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = g; c.fillRect(x, s.y, s.l, s.h); }); c.restore();
+      // 2) la bande du milieu s'ouvre
+      var ko = Math.min(1, Math.max(0, (t - .18) / .22)), eo = 1 - Math.pow(1 - ko, 3), bh = 190 * eo, by = 240 - bh / 2; if (ko <= 0) { if (t > TO) { UI.remove(L); res(); } return; }
+      var gb = c.createLinearGradient(0, by, 0, by + bh); gb.addColorStop(0, '#12061e'); gb.addColorStop(.5, '#2a1240'); gb.addColorStop(1, '#12061e'); c.fillStyle = gb; c.fillRect(X0, by, W, bh);
+      c.save(); c.beginPath(); c.rect(X0, by, W, bh); c.clip();
+      var gl = c.createRadialGradient(320, 240, 10, 320, 240, 420); gl.addColorStop(0, col[0] + '88'); gl.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gl; c.fillRect(X0, by, W, bh);
+      for (i = 0; i < 30; i++) { var yy = by + ((i * 53) % 190) * eo, xx = ((i * 131 + t * (900 + (i % 5) * 300)) % (W + 400)) + X0 - 200; c.fillStyle = 'rgba(255,255,255,' + (.08 + (i % 4) * .06) + ')'; c.fillRect(xx, yy, 80 + (i % 5) * 50, 2 + (i % 3)); }
+      // 3) les têtes : toi à gauche, lui à droite (d'abord en ombre, puis en couleur dans un éclair)
+      var ka = Math.min(1, Math.max(0, (t - .3) / .35)), ea = 1 - Math.pow(1 - ka, 3), sz = 205;
+      if (A) c.drawImage(A, X0 + 50 - (1 - ea) * 420 + t * 6, 240 - sz / 2 + 4, sz, sz);
+      var kb = Math.min(1, Math.max(0, (t - .38) / .35)), eb = 1 - Math.pow(1 - kb, 3), rev = t > (boss ? .95 : .72);
+      if (B2) c.drawImage(rev ? B2 : sil, 747 - 40 - sz - 150 + (1 - eb) * 420 - t * 6, 240 - sz / 2 + 14, sz * .9, sz * .9);
+      if (Bp) c.drawImage(rev || !sil ? Bp : sil, 747 - 50 - sz + (1 - eb) * 420 - t * 6, 240 - sz / 2 + 4, sz, sz);
+      c.restore();
+      c.fillStyle = col[1]; c.fillRect(X0, by - 3, W, 3); c.fillRect(X0, by + bh, W, 3);
+      // noms
+      if (ka > .6) { c.save(); c.font = 'italic 900 17px sans-serif'; c.lineWidth = 5; c.strokeStyle = '#12061e'; c.textAlign = 'left'; c.strokeText(String(S.name || 'TOI').toUpperCase(), X0 + 60, by + bh - 14); c.fillStyle = '#fff'; c.fillText(String(S.name || 'TOI').toUpperCase(), X0 + 60, by + bh - 14);
+        c.textAlign = 'right'; c.strokeText(tr.name.toUpperCase(), 747 - 60, by + bh - 14); c.fillStyle = col[1]; c.fillText(tr.name.toUpperCase(), 747 - 60, by + bh - 14); c.restore(); }
+      // 4) VS au centre avec éclair
+      var kv = Math.max(0, t - .55); if (kv > 0) { var sc = kv < .18 ? 2.4 - kv / .18 * 1.4 : 1 + Math.sin(t * 9) * .03; c.save(); c.translate(320, 240); c.rotate(-.08); c.scale(sc, sc);
+        c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 5; c.beginPath(); c.moveTo(-14, -95); c.lineTo(16, -8); c.lineTo(-8, -4); c.lineTo(18, 95); c.stroke();
+        c.font = 'italic 900 92px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 14; c.strokeStyle = '#12061e'; c.strokeText('VS', 0, 0);
+        var gv = c.createLinearGradient(0, -46, 0, 46); gv.addColorStop(0, '#fffbe0'); gv.addColorStop(.5, '#ffc828'); gv.addColorStop(1, '#ff5a20'); c.fillStyle = gv; c.shadowColor = col[0]; c.shadowBlur = 34; c.fillText('VS', 0, 0); c.restore(); }
+      if (rev && t < (boss ? 1.05 : .82)) { c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(X0, by, W, bh); }
+      // 5) éclair blanc et on part au combat
+      if (t > TO - .25) { c.fillStyle = 'rgba(255,255,255,' + Math.min(1, (t - TO + .25) / .25) + ')'; c.fillRect(X0, 0, W, 480); }
+      if (t > TO) { UI.remove(L); res(); } } }); }); }
   function quickFlash() { SND.whoosh && SND.whoosh(); return new Promise(function (res) { var t = 0, L = UI.push({ draw: function (c, dt) { t += dt; var k = Math.min(1, t / .35); for (var i = 0; i < 14; i++) { var y = i * 35, w = 854 * Math.min(1, k * 1.4 - (i % 3) * .12); c.fillStyle = i % 2 ? 'rgba(255,255,255,.95)' : 'rgba(255,230,200,.9)'; c.fillRect(i % 2 ? -107 : 747 - Math.max(0, w), y, Math.max(0, w), 36); } if (t > .45) { UI.remove(L); res(); } } }); }); }
-  transition = function (kind) { try { if (kind === 'trainer' && BB && BB.tr) { var trr = BB.tr; return GFX.trainerWait(['hero', trr.look, trr.look2], 9000).then(function () { return quickFlash(); }); } if (!kind || kind === 'wild') return wildIntro(); } catch (e) { console.warn(e); } return tr0(kind); };
+  transition = function (kind) { try { if (kind === 'trainer' && BB && BB.tr) { var trr = BB.tr; return GFX.trainerWait(['hero', trr.look, trr.look2], 9000).then(function () { return mapVS(trr); }); } if (!kind || kind === 'wild') return wildIntro(); } catch (e) { console.warn(e); } return tr0(kind); };
   // cinématique des attaques signatures / très puissantes
   var SIG = { pyrolunettes: 1, moustachefouet: 1, dentunique: 1, dentdor: 1, chaosmonstro: 2, harmonie: 2, omnirayon: 2, plumesacree: 2, teteolmec: 2, calin: 1, luchador: 1, coulee: 1, dracometeore: 1, raidrats: 1, chantancetres: 1, afrosplash: 1, regardceleste: 1 };
   var TCOL = { normal: '#d8d0c0', feu: '#ff6a20', eau: '#3a90ff', plante: '#50d040', elec: '#ffd820', glace: '#90e8ff', combat: '#e03a2a', poison: '#b040e0', sol: '#d0a050', vol: '#a0b0ff', psy: '#ff50b0', insecte: '#a0c020', roche: '#b09a60', spectre: '#7a50d0', dragon: '#7038f8', tenebres: '#5a4060', acier: '#c0c8d8', fee: '#ff90d0' };
