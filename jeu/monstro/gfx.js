@@ -4,6 +4,8 @@ var GFX = (function () {
   var T = THREE, R3, W = 640, H = 480, rt, postScene, postCam, postMat;
   var world = new T.Scene(), battle = new T.Scene(), cam = new T.PerspectiveCamera(36, 4 / 3, .1, 200), bcam = new T.PerspectiveCamera(40, 4 / 3, .1, 200);
   var WIND = { value: 0 }, SWAY = [], PETALS = null, SHAFTS = [], doorArrows = [], slideDoors = [], spinners = [], bldFade = [], wShake = 0, BASEL = null, MYS = 0, FOCUS = null, HFOC = null;
+  // QUALITÉ GRAPHIQUE : 0 = minimum, 1 = normal, 2 = max (gardée sur l'appareil)
+  var GQ = (function () { try { var v = localStorage.getItem('mm_gfx'); if (v !== null) return +v; } catch (e) { } return /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent) ? 0 : 1; })();
   var mapG = null, chars = {}, sun, hemi, amb, torch, waterMats = [], grassIM = null, clock = 0, mode = 'world', camT = new T.Vector3(), camInit = false;
   var tweens = [];
   function tex(c, nearest) { var t = new T.CanvasTexture(c); if (nearest) { t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.generateMipmaps = false; } t.encoding = T.sRGBEncoding; return t; }
@@ -60,7 +62,7 @@ var GFX = (function () {
       var t = m.rows[y][i], k;
       if ('YLWRZ'.indexOf(t) >= 0) { var nb = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0]].map(function (d) { var r = m.rows[y + d[1]]; return r && r[i + d[0]]; }).filter(function (q) { return q && 'YLWRZ=HDS#X'.indexOf(q) < 0; }); t = nb[0] || '.'; }
       if (m.inside) k = (t === 'O') ? 'path' : m.floor === '_' ? 'floor' : m.floor === 't' ? 'tilefloor' : m.floor === 'g' ? 'gymfloor' : m.floor === 'v' ? 'tower' : 'floor';
-      else { k = TILEC[t] || 'grass'; if (m.id === 'grotte' && (t === 'X' || t === 'r')) k = 'cave'; if (m.tox && (t === '.' || t === ',')) k = 'ash'; if ((m.id === 'ville3') && t === '.') k = 'ash'; if (m.biome === 'desert' && '.,XrSKk#'.indexOf(t) >= 0 && k === 'grass') k = 'sand'; if (FL.fin && (m.tox || m.id === 'ville3') && 'x.,apWRZ'.indexOf(t) >= 0) k = ((i * 7 + y * 5) % 6 === 0) ? 'flowers' : 'grass'; }
+      else { k = TILEC[t] || 'grass'; if (m.id === 'grotte' && (t === 'X' || t === 'r')) k = 'cave'; if (t === 'C' && !m.dark && m.id !== 'grotte') k = m.biome === 'desert' ? 'sand' : 'path'; if (m.tox && (t === '.' || t === ',')) k = 'ash'; if ((m.id === 'ville3') && t === '.') k = 'ash'; if (m.biome === 'desert' && '.,XrSKk#'.indexOf(t) >= 0 && k === 'grass') k = 'sand'; if (FL.fin && (m.tox || m.id === 'ville3') && 'x.,apWRZ'.indexOf(t) >= 0) k = ((i * 7 + y * 5) % 6 === 0) ? 'flowers' : 'grass'; }
       x.drawImage(ART.tile(k, k === 'gymfloor' ? m.floorV : (i * 7 + y * 13) % 3), i * 32, y * 32);
       if (t === 'p' && !FL.fin) { var gr = x.createRadialGradient(i * 32 + 16, y * 32 + 16, 2, i * 32 + 16, y * 32 + 16, 16); gr.addColorStop(0, '#c0ff50'); gr.addColorStop(.6, '#60b020'); gr.addColorStop(1, 'rgba(60,120,20,0)'); x.fillStyle = gr; x.fillRect(i * 32, y * 32, 32, 32); }
       if (t === 'O' && m.inside) { x.fillStyle = '#c03860'; x.fillRect(i * 32 + 2, y * 32 + 4, 28, 24); x.fillStyle = '#f070a0'; x.fillRect(i * 32 + 4, y * 32 + 6, 24, 2); }
@@ -210,6 +212,37 @@ var GFX = (function () {
     else { var L2 = [], P = [[0, 1.12, 0, .48], [.34, .98, .1, .34], [-.32, 1.0, -.06, .36], [.08, 1.0, -.34, .33], [-.06, .98, .33, .32], [.12, 1.42, .04, .32], [-.16, 1.34, -.12, .27], [.26, 1.28, -.2, .24]];
       P.forEach(function (q, i) { var r2 = q[3] * (1 + ((v + i) % 3) * .06); L2.push(paint(puffGeo(r2, v * 7 + i, 0, 0), q[0], q[1], q[2], lo.getHex(), hi.getHex(), .65, 1.7)); }); out = mergeGeos(L2); }
     return (TREEM[key] = out); }
+
+  // ---------- SAPINS ET HAUTES HERBES façon remake (étages touffus en dents de scie, touffes de feuilles) ----------
+  function pineGeo2(col, v) { var key = 'p2|' + col + '|' + v; if (TREEM[key]) return TREEM[key]; var base = new T.Color(col), dk = base.clone().offsetHSL(.03, .05, -.2), mid = base.clone(), hi = base.clone().offsetHSL(-.04, .06, .17), tip = base.clone().offsetHSL(-.06, .1, .27), L = [], q = new T.Color();
+    var NT = 5; for (var i = 0; i < NT; i++) { var R = (1.02 - i * .17) * (1 + (v % 3) * .03), h = .78, y0 = .5 + i * .43, lob = 9 + (i % 2), cg = new T.ConeGeometry(R, h, 54, 4, true), ps = cg.attributes.position, cols = [];
+      for (var k = 0; k < ps.count; k++) { var x = ps.getX(k), y = ps.getY(k), z = ps.getZ(k), a = Math.atan2(z, x), t = (y + h / 2) / h, lb = Math.pow(Math.max(0, Math.cos(a * lob + i * 1.7 + v)), 2), rr = Math.sqrt(x * x + z * z);
+        var grow = 1 + lb * .16 * (1 - t) + (hsh3(Math.round(a * 20), i, v) - .5) * .05; x *= grow; z *= grow; y -= lb * .1 * (1 - t) * (1 - t); ps.setXYZ(k, x, y, z);
+        var tt = Math.min(1, t * 1.2); q.copy(dk).lerp(mid, Math.min(1, tt * 1.6)); if (tt > .55) q.lerp(hi, (tt - .55) / .45 * .8); q.lerp(tip, lb * (1 - t) * .55); cols.push(q.r, q.g, q.b); }
+      cg.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); cg.computeVertexNormals(); var nm = cg.attributes.normal; for (var n2 = 0; n2 < nm.count; n2++) { nm.setY(n2, nm.getY(n2) * .6 + .45); } cg.translate(0, y0 + h / 2, 0);
+      var bot = new T.CircleGeometry(R * 1.05, 24); bot.rotateX(Math.PI / 2); bot.translate(0, y0 + .02, 0); var bc = []; for (var b = 0; b < bot.attributes.position.count; b++) bc.push(dk.r * .7, dk.g * .7, dk.b * .7); bot.setAttribute('color', new T.Float32BufferAttribute(bc, 3));
+      L.push(cg, bot); }
+    return (TREEM[key] = mergeGeos(L)); }
+  var TRUNKG = null; function trunkGeo() { if (TRUNKG) return TRUNKG; var pts = [[.2, 0], [.15, .07], [.12, .3], [.1, .7]].map(function (q) { return new T.Vector2(q[0], q[1]); }); return (TRUNKG = new T.LatheGeometry(pts, 9)); }
+  function crownMat() { return TREEM.mi || (TREEM.mi = windify(new T.MeshLambertMaterial({ vertexColors: true }), .028)); }
+  // forêt instanciée : liste [x, z, échelle, rotation], une seule passe de dessin par sorte d'arbre
+  function forestInst(list, kind, col) { if (!list.length) return; if (!BARK) BARK = std(0x7a5236); var M = new T.Matrix4(), qq = new T.Quaternion(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0), p = new T.Vector3();
+    var groups = {}; list.forEach(function (e) { var vv = e[4] || 0; (groups[vv] = groups[vv] || []).push(e); });
+    Object.keys(groups).forEach(function (vv) { var L = groups[vv], cg = kind === 'pine' ? pineGeo2(col, +vv) : treeGeo('round', col, +vv), cr = new T.InstancedMesh(cg, crownMat(), L.length), tr = new T.InstancedMesh(trunkGeo(), BARK, L.length);
+      L.forEach(function (e, i) { qq.setFromAxisAngle(up, e[3]); sc.set(e[2], e[2] * (kind === 'pine' ? 1.08 : 1), e[2]); p.set(e[0], 0, e[1]); M.compose(p, qq, sc); cr.setMatrixAt(i, M); tr.setMatrixAt(i, M); });
+      cr.castShadow = GQ > 0; cr.receiveShadow = true; tr.castShadow = false; cr.userData.shared = tr.userData.shared = true; mapG.add(cr); mapG.add(tr); }); }
+  // touffe de hautes herbes : feuilles courbées en rosette (dégradé sombre en bas, clair au bout)
+  function grassClumpGeo(pal, n, seed) { var key = 'gc|' + pal.join(',') + '|' + n + '|' + seed; if (TREEM[key]) return TREEM[key]; var L = [], dk = new T.Color(pal[0]), md = new T.Color(pal[1]), tp = new T.Color(pal[2]), q = new T.Color(), r = seed * 7 + 3;
+    function rnd() { r = (r * 16807) % 2147483647; return r / 2147483647; }
+    for (var i = 0; i < n; i++) { var hgt = .46 + rnd() * .3, wd = .17 + rnd() * .08, g = new T.PlaneGeometry(wd, hgt, 2, 5); g.translate(0, hgt / 2, 0); var ps = g.attributes.position, cols = [], bend = .25 + rnd() * .3;
+      for (var k = 0; k < ps.count; k++) { var x = ps.getX(k), y = ps.getY(k), t = y / hgt; x *= (1 - t * t) * 1.15 + .02; ps.setXYZ(k, x, y, Math.pow(t, 2) * bend * hgt + Math.abs(x) * -.25); q.copy(dk).lerp(md, Math.min(1, t * 1.7)); if (t > .55) q.lerp(tp, (t - .55) / .45); cols.push(q.r, q.g, q.b); }
+      g.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); var a = i / n * 6.283 + rnd() * .5, rad = rnd() * .3; g.rotateX(-.15 - rnd() * .25); g.rotateY(a); g.translate(Math.cos(a) * rad, 0, Math.sin(a) * rad); g.computeVertexNormals(); var nm = g.attributes.normal; for (var j = 0; j < nm.count; j++) { nm.setXYZ(j, nm.getX(j) * .3, .9, nm.getZ(j) * .3); } L.push(g); }
+    return (TREEM[key] = mergeGeos(L)); }
+  function grassMat() { return TREEM.gm || (TREEM.gm = windify(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), .3)); }
+  function tallGrass(tufts, m) { var pal = m.tox ? [0x3a2a50, 0x6a4a8a, 0xa888d0] : m.biome === 'desert' ? [0x8a6a28, 0xc8a048, 0xf0d888] : [0x1f6a22, 0x3aa23a, 0x9ae860], n = GQ === 0 ? 9 : GQ === 1 ? 15 : 22, per = GQ === 0 ? 1 : 2;
+    var vars = [0, 1, 2].map(function (sd) { return grassClumpGeo(pal, n, sd); }), lists = [[], [], []], M = new T.Matrix4(), qq = new T.Quaternion(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0), p = new T.Vector3();
+    for (var i = 0; i < tufts.length; i += 2) for (var j = 0; j < per; j++) { var h = hsh3(tufts[i], tufts[i + 1], j); lists[Math.floor(h * 3) % 3].push([tufts[i] + (per > 1 ? (j ? .18 : -.18) : 0) + (h - .5) * .15, tufts[i + 1] + (per > 1 ? (j ? -.15 : .15) : 0), (per > 1 ? .9 : 1.15) + h * .25, h * 6.28]); }
+    lists.forEach(function (L, k) { if (!L.length) return; var im = new T.InstancedMesh(vars[k], grassMat(), L.length); L.forEach(function (e, i2) { qq.setFromAxisAngle(up, e[3]); sc.set(e[2], e[2], e[2]); p.set(e[0], 0, e[1]); M.compose(p, qq, sc); im.setMatrixAt(i2, M); }); im.receiveShadow = true; im.userData.shared = true; mapG.add(im); grassIM = im; }); }
   var BARK = null;
   function treeMesh(kind, col) { var g = new T.Group(), v = Math.floor(Math.random() * 3);
     if (!BARK) BARK = std(0x7a5236);
@@ -274,8 +307,8 @@ var GFX = (function () {
     });
   }
   // décor lointain autour des cartes : montagnes de sapins, collines tropicales, mesas du désert
-  function horizon(m) { var b = m.biome; if (!b || m.inside) return; var hg = new T.Group(), cx = m.w / 2, cz = m.h / 2, R = Math.max(m.w, m.h) * .5 + 7;
-    var col = { tropical: [0x3a9a48, 0x2f8a3c], jungle: [0x2a7a34, 0x1f6a2a], pine: [0x4a7a5a, 0x5a8a6a], desert: [0xc8784a, 0xb0603a], volcan: [0x7a5a4a, 0x6a4a40] }[b] || [0x3a9a48, 0x2f8a3c];
+  function horizon(m) { var b = m.biome || (m.tox ? 'tox' : null); if (!b || m.inside) return; var hg = new T.Group(), cx = m.w / 2, cz = m.h / 2, R = Math.max(m.w, m.h) * .5 + 7;
+    var col = { tropical: [0x3a9a48, 0x2f8a3c], jungle: [0x2a7a34, 0x1f6a2a], pine: [0x4a7a5a, 0x5a8a6a], desert: [0xc8784a, 0xb0603a], volcan: [0x7a5a4a, 0x6a4a40], tox: [0x5a4a62, 0x4a3c56] }[b] || [0x3a9a48, 0x2f8a3c];
     for (var i = 0; i < 26; i++) { var a = i / 26 * 6.283 + (i % 3) * .07, r = R + (i % 4) * 2.5, x = cx + Math.cos(a) * r * (m.w / Math.max(m.w, m.h) * .7 + .55), z = cz + Math.sin(a) * r * (m.h / Math.max(m.w, m.h) * .7 + .55);
       var hh = b === 'pine' ? 7 + (i * 37 % 5) * 1.6 : b === 'desert' ? 3 + (i * 13 % 3) : 3.5 + (i * 29 % 4);
       var mesh; if (b === 'desert') { mesh = new T.Mesh(G('mesa', function () { return new T.CylinderGeometry(2.4, 3.2, 1, 9); }), std(col[i % 2], { flatShading: true })); mesh.scale.set(1 + (i % 3) * .3, hh, 1 + (i % 2) * .4); mesh.position.set(x, hh / 2, z); }
@@ -581,7 +614,68 @@ var GFX = (function () {
       else { p.wait = 1.5 + Math.random() * 3; p.mdl.position.y = 0; if (PEN.length === 2 && Math.random() < .5) { var o = PEN[1 - i].g.position; g.rotation.y = Math.atan2(o.x - g.position.x, o.z - g.position.z); } }
       if (p.rig) MON3D.anim(p.rig, p.ph, dt, 0); }
   }
-  function loadMap(m, flags) {
+
+  // ---------- AUTOUR DE LA CARTE : le monde continue (forêt, rochers, arbres morts…), les passages restent ouverts ----------
+  function instOf(proto, list) { proto.updateMatrixWorld(true); var out = [], M = new T.Matrix4(), P = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+    proto.traverse(function (o) { if (!o.isMesh) return; var im = new T.InstancedMesh(o.geometry, o.material, list.length); im.castShadow = false; im.receiveShadow = true;
+      list.forEach(function (p, i) { q.setFromAxisAngle(up, p[3]); sc.set(p[2], p[2] * (p[4] || 1), p[2]); P.compose(new T.Vector3(p[0], 0, p[1]), q, sc); M.multiplyMatrices(P, o.matrixWorld); im.setMatrixAt(i, M); }); im.userData.shared = true; out.push(im); });
+    return out; }
+  function outsideFill(m, flags, treeCol) { if (m.inside) return; if (m.dark || m.id === 'grotte') { caveRim(m); return; } var W = m.w, H = m.h, bl = typeof BLOCK === 'string' ? BLOCK : '#~X';
+    function op(x, y) { var r = m.rows[y]; return r && r[x] && bl.indexOf(r[x]) < 0; }
+    var oN = [], oS = [], oW = [], oE = []; for (var x = 0; x < W; x++) { oN[x] = op(x, 0); oS[x] = op(x, H - 1); } for (var y = 0; y < H; y++) { oW[y] = op(0, y); oE[y] = op(W - 1, y); }
+    (m.warps || []).forEach(function (w) { if (w.y === 0) oN[w.x] = 1; if (w.y === H - 1) oS[w.x] = 1; if (w.x === 0) oW[w.y] = 1; if (w.x === W - 1) oE[w.y] = 1; });
+    function near(arr, v) { for (var i = Math.max(0, Math.floor(v - 1.6)); i <= Math.min(arr.length - 1, Math.ceil(v + 1.6)); i++) if (arr[i]) return 1; return 0; }
+    var kind = m.tox && !flags.fin ? 'dead' : m.biome === 'desert' ? 'desert' : (m.dark || m.id === 'grotte') ? 'cave' : m.biome === 'pine' ? 'pine' : 'forest';
+    var MS = {}; (m.warps || []).forEach(function (w) { if (w.to !== 'grotte' || m.id === 'grotte') return; if (w.x === 0) MS.w = 1; else if (w.x === W - 1) MS.e = 1; else if (w.y <= 5) MS.n = 1; else if (w.y >= H - 6) MS.s = 1; });
+    if (m.id === 'route3' || m.id === 'victoire' || m.biome === 'volcan' || m.snow || /pico|nevado/i.test(m.name || '')) MS = { n: 1, e: 1, s: 1, w: 1 };
+    var Mt = [], A = [], Bk = [], Rk = [], hs = 7;
+    for (var gx = -9; gx < W + 9; gx += 1.25) for (var gz = -9; gz < H + 9; gz += 1.25) { hs = (hs * 16807) % 2147483647; var r1 = hs / 2147483647; hs = (hs * 16807) % 2147483647; var r2 = hs / 2147483647;
+      var px = gx + (r1 - .5) * .9, pz = gz + (r2 - .5) * .9; if (px > -.4 && px < W + .4 && pz > -.4 && pz < H + .4) continue;
+      var d = Math.max(-px, px - W, -pz, pz - H, 0); if (GQ === 0 && d > 5) continue; if (r1 * r2 > Math.max(.3, .97 - d * .04)) continue;
+      if (pz < 0 && px > 0 && px < W && near(oN, px)) continue; if (pz > H && px > 0 && px < W && near(oS, px)) continue; if (px < 0 && pz > 0 && pz < H && near(oW, pz)) continue; if (px > W && pz > 0 && pz < H && near(oE, pz)) continue;
+      var sd = px < 0 && -px >= Math.max(pz - H, -pz) ? 'w' : px > W && px - W >= Math.max(pz - H, -pz) ? 'e' : pz < 0 ? 'n' : 's';
+      if (MS[sd]) continue;
+      var sc = .85 + r2 * .6 + Math.min(.6, d * .05), ry = r1 * 6.28;
+      if (kind === 'desert' || kind === 'cave') { if (r2 < .7) Rk.push([px, pz, sc * (kind === 'cave' ? 1.3 : .9), ry, .7 + r1 * .9]); }
+      else if (kind === 'dead') { if (r2 < .45) A.push([px, pz, sc * .9, ry, 0]); else if (r2 < .75) Rk.push([px, pz, sc, ry, .8 + r1]); } else if (kind === 'pine' || r2 < .8) A.push([px, pz, sc, ry, 0]); else Bk.push([px, pz, sc, ry, 0]); }
+    if (Object.keys(MS).length) mountainFill(m, MS, kind);
+    var tc = kind === 'dead' ? 0x4a3e58 : treeCol[0];
+    A.forEach(function (e, i) { e[4] = i % 3; }); Bk.forEach(function (e, i) { e[4] = i % 3; }); forestInst(A, 'pine', tc); forestInst(Bk, 'round', treeCol[1] || tc);
+    if (Rk.length) { var rp = new T.Mesh(G('ofr', function () { return new T.DodecahedronGeometry(.55, 0); }), std(kind === 'desert' ? 0xc8925a : 0x4e4448, { flatShading: true })); rp.position.y = .3; var g0 = new T.Group(); g0.add(rp); instOf(g0, Rk).forEach(function (q) { mapG.add(q); }); }
+  }
+
+
+  // grotte : autour, le même rocher en hauteur (corniche), puis le noir au loin
+  function caveRim(m) { var W = m.w, H = m.h, L = [];
+    for (var gx = -4; gx < W + 4; gx++) for (var gz = -4; gz < H + 4; gz++) { var cx = gx + .5, cz = gz + .5; if (cx > 0 && cx < W && cz > 0 && cz < H) continue; var d = Math.max(-cx, cx - W, -cz, cz - H); if (d > 3.2 + hsh3(gx, gz, 5) * 1.2) continue; L.push([cx, cz, 1.6 + hsh3(gx, gz, 6) * .3]); }
+    var side = std(0x5a4a40, { map: tex(ART.tile('cave'), true) }), top = std(0x6a5a50, { map: tex(ART.tile('cave'), true) }), im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), [side, side, top, top, side, side], L.length), M = new T.Matrix4(), q = new T.Quaternion();
+    L.forEach(function (e, i) { M.compose(new T.Vector3(e[0], e[2] / 2, e[1]), q, new T.Vector3(1.01, e[2], 1.01)); im.setMatrixAt(i, M); }); im.receiveShadow = true; mapG.add(im);
+    var B = L.filter(function (e) { return hsh3(e[0], e[1], 9) < .25; }); if (B.length) { var rk = new T.InstancedMesh(G('mtb', function () { return new T.DodecahedronGeometry(.5, 0); }), std(0x5e4e46, { flatShading: true }), B.length); B.forEach(function (e, i) { var sc = .5 + hsh3(e[0], e[1], 10) * .5; M.compose(new T.Vector3(e[0], e[2] + sc * .2, e[1]), new T.Quaternion().setFromEuler(new T.Euler(i, i * .6, 0)), new T.Vector3(sc, sc * .8, sc)); rk.setMatrixAt(i, M); }); mapG.add(rk); } }
+  // MONTAGNE autour de l'entrée de la grotte : falaises en plateaux (strates de roche) et dessus rocheux avec gros blocs
+  var STRT = {};
+  function strataTex(kind) { if (STRT[kind]) return STRT[kind]; var c = ART.cv(128, 128), x = c.getContext('2d'), P = kind === 'desert' ? ['#b07040', '#c8885a', '#9a5e36', '#d49a6a'] : kind === 'soil' ? ['#7a5634', '#8e6640', '#6a4a2c', '#9a7048'] : kind === 'ash' ? ['#5a5060', '#6a6070', '#4a4250', '#787080'] : ['#6a5e58', '#7e7068', '#5a4e4a', '#8a7c72'], r = 5; function R() { r = (r * 16807) % 2147483647; return r / 2147483647; }
+    for (var y = 0; y < 128; y += 8 + Math.floor(R() * 6)) { x.fillStyle = P[Math.floor(R() * 4)]; x.fillRect(0, y, 128, 16); x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, y, 128, 2); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, y + 2, 128, 1); }
+    for (var i = 0; i < 40; i++) { x.strokeStyle = 'rgba(0,0,0,' + (.15 + R() * .2) + ')'; x.lineWidth = 1 + R() * 1.5; x.beginPath(); var xx = R() * 128, yy = R() * 128; x.moveTo(xx, yy); x.lineTo(xx + (R() - .5) * 10, yy + 6 + R() * 14); x.stroke(); }
+    var t = tex(c); t.wrapS = t.wrapT = T.RepeatWrapping; return (STRT[kind] = t); }
+  function mountainFill(m, MS, kind) { var W = m.w, H = m.h, des = m.biome === 'desert', sk = des ? 'desert' : 'rock';
+    var vol = m.biome === 'volcan', sideM = new T.MeshLambertMaterial({ map: strataTex(des ? 'desert' : (m.tox || vol) ? 'rock' : 'soil') }), topM = des ? std(0xd4a070, { map: tex(ART.tile('sand', 0), false) }) : m.tox ? std(0x7a7078) : vol ? std(0x6a5a58, { map: tex(ART.tile('cave', 0), false) }) : std(0x8ad060, { map: tex(ART.tile('grass', 0), false) }), rockM = std(des ? 0xc89060 : 0x8a7e76, { flatShading: true }), box = new T.BoxGeometry(1, 1, 1), L = [];
+    for (var gx = -12; gx < W + 12; gx++) for (var gz = -12; gz < H + 12; gz++) { var cx = gx + .5, cz = gz + .5; if (cx > 0 && cx < W && cz > 0 && cz < H) continue;
+      var sd = cx < 0 && -cx >= Math.max(cz - H, -cz) ? 'w' : cx > W && cx - W >= Math.max(cz - H, -cz) ? 'e' : cz < 0 ? 'n' : 's'; if (!MS[sd]) continue;
+      var d = sd === 'w' ? -cx : sd === 'e' ? cx - W : sd === 'n' ? -cz : cz - H; var h = 1.5 + Math.floor((d + hsh3(gx, gz, 3) * 1.6) / 2.2) * 1.15 + hsh3(gx, gz, 4) * .25; L.push([cx, cz, Math.min(h, 7.5)]); }
+    var sm = new T.InstancedMesh(box, [sideM, sideM, topM, topM, sideM, sideM], L.length), M = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3();
+    L.forEach(function (e, i) { p.set(e[0], e[2] / 2, e[1]); sc.set(1.02, e[2], 1.02); M.compose(p, q, sc); sm.setMatrixAt(i, M); }); sm.castShadow = true; sm.receiveShadow = true; mapG.add(sm);
+    // gros blocs et rochers posés sur le dessus
+    var Bl = []; L.forEach(function (e, i) { if (hsh3(e[0], e[1], 7) < .22) Bl.push([e[0] + (hsh3(e[0], e[1], 8) - .5) * .4, e[1], .7 + hsh3(e[0], e[1], 9) * .8, i, e[2]]); });
+    if (Bl.length) { var rk = new T.InstancedMesh(G('mtb', function () { return new T.DodecahedronGeometry(.5, 0); }), rockM, Bl.length); Bl.forEach(function (e, i) { p.set(e[0], e[4] + e[2] * .25, e[1]); q.setFromEuler(new T.Euler(e[3], e[3] * .7, 0)); sc.set(e[2], e[2] * .7, e[2]); M.compose(p, q, sc); rk.setMatrixAt(i, M); }); q.set(0, 0, 0, 1); rk.castShadow = true; mapG.add(rk); }
+    if (!des && !m.tox && !vol) { var Pn = []; L.forEach(function (e) { if (hsh3(e[0], e[1], 21) < .3) Pn.push([e[0] + (hsh3(e[0], e[1], 22) - .5) * .5, e[1], .7 + hsh3(e[0], e[1], 23) * .4, e[0], Math.floor(hsh3(e[0], e[1], 24) * 3), e[2]]); }); if (Pn.length) { forestInst(Pn.map(function (e) { return [e[0], e[1], e[2], e[3], e[4]]; }), 'pine', 0x3e9a3c); var ims = mapG.children.slice(-2 * 3); } Pn.length && mapG.children.forEach(function (o) { }); } }
+  // entrée de grotte : arche de rochers sombre autour de l'ouverture (on comprend qu'on sort / entre dans une grotte)
+  function caveMouth(x, z, ry) { var dz = CURM && CURM.biome === 'desert', g = new T.Group(), rm = std(dz ? 0xb07a4a : 0x6a5e66, { flatShading: true }), rm2 = std(dz ? 0x9a6a40 : 0x55494f, { flatShading: true });
+    var hole = new T.Mesh(new T.CircleGeometry(1, 20, 0, Math.PI), new T.MeshBasicMaterial({ color: 0x050306 })); hole.scale.set(1.15, 1.6, 1); hole.position.set(0, 0, -.05); g.add(hole);
+    for (var i = 0; i < 11; i++) { var a = i / 10 * Math.PI, r = new T.Mesh(G('cmr', function () { return new T.DodecahedronGeometry(.5, 0); }), i % 2 ? rm : rm2); var s = .55 + (i * 37 % 10) / 22; r.scale.set(s, s * 1.1, s * .9); r.position.set(Math.cos(a) * 1.55, Math.sin(a) * 1.9, (i % 3) * .08); r.rotation.set(i, i * .7, i * 1.3); r.castShadow = true; g.add(r); }
+    var top = new T.Mesh(G('cmr', function () { return new T.DodecahedronGeometry(.5, 0); }), rm); top.scale.set(2.2, 1.2, 1.4); top.position.set(0, 2.3, -.2); g.add(top);
+    g.position.set(x, 0, z); g.rotation.y = ry; mapG.add(g); return g; }
+  var CURM = null;
+  function loadMap(m, flags) { CURM = m;
     mats.length = 0;
     if (mapG) { world.remove(mapG); mapG.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
     clearChars(); removable = {}; waterMats = []; fires = []; doorArrows = []; slideDoors = []; PEN = []; SWAY = []; PETALS = null; SHAFTS = []; spinners = []; bldFade = []; flags3 = [];
@@ -590,28 +684,28 @@ var GFX = (function () {
     var ground = new T.Mesh(new T.PlaneGeometry(m.w, m.h), new T.MeshLambertMaterial({ map: gt }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(m.w / 2, 0, m.h / 2); ground.receiveShadow = true; mapG.add(ground);
     // bordure autour de la carte (pas de vide noir)
-    if (!m.inside) { var ring = new T.Mesh(new T.PlaneGeometry(m.w + 60, m.h + 60), std(m.id === 'grotte' ? 0x3a2e28 : m.tox ? 0x3a3448 : 0x2f6a2a)); ring.rotation.x = -Math.PI / 2; ring.position.set(m.w / 2, -.02, m.h / 2); mapG.add(ring); }
+    if (!m.inside) { var rk0 = m.id === 'grotte' ? 'cave' : (m.tox && !flags.fin) ? 'ash' : m.biome === 'desert' ? 'sand' : 'grass', rtx = tex(ART.tile(rk0, 0), false); rtx.wrapS = rtx.wrapT = T.RepeatWrapping; rtx.repeat.set(m.w + 60, m.h + 60); var ring = new T.Mesh(new T.PlaneGeometry(m.w + 60, m.h + 60), new T.MeshLambertMaterial({ map: rtx, color: 0xd8d8d8 })); ring.rotation.x = -Math.PI / 2; ring.position.set(m.w / 2, -.02, m.h / 2); mapG.add(ring); }
     var treeCol = m.tox && !flags.fin ? [0x4a4060, 0x3a5040] : (m.id === 'route2' ? [0x2f7a34, 0x23662a, 0x3a8a3a] : [0x3e9a3c, 0x4aa848, 0x358a34]);
-    var bushes = [], tufts = [];
-    var cliffMat = std(m.id === 'grotte' ? 0x6a5a50 : m.biome === 'desert' ? 0xc8925a : 0x8a7a68, { map: tex(ART.tile('cave'), true) });
+    var bushes = [], tufts = [], FOREST = [], tufts2 = [];
+    var cliffMat = m.id === 'grotte' ? std(0x6a5a50, { map: tex(ART.tile('cave'), true) }) : new T.MeshLambertMaterial({ map: strataTex(m.biome === 'desert' ? 'desert' : (m.tox && !flags.fin) ? 'ash' : 'soil') });
     var rockMat = std(0x9a9a9a, { flatShading: true });
     var wallTex = m.inside ? tex(ART.wallTex(m.wall)) : null;
     for (var y = 0; y < m.h; y++) for (var x = 0; x < m.w; x++) {
       var t = m.rows[y][x], px = x + .5, pz = y + .5, key = x + ',' + y;
-      if (t === '#') { var tr = treeMesh((m.id === 'route3' || m.biome === 'pine' || m.tox || (x * 13 + y * 7) % 5 === 0) ? 'pine' : 'round', treeCol[(x * 3 + y * 5) % treeCol.length]); tr.position.set(px, 0, pz); var s = .9 + ((x * 31 + y * 17) % 7) * .05; tr.scale.set(s, s, s); tr.rotation.y = (x * 7 + y) % 6; mapG.add(tr);
+      if (t === '#') { var tk = (m.id === 'route3' || m.biome === 'pine' || m.tox || (x * 13 + y * 7) % 5 !== 0) ? 'pine' : 'round', ti = (x * 3 + y * 5) % treeCol.length, s = .9 + ((x * 31 + y * 17) % 7) * .05; FOREST.push([px + (hsh3(x, y, 1) - .5) * .2, pz + (hsh3(x, y, 2) - .5) * .2, s, (x * 7 + y) % 6, (x + y) % 3, tk, ti]);
         if (m.biome === 'pine' && (x === 0 || y === 0 || x === m.w - 1 || y === m.h - 1) && (x * 7 + y * 13) % 3 === 0) { var cl = new T.Mesh(G('cliff', function () { return new T.DodecahedronGeometry(1, 0); }), std((x + y) % 2 ? 0x8a8a90 : 0x9a968c, { flatShading: true })); var ch = 1.4 + ((x * 5 + y * 3) % 4) * .5; cl.scale.set(.95, ch, .95); cl.position.set(px + (x === 0 ? -.4 : x === m.w - 1 ? .4 : 0), ch * .55, pz + (y === 0 ? -.4 : y === m.h - 1 ? .4 : 0)); cl.rotation.y = x + y; cl.castShadow = true; mapG.add(cl); if (ch > 2.4) { var sn = new T.Mesh(G('cliffs', function () { return new T.DodecahedronGeometry(.62, 0); }), std(0xf4f6fa, { flatShading: true })); sn.position.set(cl.position.x, ch * 1.08, cl.position.z); sn.scale.set(1.1, .45, 1.1); mapG.add(sn); } } }
       else if (t === ',') tufts.push(px, pz);
       else if (t === 'k' && !flags['cut_' + m.id + key]) { var sm = treeMesh('round', 0x58b048); sm.scale.set(.6, .6, .6); sm.position.set(px, 0, pz); mapG.add(sm); removable[key] = sm; }
       else if (t === 'r' && !m.inside) { var rk = new T.Mesh(G('rock', function () { return new T.DodecahedronGeometry(.42, 0); }), m.id === 'grotte' ? std(0x7a6a5e, { flatShading: true }) : rockMat); rk.position.set(px, .28, pz); rk.scale.set(1, .75, 1); rk.rotation.y = x + y; rk.castShadow = rk.receiveShadow = true; mapG.add(rk); }
       else if (t === 'r' && m.inside) { var rk2 = new T.Mesh(G('rock', function () { return new T.DodecahedronGeometry(.42, 0); }), std(0x8a7a6a, { flatShading: true })); rk2.position.set(px, .3, pz); rk2.castShadow = true; mapG.add(rk2); }
       else if (t === 'K' && !flags['smash_' + m.id + key]) { var ck = new T.Mesh(G('rockK', function () { return new T.DodecahedronGeometry(.46, 0); }), std(0xb09a7a, { flatShading: true })); ck.position.set(px, .32, pz); ck.castShadow = true; var crk = new T.Mesh(G('crack', function () { return new T.BoxGeometry(.04, .5, .5); }), std(0x3a2a20)); crk.position.set(px, .4, pz + .02); crk.rotation.z = .5; var gk = new T.Group(); gk.add(ck); gk.add(crk); mapG.add(gk); removable[key] = gk; }
-      else if (t === 'X' || t === 'c') { var hh = t === 'c' ? 1.6 : 1.3 + ((x * 7 + y * 3) % 3) * .25; var cl = addBox(mapG, 1, hh, 1, t === 'c' ? std(0x5a4a40, { map: tex(ART.tile('cave'), true) }) : cliffMat, px, hh / 2, pz); if (t === 'X' && m.id !== 'terres') { var top = addBox(mapG, 1.02, .12, 1.02, std(m.biome === 'desert' ? 0xe0b070 : 0x5cb848), px, hh, pz); } }
+      else if (t === 'X' || t === 'c') { var hh = t === 'c' ? 1.6 : 1.3 + ((x * 7 + y * 3) % 3) * .25; var cl = addBox(mapG, 1, hh, 1, t === 'c' ? std(0x5a4a40, { map: tex(ART.tile('cave'), true) }) : cliffMat, px, hh / 2, pz); if (t === 'X') { var lipM = m.tox && !flags.fin ? (TREEM.lipA || (TREEM.lipA = std(0x6a6070))) : m.biome === 'desert' ? (TREEM.lipD || (TREEM.lipD = std(0xe0b070, { map: tex(ART.tile('sand', 0), false) }))) : (TREEM.lipG || (TREEM.lipG = std(0x8ad060, { map: tex(ART.tile('grass', 0), false) }))); addBox(mapG, 1.1, .2, 1.1, lipM, px, hh + .02, pz); if (GQ > 0 && !m.tox && m.biome !== 'desert' && hsh3(x, y, 11) < .35) tufts2.push(px + (hsh3(x, y, 12) - .5) * .5, pz + (hsh3(x, y, 13) - .5) * .5, hh + .1); } }
       else if (t === '~') { }
       else if (t === 'Y') { var cg = cactus3d((x * 7 + y * 3) % 3); cg.position.set(px, 0, pz); cg.rotation.y = (x + y * 2) % 6; mapG.add(cg); }
       else if (t === 'J') { var jg = tropical3d((x * 5 + y * 3) % 3); jg.position.set(px, 0, pz); jg.rotation.y = (x * 3 + y) % 6; var js = .9 + ((x + y) % 3) * .12; jg.scale.set(js, js, js); mapG.add(jg); }
       else if (t === 'L') { var pg2 = palm3d(); pg2.position.set(px, 0, pz); pg2.rotation.y = (x * 3 + y) % 6; mapG.add(pg2); }
-      else if (t === 'W') { var wg = wreck3d((x + y) % 3, flags.fin && m.tox); wg.position.set(px, 0, pz); wg.rotation.y = (x * 5 + y) % 4 * .6; mapG.add(wg); }
-      else if (t === 'R') { var rg2 = barrel3d(flags.fin && m.tox); rg2.position.set(px, 0, pz); mapG.add(rg2); }
+      else if (t === 'W') { var wg = wreck3d((x + y) % 3, flags.fin && m.tox); wg.position.set(px, 0, pz); wg.scale.setScalar(1.9); wg.rotation.y = (x * 5 + y) % 4 * .6; mapG.add(wg); }
+      else if (t === 'R') { var rg2 = barrel3d(flags.fin && m.tox); rg2.position.set(px, 0, pz); rg2.scale.setScalar(1.3); mapG.add(rg2); }
       else if (t === 'Z') { var zg = junk3d(flags.fin && m.tox); zg.position.set(px, 0, pz); zg.rotation.y = x + y; mapG.add(zg); }
       else if (t === 'F') { addBox(mapG, .12, .6, .12, std(0xe8e0d0), px, .3, pz); addBox(mapG, 1, .08, .06, std(0xf0e8d8), px, .45, pz, false); addBox(mapG, 1, .08, .06, std(0xf0e8d8), px, .25, pz, false); }
       else if (t === 'S') { addBox(mapG, .1, .7, .1, std(0x7a5236), px, .35, pz); var bd = addBox(mapG, .8, .5, .08, std(0xb08050), px, .75, pz); }
@@ -703,14 +797,12 @@ var GFX = (function () {
     // eau (une seule surface animée)
     var hasW = false; for (var yy = 0; yy < m.h; yy++) if (m.rows[yy].indexOf('~') >= 0) hasW = true;
     if (hasW) for (var y2 = 0; y2 < m.h; y2++) for (var x2 = 0; x2 < m.w; x2++) if (m.rows[y2][x2] === '~') { var wm = new T.Mesh(G('wq', function () { return new T.PlaneGeometry(1, 1); }), waterMats[0] || waterMat(m.tox || m.id === 'ville2' && false)); wm.rotation.x = -Math.PI / 2; wm.position.set(x2 + .5, .04, y2 + .5); mapG.add(wm); }
-    // hautes herbes (instanciées)
-    if (tufts.length) {
-      var gm = windify(new T.MeshLambertMaterial({ map: grassTuft(), transparent: true, alphaTest: .5, side: T.DoubleSide, color: m.tox ? 0x9a80c0 : m.biome === 'desert' ? 0xe8c060 : 0xffffff }), .34);
-      var gg = new T.PlaneGeometry(.55, .5); gg.translate(0, .25, 0);
-      var n = tufts.length / 2 * 4, im = new T.InstancedMesh(gg, gm, n), mm = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(1, 1, 1), p = new T.Vector3(), k = 0;
-      for (var i = 0; i < tufts.length; i += 2) for (var j = 0; j < 4; j++) { p.set(tufts[i] - .25 + (j % 2) * .5, 0, tufts[i + 1] - .3 + (j >> 1) * .45); q.setFromAxisAngle(new T.Vector3(0, 1, 0), (j % 2 ? .3 : -.3)); sc.set(1, .9 + ((i + j) % 3) * .12, 1); mm.compose(p, q, sc); im.setMatrixAt(k++, mm); }
-      im.castShadow = false; im.receiveShadow = true; mapG.add(im); grassIM = im;
-    }
+    var CMD = {}; try { (m.warps || []).forEach(function (w) { if (w.to === 'grotte' && m.id !== 'grotte' && w.x > 0 && w.x < m.w - 1 && !CMD[w.y]) { CMD[w.y] = 1; var ws = (m.warps || []).filter(function (q) { return q.to === 'grotte' && q.y === w.y; }), mx = ws.reduce(function (a, q) { return a + q.x; }, 0) / ws.length + .5; caveMouth(mx, w.y - .05, 0).scale.setScalar(1.25); } if (w.to === 'grotte' && m.id !== 'grotte' && (w.x === 0 || w.x === m.w - 1)) caveMouth(w.x === 0 ? 1.15 : m.w - 1.15, w.y + .35, w.x === 0 ? Math.PI / 2 - .65 : -Math.PI / 2 + .65).scale.setScalar(1.25); }); } catch (e) { }
+    try { outsideFill(m, flags, treeCol); } catch (e) { console.warn('décor autour', e); }
+    // forêt (instanciée) puis hautes herbes en touffes de feuilles
+    try { [0, 1, 2].forEach(function (ci) { ['pine', 'round'].forEach(function (kk) { forestInst(FOREST.filter(function (e) { return e[5] === kk && e[6] === ci; }), kk, treeCol[ci] || treeCol[0]); }); }); } catch (e) { console.warn('forêt', e); }
+    if (tufts.length) tallGrass(tufts, m);
+    if (tufts2.length) { var gq = grassClumpGeo([0x2a7a2a, 0x48b040, 0xa0e860], 8, 5), tim = new T.InstancedMesh(gq, grassMat(), tufts2.length / 3), M2 = new T.Matrix4(); for (var t2 = 0; t2 < tufts2.length; t2 += 3) { M2.compose(new T.Vector3(tufts2[t2], tufts2[t2 + 2], tufts2[t2 + 1]), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), t2), new T.Vector3(.6, .5, .6)); tim.setMatrixAt(t2 / 3, M2); } tim.userData.shared = true; mapG.add(tim); }
     // FLEURS 3D dans l'herbe (beaucoup sur les tuiles fleuries) + pétales et feuilles qui volent dans le vent
     if (!m.inside && !m.tox) { var fp = []; for (var fy = 0; fy < m.h; fy++) for (var fx = 0; fx < m.w; fx++) { var ft = m.rows[fy][fx], hsh = (fx * 73 + fy * 151) % 17;
         if (ft === 'f') { for (var q2 = 0; q2 < 4; q2++) fp.push(fx + .2 + (q2 % 2) * .55 + (hsh % 3) * .05, fy + .2 + (q2 >> 1) * .55, (hsh + q2) % 6); }
@@ -794,13 +886,13 @@ var GFX = (function () {
     });
     // éclairage selon le lieu
     var dark = m.dark || m.id === 'base'; var toxNow = m.tox && !flags.fin;
-    hemi.intensity = dark ? .22 : m.inside ? .6 : .5; sun.intensity = dark ? .1 : m.inside ? .3 : .8;
+    hemi.intensity = dark ? .22 : m.inside ? .6 : toxNow ? .68 : .5; sun.intensity = dark ? .1 : m.inside ? .3 : .8;
     hemi.color.set(toxNow ? 0xd0b0ff : 0xdfeeff); hemi.groundColor.set(toxNow ? 0x405030 : 0x6a8a50);
     sun.color.set(m.id === 'ville3' ? 0xffc890 : toxNow ? 0xd8ffb0 : 0xfff1d8);
     torch.intensity = dark ? 1.6 : m.wall === 'tower' ? .9 : 0; torch.color.set(m.wall === 'tower' || m.tox ? 0xd070ff : 0xffc890);
-    var skyC = m.inside ? 0x120c18 : m.id === 'grotte' ? 0x0c0806 : toxNow ? 0x3a2a50 : m.tox ? 0xf0b8a0 : m.id === 'ville3' ? (flags.fin ? 0xf8c8a0 : 0xc89070) : 0x9ad4ff;
+    var skyC = m.inside ? 0x120c18 : m.id === 'grotte' ? 0x0c0806 : toxNow ? 0x5a4478 : m.tox ? 0xf0b8a0 : m.id === 'ville3' ? (flags.fin ? 0xf8c8a0 : 0xc89070) : 0x9ad4ff;
     world.background = new T.Color(skyC);
-    world.fog = m.inside ? null : new T.Fog(skyC, 16, toxNow ? 24 : 40);
+    world.fog = m.inside ? null : new T.Fog(skyC, toxNow ? 20 : 16, toxNow ? 42 : 40);
     postMat.uniforms.uTint.value.set(m.tox ? .95 : 1, m.tox ? .98 : 1, m.tox ? 1.08 : 1);
     camInit = false; BASEL = [hemi.intensity, sun.intensity, world.fog ? world.fog.near : 0, world.fog ? world.fog.far : 0];
   }
