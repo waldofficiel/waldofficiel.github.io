@@ -42,20 +42,42 @@
   TOWNS2.forEach(townMap);
 
   // ---------------- ROUTES : herbes hautes, arbres, dresseurs sur le bord du chemin ----------------
+  // dresseurs en plus (routes plus longues) et maisons isolées avec une petite scène
+  var XTR = {
+    route4: [['tourist', 'Touriste Brigitte', [[61, 32], [78, 33]], 'Une photo avec mon monstro ? D\'abord un combat !', 'Bon, je garde la photo pour moi…'], ['swim', 'Surfeur Chuy', [[86, 32], [47, 33], [25, 33]], 'La vague parfaite, c\'est un combat parfait !', 'Wipe-out total…']],
+    route5: [['hiker', 'Botaniste Lupita', [[79, 37], [40, 37]], 'Chut ! Les plantes écoutent. Elles veulent un combat.', 'Les plantes sont déçues…'], ['kid', 'Gamin Toño', [[84, 36], [17, 37]], 'J\'ai trouvé une plume dorée ! Enfin… jaune.', 'C\'était une plume de Piafou…']],
+    route6: [['girl', 'Danseuse Rocío', [[83, 41], [33, 41]], 'Un, deux, trois… combat !', 'J\'ai raté mon pas…'], ['kid', 'Gamine Lola', [[82, 41], [85, 41]], 'Tu as vu ma piñata ? Elle a des dents !', 'Ma piñata pleure…']],
+    route7: [['hiker', 'Moine Tenzin', [[27, 45], [88, 46]], 'Le froid calme l\'esprit. Le combat le réveille.', 'Mon esprit est très réveillé maintenant.'], ['girl', 'Skieuse Paz', [[28, 46], [46, 45]], 'Attention, je descends tout schuss !', 'Chute dans la poudreuse…']],
+    route8: [['hiker', 'Chercheur d\'or Ruben', [[63, 49], [91, 48]], 'Tu marches sur MON filon !', 'Bon… il n\'y avait pas d\'or de toute façon.'], ['old', 'Vieux Nomade Sabri', [[85, 49], [23, 50], [88, 49]], 'Le désert m\'a tout appris. Toi, il va te tester.', 'Le désert t\'a choisi.']],
+    victoire: [['hiker', 'As Rafael', [[92, 56], [36, 57], [21, 57]], 'Ici, chaque combat compte double.', 'Tu mérites d\'aller plus loin.']]
+  };
+  var HOUSES = {
+    route5: { to: 'cabaneJ', name: 'Cabane de l\'explorateur', roof: '#6a8a3a', rows: ['wwwwwwwwww', 'wBB_TT_@_w', 'w________w', 'w_!____&_w', 'w________w', 'w__TT____w', 'w________w', 'wwwwOwwwww'],
+      npcs: [{ id: 'explorJ', x: 4, y: 4, dir: 0, look: 'hiker', talk: 'explorJ' }] },
+    route8: { to: 'maisonDes', name: 'Maison du désert', roof: '#c8703a', rows: ['wwwwwwwwww', 'wBB___@@_w', 'w________w', 'w_TT___%_w', 'w_TT_____w', 'w________w', 'w______!_w', 'wwwwOwwwww'],
+      npcs: [{ id: 'abuelaR', x: 4, y: 3, dir: 0, look: 'old', talk: 'abuelaR' }, { id: 'nietoR', x: 6, y: 5, dir: 2, look: 'kid', talk: 'nietoR', showIf: 'abuelaOK' }] },
+    route7: { to: 'refugeN', name: 'Refuge du col', roof: '#5a4a8a', rows: ['wwwwwwwwww', 'wBB___BB_w', 'w________w', 'w__TT__&_w', 'w__TT____w', 'w________w', 'w_!______w', 'wwwwOwwwww'],
+      npcs: [{ id: 'refugeN', x: 6, y: 4, dir: 0, look: 'hiker', talk: 'refugeN' }] }
+  };
   function routeMap(id, name, o, seed) {
-    var W = 32, H = 15, g = grid(W, H, o.ground || '.'), r = rnd(seed);
+    var W = 46, H = 15, g = grid(W, H, o.ground || '.'), r = rnd(seed);
     for (var x = 0; x < W; x++) { g[0][x] = '#'; g[H - 1][x] = '#'; } for (var y = 0; y < H; y++) { g[y][0] = '#'; g[y][W - 1] = '#'; }
     var py = 7; for (var x1 = 0; x1 < W; x1++) { g[py][x1] = '='; if (x1 > 3 && x1 < W - 5 && x1 % 7 === 3) { var ny = Math.max(3, Math.min(11, py + (r() < .5 ? -2 : 2))); for (var yy = Math.min(py, ny); yy <= Math.max(py, ny); yy++) g[yy][x1] = '='; py = ny; } }
     g[7][0] = '='; g[7][W - 1] = '='; for (var x2 = W - 4; x2 < W; x2++) g[7][x2] = '='; for (var yy2 = Math.min(py, 7); yy2 <= Math.max(py, 7); yy2++) g[yy2][W - 4] = '='; for (var x3 = 0; x3 < 4; x3++) g[7][x3] = '=';
     for (var yb = 0; yb < H; yb++) { g[yb][0] = yb === 7 ? '=' : '#'; g[yb][W - 1] = yb === 7 ? '=' : '#'; }
-    for (var p = 0; p < 7; p++) { var gx = 2 + Math.floor(r() * (W - 8)), gy = 1 + Math.floor(r() * (H - 5)), gw = 3 + Math.floor(r() * 4), gh = 2 + Math.floor(r() * 3);
+    for (var p = 0; p < 10; p++) { var gx = 2 + Math.floor(r() * (W - 8)), gy = 1 + Math.floor(r() * (H - 5)), gw = 3 + Math.floor(r() * 4), gh = 2 + Math.floor(r() * 3);
       for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) { var cx = gx + i, cy = gy + j; if (cx < W - 1 && cy < H - 1 && g[cy][cx] !== '=') g[cy][cx] = ','; } }
     for (var y3 = 1; y3 < H - 1; y3++) for (var x4 = 1; x4 < W - 1; x4++) { if (g[y3][x4] !== (o.ground || '.')) continue; var near = false; for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) if (g[y3 + a][x4 + b] === '=') near = true; if (!near && r() < .12) g[y3][x4] = r() < .5 ? '#' : o.deco || 'r'; }
     // dresseurs : posés à côté du chemin, ils regardent le chemin
-    var npcs = [], tr = o.trainers || [], placed = 0;
+    var npcs = [], tr = (o.trainers || []).concat(XTR[id] || []), placed = 0;
+    // maison isolée : clairière en haut, petit chemin jusqu'à la route
+    var hb = null; if (HOUSES[id]) { var hx = W - 15, hy = 1; for (var j0 = 0; j0 < 5; j0++) for (var i0 = -1; i0 < 6; i0++) { var cc = g[hy + j0] && g[hy + j0][hx + i0]; if (cc && cc !== '#' && cc !== '=') g[hy + j0][hx + i0] = o.ground || '.'; }
+      hb = { x: hx, y: hy, w: 5, h: 3, kind: 'house', roof: HOUSES[id].roof, to: HOUSES[id].to, tx: 4, ty: 6 }; rect(g, hb.x, hb.y, hb.w, hb.h, 'H'); hb.dx = hb.x + 2; g[hb.y + 2][hb.dx] = 'D';
+      for (var yh = hb.y + 3; yh < H - 1 && g[yh][hb.dx] !== '='; yh++) g[yh][hb.dx] = '='; }
     for (var x5 = 6; x5 < W - 6 && placed < tr.length; x5 += 8) { for (var y5 = 3; y5 < H - 2; y5++) { if (g[y5][x5] === '=' && g[y5 - 2][x5] !== '#' && g[y5 - 2][x5] !== '=') { var t = tr[placed]; g[y5 - 2][x5] = o.ground || '.'; g[y5 - 1][x5] = g[y5 - 1][x5] === '#' ? (o.ground || '.') : g[y5 - 1][x5];
       npcs.push({ id: id + '_t' + placed, x: x5, y: y5 - 2, dir: 0, look: t[0], trainer: { name: t[1], team: t[2], money: 60 * t[2][0][1], sight: 5 }, text: t[3], win: t[4] }); placed++; break; } } }
-    M(id, { name: name, music: o.music, biome: o.biome, battleBg: o.bg || 'route', enc: { grass: o.enc }, rows: str(g), edge: {}, npcs: npcs.concat(o.npcs || []) });
+    M(id, { name: name, music: o.music, biome: o.biome, battleBg: o.bg || 'route', enc: { grass: o.enc }, rows: str(g), edge: {}, bld: hb ? [hb] : undefined, npcs: npcs.concat(o.npcs || []) });
+    if (hb) M(hb.to, { name: HOUSES[id].name, inside: 1, floor: '_', wall: 'house', music: o.music, rows: HOUSES[id].rows || ['wwwwwwwwww', 'wBB___TT_w', 'w______TPw', 'w________w', 'w__TT____w', 'w__TT____w', 'w________w', 'wwwwOwwwww'], exitTo: [id, hb.dx, hb.y + 3], npcs: HOUSES[id].npcs });
   }
   routeMap('route4', 'Route 4 · Côte des Coraux', { biome: 'tropical', music: 'route', deco: 'L', enc: [[61, 30, 33, 20], [78, 30, 33, 20], [11, 30, 33, 20], [18, 31, 34, 15], [83, 31, 34, 15], [19, 32, 34, 10]],
     trainers: [['swim', 'Nageuse Paloma', [[25, 32], [47, 33]], 'Tu sens l\'air de la mer ? Moi je sens un combat !', 'Je retourne bronzer…'], ['kid', 'Gamin Pepe', [[18, 33], [61, 33]], 'Mon Zappy court plus vite que les vagues !', 'Mes vagues… mes étincelles…'], ['hiker', 'Pêcheur Lalo', [[86, 30], [86, 31], [87, 34]], 'Hé ! Tu veux voir un truc incroyable ?', 'Ma Sardinou a évolué… et j\'ai quand même perdu.']] }, 701);
@@ -204,3 +226,48 @@ TALK.taxi = async function () {
   m.npcs.push({ id: 'a' + n + 'a', x: 3, y: 6, dir: 3, look: 'hiker', trainer: { name: 'Élève Paco', team: [[G.team[0][0], lv], [G.team[1][0], lv]], money: 900, sight: 3 }, text: 'Le champion est trop fort pour toi !', win: 'Bon… vas-y.' });
   m.npcs.push({ id: 'a' + n + 'b', x: 7, y: 10, dir: 2, look: 'girl', trainer: { name: 'Élève Rosa', team: [[G.team[1][0], lv + 1]], money: 900, sight: 3 }, text: 'Tu ne passeras pas !', win: 'Tu es passé.' });
 });
+
+// ---------------- maisons isolées : Route 3 (désert du Zébulon), petit-fils perdu sur la Route 8, scènes ----------------
+(function () {
+  function setT(m, x, y, c) { var r = m.rows[y]; m.rows[y] = r.substr(0, x) + c + r.substr(x + 1); }
+  var r3 = MAPS.route3;
+  if (r3) { var b = { x: 8, y: 19, w: 4, h: 3, kind: 'house', roof: '#b0603a', to: 'cabaneZeb', tx: 4, ty: 6 };
+    for (var j = 0; j < b.h; j++) for (var i = 0; i < b.w; i++) setT(r3, b.x + i, b.y + j, 'H'); b.dx = b.x + 2; setT(r3, b.dx, b.y + b.h - 1, 'D'); setT(r3, b.dx, b.y + b.h, '=');
+    for (var x = b.dx + 1; x < 18; x++) if (r3.rows[22][x] !== ',') setT(r3, x, 22, '='); else setT(r3, x, 22, '=');
+    (r3.bld = r3.bld || []).push(b);
+    M('cabaneZeb', { name: 'Cabane de l\'ermite', inside: 1, floor: '_', wall: 'house', music: 'desert', rows: ['wwwwwwwwww', 'wB__@@___w', 'w________w', 'w_TT__!__w', 'w_TT_____w', 'w______%_w', 'w________w', 'wwwwOwwwww'], exitTo: ['route3', b.dx, b.y + b.h],
+      npcs: [{ id: 'ermiteZ', x: 5, y: 4, dir: 0, look: 'old', talk: 'ermiteZ' }] }); }
+  // le petit-fils d'Abuela Rosa, perdu dans le désert de la Route 8
+  var r8 = MAPS.route8; if (r8) { var done = false; for (var x2 = 7; x2 < 16 && !done; x2++) for (var y2 = 10; y2 < 13 && !done; y2++) if (r8.rows[y2][x2] === 's' && r8.rows[y2 - 1][x2] === 's') { r8.npcs.push({ id: 'nietoPerdu', x: x2, y: y2, dir: 2, look: 'kid', talk: 'nietoPerdu', showIf: 'abuelaQ', hideIf: 'abuelaOK' }); done = true; } }
+  TALK.ermiteZ = async function () { var who = 'ERMITE ZÉBULON';
+    if (F('ermiteG')) { await UI.say('Le vent souffle du nord… L\'oiseau-tonnerre n\'est pas loin. Reviens me voir quand la région sera sauvée.', { who: who }); return; }
+    await UI.say('Hein ? Un visiteur ? Ça fait trois ans que personne n\'est venu jusqu\'à ma cabane…', { who: who });
+    await UI.say('Je vis ici pour écouter le ciel. Les nuits d\'orage, je vois une silhouette dorée sur le sommet du Zébulon.', { who: who });
+    await UI.say('On l\'appelle TEMPESTOR. Il ne descendra que lorsque les Terres seront guéries. Moi, je l\'attends.', { who: who });
+    await UI.say('Tiens, prends ça. Moi, je n\'en ai plus besoin : je bois l\'eau du ciel.', { who: who });
+    setF('ermiteG'); give('hyperpotion', 3); give('pelec', 1); SND.caught(); await UI.say(S.name + ' reçoit 3 HYPER POTIONS et une PIERRE FOUDRE !'); };
+  TALK.explorJ = async function () { var who = 'EXPLORATEUR IGNACIO';
+    if (F('explorG')) { await UI.say('Un jour, je trouverai la Cité d\'Or. Ou au moins mes lunettes. Tu les as vues ?', { who: who }); return; }
+    await UI.say('Bienvenue dans ma cabane ! Attention à la carte sur la table, elle n\'est pas sèche.', { who: who });
+    await UI.say('Je cartographie la jungle depuis vingt ans. Les ruines des ancêtres sont pleines de monstros rares… et de moustiques.', { who: who });
+    await UI.say('Prends ça, aventurier. Un explorateur doit toujours avoir de quoi tenir.', { who: who });
+    setF('explorG'); give('elixir', 2); give('superball', 5); SND.caught(); await UI.say(S.name + ' reçoit 2 ÉLIXIRS et 5 SUPER BALLS !'); };
+  TALK.refugeN = async function () { var who = 'GARDIEN DU REFUGE';
+    await UI.say('Brrr ! Entre vite, la porte laisse passer la neige. Ici, on se réchauffe.', { who: who });
+    if (await UI.yesno('Tu veux te reposer près du poêle ?')) { S.party.forEach(healMon); SND.caught(); await UI.say('Tes monstros se réchauffent… Ils sont en pleine forme !'); }
+    else await UI.say('Comme tu veux. Mais le col est glacé, fais attention.', { who: who }); };
+  TALK.abuelaR = async function () { var who = 'ABUELA ROSA';
+    if (F('abuelaG')) { await UI.say('Mon Tito ne quitte plus la maison. Enfin… il essaie. Merci encore, mon enfant.', { who: who }); return; }
+    if (F('abuelaOK')) { await UI.say('MON TITO ! Tu me l\'as ramené ! Ay, Dios mío, viens que je t\'embrasse !', { who: who });
+      await UI.say('Je n\'ai pas grand-chose… mais ceci appartenait à mon mari. Il disait que ça porte chance aux voyageurs.', { who: who });
+      setF('abuelaG'); give('bonbon', 2); give('pfeu', 1); give('maxpotion', 2); SND.caught(); await UI.say(S.name + ' reçoit 2 SUPER BONBONS, une PIERRE FEU et 2 POTIONS MAX !'); return; }
+    await UI.say('Oh… un voyageur. Pardon, j\'ai les yeux rouges. Ce n\'est pas le sable.', { who: who });
+    await UI.say('Mon petit-fils Tito est parti ce matin chercher de l\'eau pour le puits… Il n\'est jamais revenu.', { who: who });
+    await UI.say('Le désert fait voir des mirages. Il a dû se perdre sur la route. Tu veux bien le chercher ?', { who: who });
+    setF('abuelaQ'); };
+  TALK.nietoPerdu = async function () { var who = 'TITO';
+    await UI.say('Snif… Je suivais un lac, mais à chaque pas il s\'éloignait…', { who: who });
+    await UI.say('C\'est ma Abuela qui t\'envoie ? Elle va me gronder… Bon, tant pis, je rentre avec toi !', { who: who });
+    setF('abuelaOK'); await UI.say('Tito rentre à la maison en courant.'); fade(function () { enterMap(MAP.id, P.x, P.y, P.dir); }); };
+  TALK.nietoR = async function () { await UI.say('Le lac du désert, c\'était un mirage ! Je savais pas. La prochaine fois je prends une gourde.', { who: 'TITO' }); };
+})();
