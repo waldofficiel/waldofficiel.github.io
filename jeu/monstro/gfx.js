@@ -986,7 +986,7 @@ var GFX = (function () {
       for (var k5 = 0; k5 < 9; k5++) { var sp5 = spots[k5]; rock(sp5[0], sp5[1], 1.2 + (k5 % 3) * .4, kind === 'ash' ? 0x5a4a44 : 0x4a3e3a);
         if ((k5 + V) % 2 === 0) { var cry = new T.Mesh(G('bcry', function () { var gg = new T.OctahedronGeometry(.5, 0); gg.scale(.5, 1.5, .5); return gg; }), new T.MeshStandardMaterial({ color: cc, emissive: cc, emissiveIntensity: .7 })); cry.position.set(sp5[0] + .8, .8, sp5[1] + .5); cry.rotation.z = .3; g.add(cry); } } }
   }
-  function battleSetup(kind) { tr3Clear("tr3"); tr3Clear("tr3b"); tr3Clear("pl3");
+  function battleSetup(kind) { B.kind = kind; tr3Clear("tr3"); tr3Clear("tr3b"); tr3Clear("pl3");
     var bk2 = kind + (MAP && GYMTH[MAP.id] ? MAP.id : '') + ((BV + 1) % 3); if (bk2 !== BGK) { B.bg.material.map = bgTex(kind, (BV + 1) % 3); B.bg.material.needsUpdate = true; BGK = bk2; }
     var gc = { route: 0x6cc058, forest: 0x3f8a40, cave: 0x5a4a40, nox: 0x4a3a58, tower: 0x4a3070, ash: 0x8a7a74, water: 0x4a90d8, gym: 0x6a6050, legend: 0x2a1a30, desert: 0xd8b070, beach: 0xe8d8a0, snow: 0xeef4fa, palais: 0x8a7040 }[kind] || 0x6cc058;
     BV = (BV + 1 + Math.floor(Math.random() * 2)) % 3; try { battleScen(kind, BV); } catch (e) { console.warn(e); }
@@ -1421,18 +1421,25 @@ var GFX = (function () {
   function grassClump(b, w) { var g = new T.Group(), cols = [0x4fa83c, 0x63bf48, 0x3f9032, 0x78cc52]; g.position.set(b.x, 0, b.z); var rr = .55 * w;
     for (var i = 0; i < 90; i++) { var a = i * 2.399, r = Math.sqrt((i + .5) / 90) * rr, m = new T.Mesh(bladeGeo(), new T.MeshLambertMaterial({ color: cols[i % 4], side: T.DoubleSide })); m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r + .2); var h = (.55 + (i * 37 % 10) / 22) * w * .45; m.scale.set(.1 * w * (.8 + (i % 3) * .2), h * 1.3, 1); m.rotation.y = a + Math.PI / 2; m.userData.a = a; m.userData.r = r; m.userData.h = h; g.add(m); }
     battle.add(g); return g; }
+  // grotte / volcan : un tas de rochers qui tremble puis éclate
+  function rockClump(b, w, kind) { var g = new T.Group(), cols = kind === 'ash' ? [0x5a4a48, 0x6e5c56, 0x4a3c3a] : [0x6a6270, 0x7d7484, 0x58505e]; g.position.set(b.x, 0, b.z); var rr = .5 * w;
+    for (var i = 0; i < 26; i++) { var a = i * 2.399, r = Math.sqrt((i + .5) / 26) * rr, m = new T.Mesh(G('rkc', function () { return new T.DodecahedronGeometry(.5, 0); }), std(cols[i % 3], { flatShading: true })); var s = (.18 + (i * 37 % 10) / 40) * w * (1 - r / rr * .5);
+      m.position.set(Math.cos(a) * r, s * .35, Math.sin(a) * r + .2); m.scale.set(s, s * .8, s); m.rotation.set(i, i * 2.1, i * .7); m.userData = { a: a, r: r, rock: 1, y0: s * .35, s: s }; g.add(m); }
+    if (kind !== 'ash') for (var j = 0; j < 5; j++) { var c = new T.Mesh(G('rkcr', function () { var q = new T.ConeGeometry(.16, .7, 5); q.translate(0, .35, 0); return q; }), new T.MeshLambertMaterial({ color: 0x8fd8ff, emissive: 0x3070c0, flatShading: true })); var a2 = j * 1.26 + .3; c.position.set(Math.cos(a2) * rr * .7, 0, Math.sin(a2) * rr * .7 + .2); c.rotation.set(Math.sin(j) * .5, 0, Math.cos(j) * .5); c.scale.setScalar(w * .35); c.userData = { a: a2, r: rr * .7, rock: 1, y0: 0, s: w * .35, cr: 1 }; g.add(c); }
+    battle.add(g); return g; }
   function arrive(side) {
-    var s = sideSpr(side), u = UA(s), b = s.userData.base, w = s.userData.w || 3, hh = s.userData.hh || 1, kind = BGK, water = kind === 'water', dusty = kind === 'cave' || kind === 'ash' || kind === 'tower' || kind === 'legend';
+    var s = sideSpr(side), u = UA(s), b = s.userData.base, w = s.userData.w || 3, hh = s.userData.hh || 1, kind = B.kind || 'route', water = kind === 'water', dusty = /cave|ash|tower|legend|palais|nox|gym/.test(kind), rocky = /cave|ash|legend/.test(kind);
     resetUA(s); u.oy = -hh * 2.4 - 1; s.visible = true; s.userData.sh.visible = false;
-    var gc = (!water && !dusty) ? grassClump(b, w) : null, bl = gc ? gc.children : [], t0 = 0;
+    var gc = (!water && !dusty) ? grassClump(b, w) : rocky ? rockClump(b, w, kind) : null, bl = gc ? gc.children : [], t0 = 0;
     // 1) l'herbe (ou l'eau / la poussière) s'agite
-    return tw(.9, function (k) { t0 += .016; if (gc) bl.forEach(function (m, i) { m.rotation.z = Math.sin(k * 26 + i) * .22 * Math.min(1, k * 2); m.rotation.x = Math.sin(k * 19 + i * .7) * .12 * Math.min(1, k * 2); });
+    return tw(.9, function (k) { t0 += .016; if (gc) bl.forEach(function (m, i) { if (m.userData.rock) { var j = Math.min(1, k * 2) * .06 * w; m.position.y = m.userData.y0 + Math.abs(Math.sin(k * 40 + i)) * j; m.position.x = Math.cos(m.userData.a) * m.userData.r + Math.sin(k * 33 + i * 2) * j * .5; return; } m.rotation.z = Math.sin(k * 26 + i) * .22 * Math.min(1, k * 2); m.rotation.x = Math.sin(k * 19 + i * .7) * .12 * Math.min(1, k * 2); }); if (rocky) camShake = Math.max(camShake, .04 * k);
         if (Math.random() < .5) emit(b.x + (Math.random() - .5) * 1.8, .4, b.z + .3, water ? 0x9ad8ff : dusty ? 0xb8a890 : 0x6cc058, 2, 1.2, .5, water ? -4 : -2, .2);
         u.oy = -hh * 2.4 - 1 + Math.sin(k * 3.14) * .15; })
     // 2) ça s'écarte et le monstro surgit
       .then(function () { emit(b.x, .4, b.z + .3, water ? 0x9ad8ff : dusty ? 0xc8b8a0 : 0x7ad060, water ? 140 : 90, water ? 5 : 3.5, .9, water ? -6 : -3, 1.2); if (water) ring(b.x, .15, b.z + .2, 0xbfe8ff, 4); ring(b.x, b.y, b.z + .4, 0xffffff, 3);
         var y0 = u.oy; return tw(.55, function (k) { var e = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2); u.oy = y0 * (1 - e); u.sy = 1 + Math.sin(k * 3.14) * .18; u.sx = 1 - Math.sin(k * 3.14) * .08;
-          if (gc) bl.forEach(function (m) { var d = m.userData; m.position.x = Math.cos(d.a) * (d.r + k * 1.6 * w * .3); m.position.z = Math.sin(d.a) * (d.r + k * 1.6 * w * .3) + .2; m.rotation.z = 0; m.rotation.x = 0; m.rotateOnWorldAxis(new T.Vector3(-Math.sin(d.a), 0, Math.cos(d.a)), 0); m.rotation.order = 'YXZ'; m.rotation.set(-k * 1.25, d.a + Math.PI / 2, 0); m.scale.y = d.h * (1 - k * .5); m.material.transparent = true; m.material.opacity = 1 - Math.max(0, k - .55) / .45; }); }); })
+          if (gc && rocky) bl.forEach(function (m) { var d = m.userData, f = k * (1.2 + (d.s % .3) * 4) * w * .55; m.position.x = Math.cos(d.a) * (d.r + f); m.position.z = Math.sin(d.a) * (d.r + f) + .2; m.position.y = d.y0 + Math.sin(Math.min(1, k * 1.4) * 3.14) * w * .5 * (1 - d.r / (w * .5)) ; m.rotation.x += .3; m.rotation.y += .2; if (k > .6) { m.material.transparent = true; m.material.opacity = 1 - (k - .6) / .4; } });
+          else if (gc) bl.forEach(function (m) { var d = m.userData; m.position.x = Math.cos(d.a) * (d.r + k * 1.6 * w * .3); m.position.z = Math.sin(d.a) * (d.r + k * 1.6 * w * .3) + .2; m.rotation.z = 0; m.rotation.x = 0; m.rotateOnWorldAxis(new T.Vector3(-Math.sin(d.a), 0, Math.cos(d.a)), 0); m.rotation.order = 'YXZ'; m.rotation.set(-k * 1.25, d.a + Math.PI / 2, 0); m.scale.y = d.h * (1 - k * .5); m.material.transparent = true; m.material.opacity = 1 - Math.max(0, k - .55) / .45; }); }); })
       .then(function () { if (gc) { battle.remove(gc); gc.children.forEach(function (m) { m.material.dispose(); }); } s.userData.sh.visible = true; return tw(.3, function (k) { u.sy = 1 - Math.sin(k * 3.14) * .12; u.sx = 1 + Math.sin(k * 3.14) * .08; }); })
       .then(function () { resetUA(s); });
   }
