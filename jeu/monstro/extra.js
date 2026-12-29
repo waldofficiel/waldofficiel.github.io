@@ -52,7 +52,7 @@ var ABIL = {
 var SPAB = { 1: 'pyrovision', 2: 'pyrovision', 3: 'pyrovision', 4: 'torrent', 5: 'torrent', 6: 'grandegueule', 7: 'engrais', 8: 'engrais', 9: 'unedent',
   10: 'technicien', 11: 'technicien', 12: 'intimidation', 13: 'technicien', 14: 'intimidation', 15: 'essaim', 16: 'peaudure', 17: 'essaim', 18: 'statik', 19: 'paratonnerre',
   20: 'fermete', 21: 'fermete', 22: 'sablevolant', 23: 'peaudure', 24: 'cran', 25: 'glissade', 26: 'sniper', 27: 'alerteneige', 28: 'isograisse', 29: 'levitation', 30: 'levitation',
-  31: 'joli', 32: 'filtre', 33: 'cran', 34: 'technicien', 35: 'sablevolant', 36: 'technicien', 37: 'turbo', 38: 'turbo', 39: 'intimidation', 40: 'pointpoison', 41: 'chlorophylle',
+  31: 'joli', 32: 'filtre', 33: 'cran', 34: 'technicien', 35: 'sablevolant', 36: 'technicien', 37: 'turbo', 38: 'turbo', 39: 'intimidation', 40: 'pointpoison', 41: 'pointpoison',
   42: 'corpsardent', 43: 'secheresse', 44: 'fermete', 45: 'statik', 46: 'insomnia', 47: 'absorbeau', 48: 'intimidation', 49: 'fermete', 50: 'bug', 51: 'adaptabilite',
   52: 'torche', 53: 'absorbeau', 54: 'chlorophylle', 55: 'paratonnerre', 56: 'oeilcyclone', 57: 'coeurglacier', 58: 'chaosabsolu', 59: 'harmonie', 60: 'createur',
   61: 'joli', 62: 'technicien', 63: 'pointpoison', 64: 'peaudure', 65: 'joli', 66: 'pointpoison', 67: 'intimidation', 68: 'vaccin', 69: 'levitation', 70: 'pointpoison',

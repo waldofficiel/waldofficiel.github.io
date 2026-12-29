@@ -956,7 +956,7 @@ var MON3D = (function () {
     return { head: H, body: B, ey: .22, gap: .4, es: st === 0 ? .26 : .21, st: st === 0 ? 'big' : 'fierce', iris: tox ? c[2] : st === 2 ? '#f0a020' : '#203060', mouth: st === 0 ? 'smile' : 'fang', my: -.25, blush: st === 0 };
   }
   [37, 38, 39, 72].forEach(function (i) { CUSB[i] = dragonX; });
-  // ---- CHAMPIGNONS : Champichou, Champiroi (roi à cape et sceptre), Nécrofleur (fleur fanée qui brille)
+  // ---- CHAMPIGNONS : Champichou, Champimage (roi à cape et sceptre), Nécrofleur (fleur fanée qui brille)
   function mushX(rig, root, id, c) { var bd = grp(root, 0, 0, 0); rig.body = bd; var GOLD = toon('#f8c838', { em: '#6a4a00', ei: .3 });
     if (id === 74) { var STEM = toon('#3a4a30'), PET = toon(c[0]), GL = toon(c[2], { em: c[2], ei: .9 });
       var st = tube(bd, STEM, [[0, 0, 0], [.03, .2, 0], [-.02, .4, .02], [0, .55, .05]], .05, .035, .008);
@@ -1874,7 +1874,7 @@ var MON3D = (function () {
     var belt = new T.Mesh(G('nbelt', function () { return new T.TorusGeometry(1, .1, 8, 32); }), toon('#6a3a20')); belt.rotation.x = Math.PI / 2; belt.scale.set(.22, .08, .2); belt.position.y = .38; bd.add(belt); E(bd, toon('#f8c838', { em: '#6a4a00', ei: .3 }), 0, .38, .08, .06, .045, .015, .005);
     return fop(H, B, { ey: .15, gap: .42, es: .24, st: 'fierce', iris: '#2a3a20', mouth: 'grin', my: -.3, blush: false }); }
   CUSB[80] = nopalQ; CUSB[81] = nopalQ;
-  // ---------- CHAMPICHOU / CHAMPIROI : petits pieds et spores ----------
+  // ---------- CHAMPICHOU / CHAMPIMAGE : petits pieds et spores ----------
   (function () { var oldM = CUSB[40]; function mushPlus(rig, root, id, c) { var r = oldM(rig, root, id, c); if (id === 74) return r; var bd = rig.body, k = id === 41 ? 1.15 : 1, FT = toon(shade(c[1], -.1));
       [-1, 1].forEach(function (s, i) { var l = grp(bd, s * .09 * k, .04, .03); tubeR(l, FT, [[0, .04, 0], [0, 0, .02]], [.05 * k, .05 * k], .006); E(l, FT, 0, -.01, .05, .06 * k, .035, .08 * k, .006); P(rig, 'leg', l, s, i); });
       for (var p = 0; p < 6; p++) { var sp = E(bd, toon('#fff4c0', { em: '#ffe080', ei: .7 }), Math.cos(p * 1.1) * .3 * k, .55 * k + p * .05, Math.sin(p * 1.1) * .3, .012, .012, .012, 0); P(rig, 'blink', sp, 1, p); } return r; }
@@ -2120,7 +2120,7 @@ var MON3D = (function () {
     [-1, 1].forEach(function (s) { var op = E(B.parent, toon(shade(c[0], -.2)), s * bs.x * .78, bp.y + bs.y * .05, bp.z + bs.z * .35, .012, bs.y * .55, bs.z * .22, .004); op.rotation.y = s * .6; });
     for (var k = 0; k < 14; k++) { var a = k / 14 * 6.283, sp = E(B.parent, SH, Math.cos(a) * bs.x * .98, bp.y + Math.sin(a * 2) * bs.y * .5, bp.z + Math.sin(a) * bs.z * .6, .012, .012, .006, 0); }
   }; });
-  // Champichou / Champiroi : lamelles sous le chapeau, pois en relief, petites racines
+  // Champichou / Champimage : lamelles sous le chapeau, pois en relief, petites racines
   [40, 41].forEach(function (i) { POST[i] = function (rig, fo, c, id) { var bd = rig.body, k = id === 41 ? 1.15 : 1, GL = toon('#f4e6d0'), RT = toon('#d8c4a0');
     var cap = null; bd.traverse(function (q) { if (!cap && q.isMesh && q.scale.x > .2 && q.position.y > .3 && !q.userData.outline) cap = q; }); var cy = cap ? cap.position.y : .5 * k, cr = cap ? cap.scale.x : .3 * k;
     for (var g = 0; g < 28; g++) { var a = g / 28 * 6.283, gl = grp(bd, 0, cy - .02, 0); gl.rotation.y = a; var m = E(gl, GL, cr * .55, 0, 0, cr * .4, .006, .006, 0); }  }; });

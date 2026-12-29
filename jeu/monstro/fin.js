@@ -121,3 +121,5 @@
 })();
 // v253 : préchargement des modèles Blender des légendaires et des starters (révélation des légendaires, écran titre, ouverture)
 (function () { if (!window.MONGLB) return; [58, 59, 56, 57, 60, 75, 1, 4, 7].forEach(function (id, i) { setTimeout(function () { MONGLB.load(id, function () { }); }, 400 + i * 250); }); })();
+// Champimage (ex-Champiroi) : nouvelle vitesse de base → on recalcule les stats des sauvegardes
+(function () { var L0 = window.loadGame; if (!L0) return; window.loadGame = function () { var d = L0.apply(this, arguments); try { if (d) [].concat(d.party || [], d.box || [], (d.pen && d.pen.m) || []).forEach(function (m) { if (m && m.id === 41) refresh(m); }); } catch (e) { } return d; }; })();
