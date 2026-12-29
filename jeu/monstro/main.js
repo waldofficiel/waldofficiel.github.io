@@ -15,7 +15,7 @@ function setF(k) { S.flags[k] = 1; }
 function give(it, n) { S.bag[it] = (S.bag[it] || 0) + (n || 1); }
 
 // ------------------------------------------------------------ carte
-var BLOCK = '#~FrKkXcHTBbPMwVSYLWRZJQ&%@!^';
+var BLOCK = '#~FrKkXcHTBbPMwVSYLWRZJQ&%@!^G';
 function tileAt(x, y) { if (x < 0 || y < 0 || x >= MAP.w || y >= MAP.h) return null; return MAP.rows[y][x]; }
 function npcAt(x, y) { for (var k in NPC) { var n = NPC[k]; if (n.vis && !n.deco && n.x === x && n.y === y) return n; } return null; }
 function blocked(x, y, forPlayer) {

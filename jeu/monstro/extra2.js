@@ -89,7 +89,7 @@
       P.egg = 0; P.t = S.steps; if (typeof saveGame === "function") saveGame(); return;
     }
     if (P.m.length === 2 && compat(P.m[0], P.m[1]) && S.steps - P.t >= 200) { P.egg = 1; return TALK.pension(); }
-    await UI.say(P.m.length ? 'Tes monstros vont bien. ' + (P.m.length === 2 ? (compat(P.m[0], P.m[1]) ? 'Ils ont l\'air de bien s\'entendre… Marche un peu et reviens !' : 'Ils s\'ignorent un peu… Pas d\'œuf en vue.') : 'Il est tout seul… il s\'ennuie un peu.') : 'Bienvenue à la PENSION ! Laisse-moi deux monstros et, qui sait… un œuf apparaîtra peut-être !', { who: who });
+    await UI.say(P.m.length ? 'Tes monstros jouent dans le jardin, juste devant ! ' + (P.m.length === 2 ? (compat(P.m[0], P.m[1]) ? 'Ils ont l\'air de bien s\'entendre… Marche un peu et reviens !' : 'Ils s\'ignorent un peu… Pas d\'œuf en vue.') : 'Il est tout seul… il s\'ennuie un peu.') : 'Bienvenue à la PENSION ! Laisse-moi deux monstros et, qui sait… un œuf apparaîtra peut-être !', { who: who });
     var opts = []; if (P.m.length < 2) opts.push('DÉPOSER'); if (P.m.length) opts.push('REPRENDRE'); opts.push('AU REVOIR');
     var c = opts[await UI.choose(opts, { x: 420, y: 260, w: 210 })];
     if (c === 'DÉPOSER') {
