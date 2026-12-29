@@ -87,4 +87,113 @@ def build(st):
             if st == 12: M.X(cone('tal%d%d' % (sd, q), tip, (tip[0] + math.sin(a) * .07, -.01, tip[2] + math.cos(a) * .07), .028, bend=(0, -.03, 0)), 'talon', lin('#1c1824'), 'leg2' + ('L' if sd < 0 else 'R'))
         XW(M, join(LG, 'legs%d' % sd), 'scale', OR if st < 12 else lin('#f0b020'), ['leg2' + ('L' if sd < 0 else 'R')]); LG = []
     M.finish(idle_gen(dict(head=7, tail=6, wing=6 if st < 12 else 8, bob=.03 if st == 10 else 0)), attack_gen('flap'))
-for st in (10, 11, 12): build(st)
+
+def folded_wing(sd, S_, E_, W_, sc, prim, sec, cov, cov2, nprim=9, nsec=8):
+    # aile REPLIÉE le long du flanc : rémiges qui filent vers l'arrière et croisent au-dessus de la queue
+    S_ = V(S_); E_ = V(E_); W_ = V(W_)
+    for k in range(nprim):
+        t = k / max(1, nprim - 1); base = W_ + V((sd * .012 * k, .012 * k, .02 * k)); d = V((sd * (.05 - t * .05), -.32 - t * .05, -1))
+        feather(base, d, (sd, .15, 0), (.62 + t * .1 - (t ** 3) * .2) * sc, .085 * sc, prim[0], prim[1], None, bend=.04)
+    for k in range(nsec):
+        t = k / max(1, nsec - 1); base = E_.lerp(W_, t) + V((sd * .01, .02, 0)); d = V((sd * .04, -.55, -1))
+        feather(base, d, (sd, .1, 0), (.42 + t * .06) * sc, .08 * sc, sec[0], sec[1], None, bend=.05)
+    for row in range(4):
+        nn = 9 - row
+        for k in range(nn):
+            t = k / (nn - 1); P = S_.lerp(E_, t * 2) if t < .5 else E_.lerp(W_, (t - .5) * 2)
+            base = P + V((sd * (.03 + row * .008), .06 * sc - row * .06 * sc, .05 * sc - row * .02 * sc)); d = V((sd * .05, -.7, -.7))
+            cc = cov if row < 2 else cov2
+            feather(base, d, (sd, .2, .1), (.13 + row * .06) * sc, .06 * sc, cc[0], cc[1], None, bend=.1)
+
+def build2(st):
+    M = Mon(st, seed=st); b = M.bone
+    BR = lin('#9a6a3a'); BR2 = lin('#6a4224'); CRE = lin('#fff0d0'); CRE2 = lin('#f0d8a8'); OR = lin('#ffa020'); WH = lin('#fbfaf6'); DK = lin('#3a2414')
+    A = st == 12; k = 1.35 if A else 1.0
+    if A: BR = lin('#7a4a22'); BR2 = lin('#4a2a12')
+    dy = .14 if A else .05
+    def P(x, y, z): return (x * k, (y - dy) * k, z * k)
+    CH = P(0, .95, .12); CHR = (.3 * k, .36 * k, .3 * k); BE = P(0, .72, .04); BK = P(0, .94, -.12); RU = P(0, .68, -.3)
+    HC = P(0, 1.38, .22) if not A else P(0, 1.42, .27); HR = (.22 * k, .2 * k, .25 * k) if not A else (.17 * k, .15 * k, .24 * k)
+    leg_y = .27 * k if not A else .26 * k
+    b('root', P(0, .6, -.05), P(0, .85, 0)); b('chest', P(0, .85, 0), P(0, 1.12, .12), 'root')
+    nk0 = P(0, 1.08, .13); b('neck', nk0, (0, HC[1] - HR[1] * .5, HC[2] - .03), 'chest'); b('head', (0, HC[1] - HR[1] * .5, HC[2] - .03), (0, HC[1] + HR[1], HC[2]), 'neck')
+    M.E('b', CH, CHR, 'chest', rot=(-30, 0, 0)); M.E('b', BE, (.27 * k, .27 * k, .28 * k), 'root'); M.E('b', BK, (.28 * k, .25 * k, .3 * k), 'chest', rot=(-20, 0, 0)); M.E('b', RU, (.18 * k, .16 * k, .26 * k), 'root', rot=(-32, 0, 0))
+    for sd in (-1, 1): M.E('b', P(sd * .24, 1.02, -.04), (.13 * k, .12 * k, .15 * k), 'chest')
+    M.T('b', [nk0, (0, HC[1] - HR[1] * .3, HC[2] - .02)], [.2 * k, (.17 if not A else .13) * k], 'neck')
+    M.E('b', HC, HR, 'head')
+    if A:
+        M.E('b', (0, HC[1] + .05 * k, HC[2] - .06 * k), (.14 * k, .08 * k, .19 * k), 'head')
+        M.E('b', (0, HC[1] - .05 * k, HC[2] + .05 * k), (.15 * k, .1 * k, .15 * k), 'head')
+        for sd in (-1, 1): M.Mu('b', (sd * .025 * k, HC[1] + .085 * k, HC[2] + .2 * k), (sd * .15 * k, HC[1] + .08 * k, HC[2] + .03 * k), .045 * k, .04 * k, 'head')
+    else:
+        M.E('b', (0, HC[1] - .06, HC[2] + .05), (.2, .14, .2), 'head')
+        for sd in (-1, 1): M.Mu('b', (sd * .04, HC[1] + .14, HC[2] + .2), (sd * .17, HC[1] + .15, HC[2] + .05), .035, .03, 'head')
+    sh = {}
+    for sd, n in ((-1, 'L'), (1, 'R')):
+        S_ = V(P(sd * .28, 1.04, -.02)); E_ = S_ + V((sd * .05 * k, -.2 * k, -.15 * k)); W_ = E_ + V((sd * .02 * k, .05 * k, -.32 * k))
+        b('wing1' + n, tuple(S_), tuple(E_), 'chest'); b('wing2' + n, tuple(E_), tuple(W_), 'wing1' + n); b('wing3' + n, tuple(W_), tuple(W_ + V((sd * .02, -.15 * k, -.45 * k))), 'wing2' + n)
+        M.T('b', [tuple(S_ - V((sd * .06 * k, 0, 0))), tuple(E_)], [.11 * k, .07 * k], 'wing1' + n); sh[sd] = (S_, E_, W_)
+        hp = P(sd * .13, .6, .03); an = (sd * .14 * k, .1 * k, .08 * k)
+        b('leg1' + n, hp, (hp[0], leg_y + .05, .06 * k), 'root'); b('leg2' + n, (hp[0], leg_y + .05, .06 * k), an, 'leg1' + n)
+        M.Mu('b', (hp[0], hp[1] + .05 * k, hp[2]), (hp[0], leg_y + .02, .07 * k), (.14 if A else .09) * k, (.15 if A else .1) * k, 'leg1' + n)
+    M.chain('tail', [P(0, .66, -.42), P(0, .58, -.7)], 'root')
+    hcol = WH if A else BR
+    hy0 = HC[1] - HR[1] * (1.7 if A else .5)
+    def pc(x, y, z, v):
+        c = mix(BR, BR2, sstep(.0, -.35 * k, z) * .6)
+        if z > .02 * k and y < HC[1] - HR[1]: c = mix(c, CRE, sstep(.02 * k, .2 * k, z) * .9)
+        if y > hy0: c = mix(c, hcol, sstep(hy0, hy0 + .1 * k, y))
+        if not A and y > HC[1] - .15 and z > HC[2] + .16 and abs(x) < .2: c = mix(c, CRE, .7)
+        c = mix(c, [q * .93 for q in c], nz(x, y, z, 3) * .5 + .5)
+        return c
+    M.body('b', pc, voxel=.012, smooth=8, target=9000)
+    rx = math.radians(-30)
+    coat(CH, (CHR[0] * 1.0, CHR[1] * 1.0, CHR[2] * 1.0), rx, .55, 2.3, -1.05, 1.05, 8, 9, .12 * k, .048 * k, CRE2, CRE, seed=1)
+    coat(BK, (.29 * k, .26 * k, .31 * k), math.radians(-20), .25, 2.2, 2.2, 4.1, 6, 8, .14 * k, .055 * k, BR, BR2, back=True, seed=2)
+    coat((0, HC[1] - HR[1] * .9, HC[2] - .06 * k), (.2 * k, .17 * k, .2 * k), 0, 1.3, 2.6, -3.1, 3.1, 3, 12, .12 * k, .045 * k, hcol, WH if A else BR2, seed=7)
+    for sd in (-1, 1): coat((sd * .13 * k, leg_y + (.14 if A else .1) * k, .06 * k), ((.15 if A else .12) * k, (.18 if A else .14) * k, (.15 if A else .13) * k), 0, .9, 2.7, -3.1, 3.1, 3, 9, .1 * k, .04 * k, BR, BR2 if A else CRE2, seed=8 + sd)
+    bf = feather_mesh('bodyF', .006); XW(M, bf, 'feaB', None, ['root', 'chest', 'neck', 'leg1L', 'leg1R'], sig=.05)
+    for sd, n in ((-1, 'L'), (1, 'R')):
+        S_, E_, W_ = sh[sd]
+        folded_wing(sd, S_, E_, W_, k, (BR2, DK), (BR2, BR), (BR, BR2), (CRE2 if not A else BR, BR), nprim=10 if A else 8, nsec=8)
+    wf = feather_mesh('wingF', .007)
+    XW(M, wf, 'feaW', None, ['wing1L', 'wing2L', 'wing3L', 'wing1R', 'wing2R', 'wing3R', 'chest'], sig=.08)
+    nt = 9 if A else 7
+    for q in range(nt):
+        a = (q - (nt - 1) / 2) * .11; feather(P(0, .66, -.4), (math.sin(a), -.42, -1), (0, 1, -.35), (.62 if A else .55) * k - abs(q - (nt - 1) / 2) * .02, .085 * k, WH if A else BR2, WH if A else DK, None, bend=.05)
+    tf = feather_mesh('tailF', .007); XW(M, tf, 'feaW', None, ['tail1'])
+    if not A:
+        for q in range(7):
+            a = (q - 3) * .28; feather(tuple(onE(HC, HR, a * 18, 72, -.02)[0]), (math.sin(a) * .3, 1, .1 - q * .06), (0, 0, 1), .3 - abs(q - 3) * .02, .055, BR, lin('#e03a20'), None, bend=-.14)
+        cf = feather_mesh('crestF', .006); XW(M, cf, 'feaC', None, ['head'])
+    else:
+        for q in range(9):
+            a = (q - 4) * .3; feather(tuple(onE(HC, HR, 180 + a * 22, 10, -.01)[0]), (math.sin(a) * .5, -.3, -1), (0, 1, 0), .2 * k, .05 * k, WH, lin('#e8e4dc'), None, bend=.1)
+        hf = feather_mesh('headF', .006); XW(M, hf, 'feaB', None, ['head', 'neck'], sig=.05)
+    if A: M.eye(HC, HR, 44, 14, (.05 * k, .04 * k, .035 * k), sink=.3, lid=.3, lidcol=lin('#f4f0e8'), tilt=16)
+    else: M.eye(HC, HR, 36, 12, (.08, .085, .05), sink=.3, lid=.1, lidcol=BR)
+    bp, bn = onE(HC, HR, 0, -6 if A else -10, -.02)
+    if A:
+        M.X(cone('beak', tuple(bp + V((0, .03, -.02))), tuple(bp + V((0, -.14 * k, .15 * k))), .11 * k, bend=(0, .04, .12)), 'beak', lin('#ffc030'), 'head')
+        M.X(cone('beakl', tuple(bp + V((0, -.06 * k, -.02))), tuple(bp + V((0, -.09 * k, .13 * k))), .05 * k), 'beak', lin('#e8a020'), 'head')
+        M.X(ellN('cere', tuple(bp + V((0, .02, .0))), (.07 * k, .045 * k, .05 * k), (0, .3, 1)), 'beak', lin('#ffd860'), 'head')
+    else:
+        M.X(cone('beak', tuple(bp), tuple(bp + V((0, -.04, .2))), .07, bend=(0, -.01, 0)), 'beak', OR, 'head')
+        M.X(cone('beakl', tuple(bp + V((0, -.05, -.02))), tuple(bp + V((0, -.07, .1))), .045), 'beak', lin('#e07a10'), 'head')
+        nkc = (0, HC[1] - HR[1] * .95, HC[2] - .03)
+        M.X(tor('scarf', nkc, .19, .06, (0, 1, .3)), 'cloth', lin('#e02a3a'), 'neck')
+        sc = skin('scarf2', [(.1, nkc[1] - .02, nkc[2] - .17), (.24, nkc[1] - .1, nkc[2] - .42), (.36, nkc[1] - .05, nkc[2] - .66), (.42, nkc[1] - .14, nkc[2] - .86)], [(.075, .016), (.07, .016), (.06, .014), (.045, .012)], sub=1)
+        XW(M, sc, 'cloth', lin('#e02a3a'), ['neck', 'chest'])
+    LG = []
+    for sd in (-1, 1):
+        x0 = sd * .14 * k; tw_ = (.05 if not A else .045) * k
+        LG.append(skin('tars%d' % sd, [(x0, leg_y + .03, .07 * k), (x0, .06 * k, .1 * k)], [tw_, tw_ * .85], sub=1))
+        for q, a in enumerate((-.5, 0, .5, 3.14)):
+            Lq = (.13 * k if not A else .17 * k) * (1 if q < 3 else .6); tip = (x0 + math.sin(a) * Lq, .03, .1 * k + math.cos(a) * Lq)
+            LG.append(skin('toe%d%d' % (sd, q), [(x0, .06 * k, .1 * k), tip], [.028 * k, .022 * k], sub=1))
+            if A: M.X(cone('tal%d%d' % (sd, q), tip, (tip[0] + math.sin(a) * .07, -.01, tip[2] + math.cos(a) * .07), .026, bend=(0, -.03, 0)), 'talon', lin('#1c1824'), 'leg2' + ('L' if sd < 0 else 'R'))
+        XW(M, join(LG, 'legs%d' % sd), 'scale', OR if not A else lin('#f0b020'), ['leg2' + ('L' if sd < 0 else 'R')]); LG = []
+    M.finish(idle_gen(dict(head=8, tail=6, wing=4)), attack_gen('flap'))
+
+import sys as _s
+for st in [int(a) for a in _s.argv[1:]] or (10, 11, 12): build(st) if st == 10 else build2(st)
