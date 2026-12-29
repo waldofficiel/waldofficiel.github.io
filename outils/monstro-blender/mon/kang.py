@@ -41,7 +41,7 @@ def kang(st):
     M.finish(idle_gen(dict(head=5, tail=6, arm=10, ear=10, bob=.04)), attack_gen('punch'))
 def mole(st):
     M = Mon(st, seed=st); b = M.bone; arm_ = st == 36
-    GR = lin('#6a5a6e') if not arm_ else lin('#5a5060'); GR2 = lin('#3a3040'); PK = lin('#ff8aa8')
+    GR = lin('#6a5a6e') if not arm_ else lin('#5a4030'); GR2 = lin('#3a3040'); PK = lin('#ff8aa8')
     hy = 1.0 if not arm_ else 1.6; HC = (0, hy, .28); HR = (.34, .3, .34) if not arm_ else (.36, .32, .36)
     b('root', (0, .3, -.1), (0, .6, 0)); b('chest', (0, .6, 0), (0, hy - .2, .15), 'root'); b('head', (0, hy - .2, .15), (0, hy + .3, .3), 'chest')
     if not arm_: M.E('b', (0, .4, -.1), (.42, .38, .45), 'root'); M.E('b', (0, hy - .35, .1), (.38, .32, .36), 'chest')
@@ -74,12 +74,13 @@ def mole(st):
         for q in range(3):
             w0 = V((sd * .08, hy - .07 + (q - 1) * .03, HC[2] + .48)); M.X(skin('wh%d%d' % (sd, q), [tuple(w0), tuple(w0 + V((sd * .3, (q - 1) * .06, -.05)))], [.006, .002], sub=1), 'whisk', lin('#f0e8f0'), 'head')
     arcS(M, 'mouth', (0, hy - .05, HC[2] + .3), -14, 14, -40, -40, .009, 'mouth', (.15, .03, .05))
-    for sd, n in ((-1, 'L'), (1, 'R')):
-        ha = M.B['arm1' + n][1]
+    for sd, n in ((-1, 'L'), (1, 'R')):  # griffes / foreuses au bout de la main (main penchée de 55°)
+        ha = V(M.B['arm1' + n][1]); th = math.radians(sd * 55); hw, hd = ((.24, .26) if not arm_ else (.3, .3))
         for q in range(3):
-            base = ha + V((sd * .05, -.02, .12 + q * 0)) + V(((q - 1) * .1, 0, 0))
-            if arm_: M.X(cone('dr%d%d' % (sd, q), tuple(base), tuple(base + V((0, -.05, .32))), .07), 'steel', lambda x, y, z, v: mix(lin('#c8d0d8'), lin('#6a7480'), .5 + .5 * math.sin(z * 80)), 'arm1' + n, smooth=False)
-            else: M.X(cone('cl%d%d' % (sd, q), tuple(base), tuple(base + V((0, -.06, .18))), .045, bend=(0, -.03, 0)), 'claw', lin('#f0e8d8'), 'arm1' + n)
+            lx = (q - 1) * hw * .5; lz = hd * .8
+            base = ha + V((lx * math.cos(th), lx * math.sin(th), lz))
+            if arm_: M.X(cone('dr%d%d' % (sd, q), tuple(base - V((0, 0, .06))), tuple(base + V((0, -.04, .3))), .075), 'steel', lambda x, y, z, v: mix(lin('#c8d0d8'), lin('#6a7480'), .5 + .5 * math.sin(z * 80)), 'arm1' + n, smooth=False)
+            else: M.X(cone('cl%d%d' % (sd, q), tuple(base - V((0, 0, .05))), tuple(base + V((0, -.05, .17))), .042, bend=(0, -.03, 0)), 'claw', lin('#f0e8d8'), 'arm1' + n)
     if not arm_:
         for q in range(4): M.X(rock('dirt%d' % q, (math.cos(q * 1.7) * .25, .72 + (q % 2) * .08, -.3 + math.sin(q * 1.7) * .1), (.08, .06, .08), seed=q, sub=1), 'dirt', lin('#7a5a3a'), 'root', smooth=False)
     else:

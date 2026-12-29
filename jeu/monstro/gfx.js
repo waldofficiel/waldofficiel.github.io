@@ -60,7 +60,7 @@ var GFX = (function () {
       var t = m.rows[y][i], k;
       if ('YLWRZ'.indexOf(t) >= 0) { var nb = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0]].map(function (d) { var r = m.rows[y + d[1]]; return r && r[i + d[0]]; }).filter(function (q) { return q && 'YLWRZ=HDS#X'.indexOf(q) < 0; }); t = nb[0] || '.'; }
       if (m.inside) k = (t === 'O') ? 'path' : m.floor === '_' ? 'floor' : m.floor === 't' ? 'tilefloor' : m.floor === 'g' ? 'gymfloor' : m.floor === 'v' ? 'tower' : 'floor';
-      else { k = TILEC[t] || 'grass'; if (m.id === 'grotte' && (t === 'X' || t === 'r')) k = 'cave'; if (m.tox && (t === '.' || t === ',')) k = 'ash'; if ((m.id === 'ville3') && t === '.') k = 'ash'; if (FL.fin && (m.tox || m.id === 'ville3') && 'x.,apWRZ'.indexOf(t) >= 0) k = ((i * 7 + y * 5) % 6 === 0) ? 'flowers' : 'grass'; }
+      else { k = TILEC[t] || 'grass'; if (m.id === 'grotte' && (t === 'X' || t === 'r')) k = 'cave'; if (m.tox && (t === '.' || t === ',')) k = 'ash'; if ((m.id === 'ville3') && t === '.') k = 'ash'; if (m.biome === 'desert' && '.,XrSKk#'.indexOf(t) >= 0 && k === 'grass') k = 'sand'; if (FL.fin && (m.tox || m.id === 'ville3') && 'x.,apWRZ'.indexOf(t) >= 0) k = ((i * 7 + y * 5) % 6 === 0) ? 'flowers' : 'grass'; }
       x.drawImage(ART.tile(k, k === 'gymfloor' ? m.floorV : (i * 7 + y * 13) % 3), i * 32, y * 32);
       if (t === 'p' && !FL.fin) { var gr = x.createRadialGradient(i * 32 + 16, y * 32 + 16, 2, i * 32 + 16, y * 32 + 16, 16); gr.addColorStop(0, '#c0ff50'); gr.addColorStop(.6, '#60b020'); gr.addColorStop(1, 'rgba(60,120,20,0)'); x.fillStyle = gr; x.fillRect(i * 32, y * 32, 32, 32); }
       if (t === 'O' && m.inside) { x.fillStyle = '#c03860'; x.fillRect(i * 32 + 2, y * 32 + 4, 28, 24); x.fillStyle = '#f070a0'; x.fillRect(i * 32 + 4, y * 32 + 6, 24, 2); }
@@ -541,7 +541,7 @@ var GFX = (function () {
     if (!m.inside) { var ring = new T.Mesh(new T.PlaneGeometry(m.w + 60, m.h + 60), std(m.id === 'grotte' ? 0x3a2e28 : m.tox ? 0x3a3448 : 0x2f6a2a)); ring.rotation.x = -Math.PI / 2; ring.position.set(m.w / 2, -.02, m.h / 2); mapG.add(ring); }
     var treeCol = m.tox && !flags.fin ? [0x4a4060, 0x3a5040] : (m.id === 'route2' ? [0x2f7a34, 0x23662a, 0x3a8a3a] : [0x3e9a3c, 0x4aa848, 0x358a34]);
     var bushes = [], tufts = [];
-    var cliffMat = std(m.id === 'grotte' || m.id === 'route3' && false ? 0x6a5a50 : 0x8a7a68, { map: tex(ART.tile('cave'), true) });
+    var cliffMat = std(m.id === 'grotte' ? 0x6a5a50 : m.biome === 'desert' ? 0xc8925a : 0x8a7a68, { map: tex(ART.tile('cave'), true) });
     var rockMat = std(0x9a9a9a, { flatShading: true });
     var wallTex = m.inside ? tex(ART.wallTex(m.wall)) : null;
     for (var y = 0; y < m.h; y++) for (var x = 0; x < m.w; x++) {
@@ -553,7 +553,7 @@ var GFX = (function () {
       else if (t === 'r' && !m.inside) { var rk = new T.Mesh(G('rock', function () { return new T.DodecahedronGeometry(.42, 0); }), m.id === 'grotte' ? std(0x7a6a5e, { flatShading: true }) : rockMat); rk.position.set(px, .28, pz); rk.scale.set(1, .75, 1); rk.rotation.y = x + y; rk.castShadow = rk.receiveShadow = true; mapG.add(rk); }
       else if (t === 'r' && m.inside) { var rk2 = new T.Mesh(G('rock', function () { return new T.DodecahedronGeometry(.42, 0); }), std(0x8a7a6a, { flatShading: true })); rk2.position.set(px, .3, pz); rk2.castShadow = true; mapG.add(rk2); }
       else if (t === 'K' && !flags['smash_' + m.id + key]) { var ck = new T.Mesh(G('rockK', function () { return new T.DodecahedronGeometry(.46, 0); }), std(0xb09a7a, { flatShading: true })); ck.position.set(px, .32, pz); ck.castShadow = true; var crk = new T.Mesh(G('crack', function () { return new T.BoxGeometry(.04, .5, .5); }), std(0x3a2a20)); crk.position.set(px, .4, pz + .02); crk.rotation.z = .5; var gk = new T.Group(); gk.add(ck); gk.add(crk); mapG.add(gk); removable[key] = gk; }
-      else if (t === 'X' || t === 'c') { var hh = t === 'c' ? 1.6 : 1.3 + ((x * 7 + y * 3) % 3) * .25; var cl = addBox(mapG, 1, hh, 1, t === 'c' ? std(0x5a4a40, { map: tex(ART.tile('cave'), true) }) : cliffMat, px, hh / 2, pz); if (t === 'X' && m.id !== 'terres') { var top = addBox(mapG, 1.02, .12, 1.02, std(m.id === 'route3' && y < 6 ? 0xeef4fa : 0x5cb848), px, hh, pz); } }
+      else if (t === 'X' || t === 'c') { var hh = t === 'c' ? 1.6 : 1.3 + ((x * 7 + y * 3) % 3) * .25; var cl = addBox(mapG, 1, hh, 1, t === 'c' ? std(0x5a4a40, { map: tex(ART.tile('cave'), true) }) : cliffMat, px, hh / 2, pz); if (t === 'X' && m.id !== 'terres') { var top = addBox(mapG, 1.02, .12, 1.02, std(m.biome === 'desert' ? (y === 0 && x < 10 ? 0xeef4fa : 0xe0b070) : 0x5cb848), px, hh, pz); } }
       else if (t === '~') { }
       else if (t === 'Y') { var cg = cactus3d((x * 7 + y * 3) % 3); cg.position.set(px, 0, pz); cg.rotation.y = (x + y * 2) % 6; mapG.add(cg); }
       else if (t === 'J') { var jg = tropical3d((x * 5 + y * 3) % 3); jg.position.set(px, 0, pz); jg.rotation.y = (x * 3 + y) % 6; var js = .9 + ((x + y) % 3) * .12; jg.scale.set(js, js, js); mapG.add(jg); }
@@ -653,7 +653,7 @@ var GFX = (function () {
     if (hasW) for (var y2 = 0; y2 < m.h; y2++) for (var x2 = 0; x2 < m.w; x2++) if (m.rows[y2][x2] === '~') { var wm = new T.Mesh(G('wq', function () { return new T.PlaneGeometry(1, 1); }), waterMats[0] || waterMat(m.tox || m.id === 'ville2' && false)); wm.rotation.x = -Math.PI / 2; wm.position.set(x2 + .5, .04, y2 + .5); mapG.add(wm); }
     // hautes herbes (instanciées)
     if (tufts.length) {
-      var gm = windify(new T.MeshLambertMaterial({ map: grassTuft(), transparent: true, alphaTest: .5, side: T.DoubleSide, color: m.tox ? 0x9a80c0 : 0xffffff }), .34);
+      var gm = windify(new T.MeshLambertMaterial({ map: grassTuft(), transparent: true, alphaTest: .5, side: T.DoubleSide, color: m.tox ? 0x9a80c0 : m.biome === 'desert' ? 0xe8c060 : 0xffffff }), .34);
       var gg = new T.PlaneGeometry(.55, .5); gg.translate(0, .25, 0);
       var n = tufts.length / 2 * 4, im = new T.InstancedMesh(gg, gm, n), mm = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(1, 1, 1), p = new T.Vector3(), k = 0;
       for (var i = 0; i < tufts.length; i += 2) for (var j = 0; j < 4; j++) { p.set(tufts[i] - .25 + (j % 2) * .5, 0, tufts[i + 1] - .3 + (j >> 1) * .45); q.setFromAxisAngle(new T.Vector3(0, 1, 0), (j % 2 ? .3 : -.3)); sc.set(1, .9 + ((i + j) % 3) * .12, 1); mm.compose(p, q, sc); im.setMatrixAt(k++, mm); }

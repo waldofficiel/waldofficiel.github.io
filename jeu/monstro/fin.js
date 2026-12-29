@@ -119,3 +119,5 @@
       var ix = s === 'w' ? 1 : s === 'e' ? -1 : 0, iy = s === 'n' ? 1 : s === 's' ? -1 : 0, x = a[0] + ix, y = a[1] + iy;
       if ('=,_:'.indexOf(p0) >= 0) for (var n = 0; n < 14 && m.rows[y] && m.rows[y][x] === p0; n++) { setT(m, x, y, '.'); x += ix; y += iy; } } }); });
 })();
+// v253 : préchargement des modèles Blender des légendaires et des starters (révélation des légendaires, écran titre, ouverture)
+(function () { if (!window.MONGLB) return; [58, 59, 56, 57, 60, 75, 1, 4, 7].forEach(function (id, i) { setTimeout(function () { MONGLB.load(id, function () { }); }, 400 + i * 250); }); })();
