@@ -50,9 +50,11 @@ async function runBattle(o) {
   GFX.battleSetup(o.bg || 'route');
   GFX.setMon('foe', foeTeam[0].id, foeTeam[0].shiny);
   if (!wild) { GFX.hideMon('foe'); GFX.setTrainer(tr.look, tr.look2); }
-  await GFX.battleIntro();
-  if (wild) { await GFX.arrive('foe'); SND.cry(foeTeam[0].id); BB.F.shown = true; await bmsg((isLegend(foeTeam[0].id) ? 'Le légendaire ' : 'Un ') + SP[foeTeam[0].id][0].toUpperCase() + (isLegend(foeTeam[0].id) ? ' attaque !' : ' sauvage apparaît !')); if (foeTeam[0].shiny) await bmsg('Il brille de mille feux ! ✨'); }
-  else { await bmsg(tr.name + ' veut se battre !'); await GFX.trainerOut(); await bmsg(tr.name + ' envoie ' + SP[foeTeam[0].id][0].toUpperCase() + ' !'); BB.F.shown = true; GFX.setMon('foe', foeTeam[0].id, foeTeam[0].shiny); await GFX.enter('foe'); SND.cry(foeTeam[0].id); }
+  if (wild) { try { await GFX.trainerWait(['hero'], 2500); } catch (e) { } GFX.wildIntro(); await GFX.arrive('foe'); SND.cry(foeTeam[0].id); BB.F.shown = true; GFX.monClose('foe'); await bmsg((isLegend(foeTeam[0].id) ? 'Le légendaire ' : 'Un ') + SP[foeTeam[0].id][0].toUpperCase() + (isLegend(foeTeam[0].id) ? ' attaque !' : ' sauvage apparaît !')); if (foeTeam[0].shiny) await bmsg('Il brille de mille feux ! ✨'); GFX.shotOff(); }
+  else {
+    await GFX.trainerIntro(tr, !!tr.boss); var tb = UI.push(teamBars(foeTeam.length, S.party.length)); await bmsg(tr.name + ' veut se battre !'); UI.remove(tb); await GFX.stageEnd();
+    await GFX.trainerShow(); await bmsg(tr.name + ' envoie ' + SP[foeTeam[0].id][0].toUpperCase() + ' !'); await GFX.trainerOut();
+    BB.F.shown = true; GFX.setMon('foe', foeTeam[0].id, foeTeam[0].shiny); GFX.monClose('foe'); await GFX.enter('foe'); SND.cry(foeTeam[0].id); await GFX.tw(.9, function () { }); GFX.shotOff(); }
   var pi = firstAlive(S.party);
   BB.first = 1; await sendOut(pi);
   if (GFX.weather) GFX.weather('');
@@ -74,6 +76,10 @@ async function runBattle(o) {
   var out = res; BB = null; GFX.setMode('world');
   return out;
 }
+// barres d'équipe (une balle par monstro) qui glissent pendant la présentation du dresseur
+function teamBars(nf, nm) { var t = 0; function bar(c, y, n, right, k) { var w = 330 * k, x0 = right ? 747 - w : -107; c.fillStyle = 'rgba(20,10,30,.55)'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + w, y); c.lineTo(x0 + w + (right ? 0 : -14), y + 6); c.lineTo(x0, y + 6); c.fill();
+    for (var i = 0; i < 6; i++) { var bx = right ? 747 - 30 - i * 30 : -77 + i * 30, sh = (right ? 747 - bx : bx + 107) < w; if (!sh) continue; var on = i < n; c.save(); c.translate(bx, y - 12); c.fillStyle = on ? '#2a7fff' : '#555'; c.beginPath(); c.arc(0, 0, 10, Math.PI, 0); c.fill(); c.fillStyle = on ? '#fff' : '#888'; c.beginPath(); c.arc(0, 0, 10, 0, Math.PI); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 10, 0, 7); c.moveTo(-10, 0); c.lineTo(10, 0); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 3.4, 0, 7); c.fill(); c.stroke(); c.restore(); } }
+  return { draw: function (c, dt) { t += dt; var k = Math.min(1, t * 2.2); bar(c, 52, nf, false, k); bar(c, 330, nm, true, k); } }; }
 function transition(kind) { // 3 styles : sauvage (flashs + bandes), dresseur (spirale + éclats), légendaire (fissures + éclairs)
   kind = kind || 'wild'; var dur = kind === 'legend' ? 1.9 : kind === 'trainer' ? 1.15 : 1.05;
   if (kind !== 'legend') SND.whoosh();
