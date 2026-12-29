@@ -37,7 +37,7 @@ def wizard():  # 41 CHAMPIMAGE = Champichou devenu vieux mage : SON chapeau de c
     M.T('b', [(0, .05, 0), (0, H * .45, 0), (0, H * .7, .0)], [.36, .38, .33], ['root', 'chest'])
     for sd, n in ((-1, 'L'), (1, 'R')):
         b('foot' + n, (sd * .16, .12, .05), (sd * .18, .03, .28), 'root'); M.E('b', (sd * .18, .07, .14), (.13, .08, .17), 'foot' + n)
-        sh = (sd * .34, H * .5, .03); ha = (sd * .62, H * .36, .24); b('arm1' + n, sh, ha, 'chest'); M.T('b', [sh, ha], [.1, .08], 'arm1' + n); M.E('b', ha, (.085, .08, .085), 'arm1' + n)
+        sh = (sd * .34, H * .5, .03); ha = (sd * .72, H * .36, .26); b('arm1' + n, sh, ha, 'chest'); M.T('b', [sh, ha], [.1, .08], 'arm1' + n); M.E('b', ha, (.085, .08, .085), 'arm1' + n)
     M.body('b', lambda x, y, z, v: mix(lin('#e8d6b4'), lin('#fff2d8'), sstep(0, H * .6, y)), voxel=.011, smooth=8, target=7000)
     fc = (0, H * .55, .05)
     eyeS(M, fc, 26, 6, (.1, .11, .06), sink=.3, tilt=0, lid=0, lidcol=lin('#e8d8b0'))  # grands yeux de Champichou
@@ -65,12 +65,11 @@ def wizard():  # 41 CHAMPIMAGE = Champichou devenu vieux mage : SON chapeau de c
         for (r0, y0), (r1, y1) in zip(P, P[1:]):
             if y1 <= y <= y0: return r0 + (r1 - r0) * (y0 - y) / (y0 - y1)
         return .4
-    SA = []
-    for q in range(9):
-        t = q / 8; y = H * .48 - t * H * .36; x = -.36 + t * .72; r = rr(y) + .035; SA.append((x, y, math.sqrt(max(r * r - x * x, .01))))
-    XW(M, skin('sash', SA, [(.07, .015)] * len(SA), sub=1), 'sash', lin('#ffc030'), ['chest', 'root'])
+    yb = H * .3; rb = rr(yb)
+    XW(M, tor('belt', (0, yb, 0), rb + .005, .045, (0, 1, 0)), 'sash', lin('#ffc030'), ['chest', 'root'])
+    XW(M, ellN('buckle', (0, yb, rb + .04), (.07, .06, .025), V((0, 0, 1))), 'sash', lin('#ffe070'), ['chest', 'root'])
     for sd, n in ((-1, 'L'), (1, 'R')):  # manches larges
-        sh = (sd * .34, H * .5, .03); ha = V((sd * .62, H * .36, .24)); sl = skin('sl%d' % sd, [sh, tuple(V(sh) + (ha - V(sh)) * .5), tuple(ha - (ha - V(sh)).normalized() * .07)], [.13, .15, .17], sub=2)
+        sh = (sd * .34, H * .5, .03); ha = V((sd * .72, H * .36, .26)); sl = skin('sl%d' % sd, [sh, tuple(V(sh) + (ha - V(sh)) * .5), tuple(ha - (ha - V(sh)).normalized() * .07)], [.13, .15, .17], sub=2)
         M.X(sl, 'sleeve', lin('#6a3a98'), 'arm1' + n)
     # LE CHAPEAU = le chapeau de champignon de Champichou en grand (dôme rouge à gros pois blancs, pointe douce de mage)
     R = .82; cy = H * .69
@@ -88,8 +87,8 @@ def wizard():  # 41 CHAMPIMAGE = Champichou devenu vieux mage : SON chapeau de c
         p, n = cpt(t, ph); DOTS.append(ellN('dot%d' % q, p, (s, s * .85, .018), n))
     M.X(join(DOTS, 'dots'), 'dots', lin('#fff4e4'), 'head')
     # bâton tordu avec flamme magique au bout
-    hx, hy, hz = .62, H * .36, .24
-    SP = [(hx + .035 * math.sin(q * 1.5), q * .2, hz + .035 * math.cos(q * 1.5)) for q in range(12)]
+    hx, hy, hz = .72 - .25 * H * .36, H * .36, .26
+    SP = [(hx + q * .05 + .025 * math.sin(q * 1.5), q * .2, hz + .03 * math.cos(q * 1.5)) for q in range(12)]
     M.X(skin('staff', SP, [.038] * len(SP), sub=1), 'wood', lambda x, y, z, v: mix(lin('#4a2a14'), lin('#7a4a24'), .5 + .5 * math.sin(y * 30)), 'arm1R')
     top = SP[-1]
     M.X(tor('ring', (top[0], top[1] + .02, top[2]), .07, .02, (0, 1, 0)), 'wood', lin('#5a3418'), 'arm1R')
