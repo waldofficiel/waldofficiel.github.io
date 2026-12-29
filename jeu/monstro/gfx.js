@@ -1731,7 +1731,9 @@ var GFX = (function () {
     var a = 1 - Math.exp(-dt * DIRK); bcam.position.lerp(tp, a); CL.lerp(tl, a); bcam.lookAt(CL); }
   // lumière de face pour bien voir les visages (posée une fois : pas de recompilation des shaders)
   function keyLight() { if (B.keyL) return B.keyL; var l = new T.PointLight(0xfff2e0, 0, 14, 1.4); battle.add(l); B.keyL = l; return l; }
-  function keyOn(p, v) { var l = keyLight(); l.position.copy(p); l.intensity = v; }
+  function keyOn(p, v) { var l = keyLight(); l.position.copy(p); l.intensity = v; if (!v && B.faceL) B.faceL.intensity = 0; }
+  // lumière de visage : petite lampe douce juste devant la figure, à hauteur des yeux (le visage n'est plus jamais dans l'ombre de la casquette)
+  function faceOn(hp, dir, v) { if (!B.faceL) { B.faceL = new T.PointLight(0xfff6ec, 0, 3.2, 1.2); battle.add(B.faceL); } B.faceL.position.set(hp.x + dir.x * .85, hp.y + .1, hp.z + dir.z * .85); B.faceL.intensity = v === undefined ? 1.8 : v; }
   // décor tout autour (on filme aussi vers l'arrière maintenant)
   function bgAround() { if (!B.bgx) { B.bgx = 1; B.bg.geometry.dispose(); B.bg.geometry = new T.CylinderGeometry(30, 30, 22, 96, 1, true); B.bg.position.set(0, 7, -1); B.bg.material.side = T.BackSide; B.bg.material.needsUpdate = true; B.ground.geometry.dispose(); B.ground.geometry = new T.CircleGeometry(44, 72); }
     var mp = B.bg.material.map; if (mp && mp.repeat.x !== 4) { mp.wrapS = T.MirroredRepeatWrapping; mp.repeat.x = 4; mp.needsUpdate = true; } var gm = B.ground.material.map; if (gm) gm.repeat.set(14, 14); }
@@ -1762,8 +1764,8 @@ var GFX = (function () {
     if (hero) hero.g.visible = false; if (m2) m2.g.visible = false;
     place(m, 0, 80, 0, 1.25); m.g.visible = true; tr3Play(m, (m.L && m.L.mean) ? 'Idle_FoldArms_Loop' : 'Idle_Talking_Loop', false, 0); m.mix.update(.05); m.g.updateMatrixWorld(true);
     var hp = headOf(m); st.m.uniforms.uS.value = .25; st.m.uniforms.uR.value = 1;
-    var c0 = new T.Vector3(hp.x + .35, hp.y + .3, hp.z + 2.3), c1 = new T.Vector3(hp.x + .08, hp.y + .22, hp.z + 1.8), lk = new T.Vector3(hp.x, hp.y + .08, hp.z);
-    shot(c0, lk, true); keyOn(new T.Vector3(hp.x + .6, hp.y + .4, hp.z + 2.2), 2.4); fl1();
+    var c0 = new T.Vector3(hp.x + .32, hp.y + .1, hp.z + 2.3), c1 = new T.Vector3(hp.x + .06, hp.y + .1, hp.z + 1.75), lk = new T.Vector3(hp.x, hp.y + .1, hp.z);
+    shot(c0, lk, true); keyOn(new T.Vector3(hp.x + .6, hp.y + .25, hp.z + 2.2), 2.2); faceOn(hp, new T.Vector3(.15, 0, 1), 2.2); fl1();
     var dA = long ? 2.1 : 1.35;
     return tw(dA, function (k) { var e = k * k * (3 - 2 * k); bcam.position.lerpVectors(c0, c1, e); DIRP.copy(bcam.position); st.m.uniforms.uT.value = clock; }).then(function () {
       fl1(); m.g.scale.setScalar(m.s0 * 1.15);
@@ -1780,7 +1782,7 @@ var GFX = (function () {
   function stageEnd() { if (STG && STG.end) STG.end(); return tw(.05, function () { }); }
   // gros plan du dresseur sur le terrain (il parle), lumière de face
   function trainerShow() { var m = B.tr3; if (!m) return Promise.resolve(); m.mix.update(0); m.g.updateMatrixWorld(true); var hp = headOf(m), f = fwdOf(m), sd = new T.Vector3(f.z, 0, -f.x);
-    var p = hp.clone().addScaledVector(f, 3.0).addScaledVector(sd, -.9); p.y = hp.y - .1; shot(p, new T.Vector3(hp.x, hp.y - .55, hp.z), true); keyOn(hp.clone().addScaledVector(f, 1.6).add(new T.Vector3(0, .6, 0)), 2.2); return tw(.05, function () { }); }
+    var p = hp.clone().addScaledVector(f, 3.0).addScaledVector(sd, -.9); p.y = hp.y - .1; shot(p, new T.Vector3(hp.x, hp.y - .55, hp.z), true); keyOn(hp.clone().addScaledVector(f, 1.6).add(new T.Vector3(0, .6, 0)), 2.2); faceOn(hp, f, 1.8); return tw(.05, function () { }); }
   // gros plan d'un monstro (quand il sort ou rugit)
   function monClose(side, hold) { var s = sideSpr(side); if (!s || !s.userData.base) return Promise.resolve(); var b = s.userData.base, w = s.userData.w || 3, hh = s.userData.hh || 1;
     var dir = side === 'foe' ? new T.Vector3(-.55, 0, 1).normalize() : new T.Vector3(.75, 0, -.25).normalize(); var d = Math.max(2.6, hh * 2.9 + 1.4);
