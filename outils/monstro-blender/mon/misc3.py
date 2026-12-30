@@ -40,21 +40,21 @@ def ajolo(st):
         HC, HR = quad(M, P)
         M.E('b', (HC[0], HC[1] - .02, HC[2] + .02), (HR[0] * 1.25, HR[1] * .8, HR[2] * .95), 'head')  # tête large et plate
     else:
-        b('root', (0, .75, 0), (0, 1.15, .02)); b('chest', (0, 1.15, .02), (0, 1.48, .06), 'root'); HC = (0, 1.8, .12); HR = (.42, .27, .33); b('neck', (0, 1.48, .06), (0, 1.58, .09), 'chest'); b('head', (0, 1.58, .09), (0, 2.05, .12), 'neck')
-        M.E('b', (0, .8, -.02), (.4, .3, .32), 'root'); M.E('b', (0, 1.12, .04), (.38, .34, .3), 'chest'); M.E('b', (0, 1.38, .06), (.36, .2, .27), 'chest')
-        M.T('b', [(0, 1.42, .06), (0, 1.66, .1)], [.24, .26], 'neck'); M.E('b', HC, HR, 'head'); M.E('b', (0, 1.72, .3), (.3, .14, .16), 'head')
+        b('root', (0, .55, 0), (0, .9, .04)); b('chest', (0, .9, .04), (0, 1.12, .08), 'root'); HC = (0, 1.4, .2); HR = (.5, .32, .41); b('neck', (0, 1.12, .08), (0, 1.2, .12), 'chest'); b('head', (0, 1.2, .12), (0, 1.7, .2), 'neck')
+        M.E('b', (0, .62, -.02), (.47, .36, .4), 'root'); M.E('b', (0, .92, .06), (.45, .36, .37), 'chest'); M.E('b', (0, 1.12, .1), (.42, .2, .32), 'chest')
+        M.T('b', [(0, 1.1, .1), (0, 1.28, .14)], [.32, .34], 'neck'); M.E('b', HC, HR, 'head'); M.E('b', (0, 1.32, .42), (.36, .15, .17), 'head')
         for sd, n in ((-1, 'L'), (1, 'R')):
-            sh = (sd * .32, 1.38, .05); el = (sd * .52, 1.12, .2); ha = (sd * .56, 1.0, .42); b('arm1' + n, sh, el, 'chest'); b('arm2' + n, el, ha, 'arm1' + n)
-            M.T('b', [sh, el, ha], [.11, .08, .065], ['arm1' + n, 'arm2' + n]); M.E('b', (sd * .3, 1.36, .06), (.14, .12, .12), 'arm1' + n)
+            sh = (sd * .4, 1.08, .08); el = (sd * .58, .88, .24); ha = (sd * .56, .78, .44); b('arm1' + n, sh, el, 'chest'); b('arm2' + n, el, ha, 'arm1' + n)
+            M.T('b', [sh, el, ha], [.13, .1, .08], ['arm1' + n, 'arm2' + n]); M.E('b', (sd * .38, 1.06, .08), (.15, .13, .13), 'arm1' + n)
             for k in range(4):
-                a_ = math.radians(-35 + k * 23); tip = V(ha) + V((sd * math.sin(a_) * .14, -.04, math.cos(a_) * .14)); M.T('b', [ha, tuple(tip)], [.035, .026], 'arm2' + n); M.E('b', tuple(tip), (.03, .03, .03), 'arm2' + n)
-            hp = (sd * .22, .72, 0); kn = (sd * .3, .4, .14); an = (sd * .26, .08, .02); b('leg1' + n, hp, kn, 'root'); b('leg2' + n, kn, an, 'leg1' + n)
-            M.T('b', [hp, kn, an], [.17, .12, .09], ['leg1' + n, 'leg2' + n]); M.E('b', (sd * .24, .66, .02), (.17, .2, .18), 'leg1' + n)
+                a_ = math.radians(-35 + k * 23); tip = V(ha) + V((sd * math.sin(a_) * .13, -.04, math.cos(a_) * .13)); M.T('b', [ha, tuple(tip)], [.04, .03], 'arm2' + n); M.E('b', tuple(tip), (.035, .035, .035), 'arm2' + n)
+            hp = (sd * .26, .5, 0); kn = (sd * .36, .3, .2); an = (sd * .3, .07, .04); b('leg1' + n, hp, kn, 'root'); b('leg2' + n, kn, an, 'leg1' + n)
+            M.T('b', [hp, kn, an], [.2, .14, .1], ['leg1' + n, 'leg2' + n]); M.E('b', (sd * .28, .45, .04), (.2, .2, .22), 'leg1' + n)
             for k in range(4):
-                a_ = math.radians(-30 + k * 20); tip = V((sd * .26, .05, .05)) + V((sd * math.sin(a_) * .17, -.02, math.cos(a_) * .17)); M.T('b', [(sd * .26, .07, .05), tuple(tip)], [.045, .03], 'leg2' + n); M.E('b', tuple(tip), (.035, .03, .035), 'leg2' + n)
-        tp = [(0, .75, -.3), (0, .55, -.7), (0, .38, -1.05), (0, .28, -1.35)]; M.chain('tail', tp, 'root'); M.T('b', tp, [.24, .16, .09, .03], ['tail1', 'tail2', 'tail3'])
+                a_ = math.radians(-30 + k * 20); tip = V((sd * .3, .05, .07)) + V((sd * math.sin(a_) * .17, -.02, math.cos(a_) * .17)); M.T('b', [(sd * .3, .07, .07), tuple(tip)], [.05, .035], 'leg2' + n); M.E('b', tuple(tip), (.04, .035, .04), 'leg2' + n)
+        tp = [(0, .55, -.32), (0, .42, -.72), (0, .3, -1.05), (0, .22, -1.32)]; M.chain('tail', tp, 'root'); M.T('b', tp, [.24, .16, .09, .03], ['tail1', 'tail2', 'tail3'])
     def col(x, y, z, v):
-        c = mix(PK, BL, sstep(0, .2, z) * sstep(1.5 if big else .5, .3, y) * .75)
+        c = mix(PK, BL, sstep(0, .2, z) * sstep(1.25 if big else .5, .3, y) * .75)
         if nz(x, y, z, 9) > .62 and z < .05: c = mix(c, lin('#d04a80'), .7)  # taches
         return c
     M.body('b', col, voxel=.011, smooth=10, target=11000)
@@ -69,7 +69,7 @@ def ajolo(st):
                 for s2 in (-1, 1): feather(tuple(pb), tuple((d * .3 + V((0, s2 * .8, 0))).normalized()), (0, 0, 1), (.13 if big else .09) * (1.1 - t * .5), .03, PK2, GL, None, bend=.05)
     gf = feather_mesh('gills', .006); M.X(gf, 'gill2', None, 'head')
     # crête dorsale + nageoire de queue
-    pts = [V(p) for p in ([(0, 1.62, -.25), (0, 1.3, -.32), (0, 1.0, -.38)] if big else [])] + [V(M.B['tail1'][0]), V(M.B['tail1'][1]), V(M.B['tail2'][1])]
+    pts = [V(p) for p in ([(0, 1.38, -.26), (0, 1.12, -.34), (0, .85, -.4)] if big else [])] + [V(M.B['tail1'][0]), V(M.B['tail1'][1]), V(M.B['tail2'][1])]
     vs = []; fs = []
     for i, p_ in enumerate(pts):
         h = (.09 if big else .06) * (1 + .6 * math.sin(i / max(1, len(pts) - 1) * 3.14)); vs += [tuple(p_), tuple(p_ + V((0, h, -.02)))]
@@ -79,8 +79,8 @@ def ajolo(st):
     XW(M, o, 'fin', lin('#ffd0e4'), ['tail1', 'tail2', 'root'] + (['chest'] if big else []), .12)
     M.X(ellN('tfin', V(M.B['tail2'][1]), (.02, .2, .32), V((1, 0, 0))), 'fin', lin('#ffd0e4'), 'tail2')
     if big:
-        M.X(ellN('bubble', (.62, 1.18, .55), (.2, .2, .2), V((0, 1, 0))), 'water', lin('#a0e0ff'), 'arm2R')
-        for q in range(5): M.X(ellN('bb%d' % q, (.6 + .05 * math.sin(q * 2), 1.45 + q * .1, .55), (.03 - q * .004,) * 3, V((0, 1, 0))), 'water', lin('#c8f0ff'), 'arm2R')
+        M.X(ellN('bubble', (.6, .9, .58), (.17, .17, .17), V((0, 1, 0))), 'water', lin('#a0e0ff'), 'arm2R')
+        for q in range(5): M.X(ellN('bb%d' % q, (.6 + .05 * math.sin(q * 2), 1.1 + q * .1, .58), (.03 - q * .004,) * 3, V((0, 1, 0))), 'water', lin('#c8f0ff'), 'arm2R')
     M.finish(idle_gen(dict(head=5, tail=14, arm=6, breath=.012)), attack_gen('lunge', .7))
 def colib():
     M = Mon(78, seed=78); b = M.bone; GN = lin('#22d08a'); GN2 = lin('#1e6ec0'); PK = lin('#ff2a7a'); VI = lin('#a040e0')

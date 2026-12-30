@@ -21,23 +21,24 @@ def drag(st):
             sh = (sd * .25, .72, .08); ha = (sd * .4, .6, .25); b('arm1' + n, sh, ha, 'chest'); M.T('b', [sh, ha], [.08, .06], 'arm1' + n)
         tp = [(0, .5, -.25), (.15, .4, -.45), (.35, .4, -.5)]; M.chain('tail', tp, 'root'); M.T('b', tp, [.1, .07, .03], ['tail1', 'tail2'])
     elif st == 38:
-        P = dict(L=.55, H=.75, W=.25, leg=.08, head=.28, hy=.65, hz=.45, snout=0, neckR=.16, tail=[(0, .8, -.55), (0, .7, -.95), (0, .5, -1.3), (0, .35, -1.6)], tailR=[.14, .1, .07, .03])
-        HC, HR = quad(M, P); head_dragon(M, HC, HR, .45)
+        P = dict(L=.6, H=.55, W=.3, leg=.13, head=.33, HR=(.3, .28, .34), hy=.5, hz=.32, snout=0, neckR=.2, chestR=.34, belly=1, tail=[(0, .6, -.6), (0, .52, -1.0), (0, .4, -1.35), (0, .3, -1.65)], tailR=[.17, .12, .08, .035])
+        HC, HR = quad(M, P); head_dragon(M, HC, HR, .55)
     else:
         b('root', (0, .9, -.05), (0, 1.3, 0)); b('spine', (0, 1.3, 0), (0, 1.7, .12), 'root'); b('chest', (0, 1.7, .12), (0, 1.95, .2), 'spine')
-        b('neck', (0, 1.95, .2), (0, 2.25, .35), 'chest'); HC = (0, 2.45, .42); HR = (.26, .24, .27); b('head', (0, 2.25, .35), (0, 2.75, .5), 'neck')
+        b('neck', (0, 1.95, .2), (0, 2.25, .35), 'chest'); HC = (0, 2.45, .45); HR = (.32, .29, .33); b('head', (0, 2.25, .35), (0, 2.75, .5), 'neck')
         M.E('b', (0, .95, -.05), (.42, .38, .38), 'root'); M.E('b', (0, 1.4, .05), (.4, .42, .36), 'spine'); M.E('b', (0, 1.85, .15), (.38, .28, .3), 'chest')
-        M.T('b', [(0, 1.9, .18), (0, 2.25, .35)], [.18, .15], 'neck'); head_dragon(M, HC, HR, 1.0)
+        M.T('b', [(0, 1.9, .18), (0, 2.25, .35)], [.24, .2], 'neck'); head_dragon(M, HC, HR, 1.0)
         for sd, n in ((-1, 'L'), (1, 'R')):
             sh = (sd * .35, 1.85, .15); el = (sd * .55, 1.5, .3); ha = (sd * .5, 1.25, .45)
-            b('arm1' + n, sh, el, 'chest'); b('arm2' + n, el, ha, 'arm1' + n); M.Mu('b', sh, el, .12, .13, 'arm1' + n); M.T('b', [el, ha], [.1, .08], 'arm2' + n)
+            b('arm1' + n, sh, el, 'chest'); b('arm2' + n, el, ha, 'arm1' + n); M.Mu('b', sh, el, .17, .18, 'arm1' + n); M.T('b', [el, ha], [.15, .12], 'arm2' + n); M.E('b', ha, (.13, .11, .14), 'arm2' + n)
             hp = (sd * .28, .9, -.05); kn = (sd * .38, .55, .25); an = (sd * .34, .15, -.05)
             b('leg1' + n, hp, kn, 'root'); b('leg2' + n, kn, an, 'leg1' + n); M.Mu('b', hp, kn, .26, .28, 'leg1' + n); M.T('b', [kn, an], [.14, .1], 'leg2' + n); M.E('b', (sd * .35, .08, .15), (.15, .08, .26), 'leg2' + n)
         tp = [(0, .9, -.4), (0, .7, -.85), (.15, .45, -1.25), (.35, .3, -1.55), (.6, .3, -1.7)]; M.chain('tail', tp, 'root'); M.T('b', tp, [.22, .16, .11, .07, .04], ['tail1', 'tail2', 'tail3', 'tail4'])
     def pc(x, y, z, v):
         c = mix(GN, GN2, sstep(.0, -.4, z) * .6 + sstep(.6, 2.0, y) * .2)
-        if z > .1 and abs(x) < .25 and y > .4 and y < (1.9 if st > 38 else 1.0):
-            c = mix(c, CR, sstep(.1, .25, z) * .9)
+        if z > .05 and y > .4 and y < (1.95 if st > 38 else 1.0):
+            k_ = sstep(.27, .12, abs(x)) * sstep(.05, .22, z) * sstep(.4, .6, y)
+            c = mix(c, CR, k_ * .95)
             if st > 38 and abs(math.sin(y * 24)) < .12: c = mix(c, GN2, .45)
         c = mix(c, [q * .9 for q in c], sstep(.6, .9, nz(x, y, z, 14)) * .4)  # écailles
         return c
