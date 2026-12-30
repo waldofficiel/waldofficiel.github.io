@@ -51,14 +51,14 @@ def shadow(im, ch, x, y, pad=0):
     im.alpha_composite(ch, (int(x - ch.width / 2), int(y - ch.height)))
 def save(im, p): im.convert('RGB').filter(ImageFilter.UnsharpMask(1.2, 50, 2)).save(p, quality=90); print('ok', p)
 # 1) miniature du launcher (g_mm)
-im = ysplit(); legs(im, 720, 700); logo(im); pill(im, '93 MONSTROS · NOUVEAU JEU', W // 2 - 230, H - 96, (110, 60, 230)); J.frame(im, (255, 200, 90)); save(im, '/tmp/out/g_mm.jpg')
+im = ysplit(); legs(im, 720, 700); logo(im); pill(im, '93 MONSTROS + 10 CONTAMINÉS', W // 2 - 230, H - 96, (110, 60, 230)); J.frame(im, (255, 200, 90)); save(im, '/tmp/out/g_mm.jpg')
 # 2) monstro.jpg (diapo du launcher + site) : légendaires + starters de base
 im = ysplit(); legs(im, 640, 620, 60); logo(im, 6, 130)
 for i, x, h in ((1, 470, 230), (4, 640, 250), (7, 810, 230)): shadow(im, gc(C + '%d.png' % i, h, (255, 255, 255), 18, 1.2), x, H - 28)
 save(im, '/tmp/out/monstro.jpg')
 # 3) écran de chargement du jeu (boot)
 im = ysplit(); logo(im, 4, 110)
-for i, x, h, col in ((56, 150, 250, (255, 220, 80)), (57, 1130, 240, (120, 200, 255)), (75, 330, 220, (120, 255, 80)), (93, 950, 250, (80, 255, 200))):
+for i, x, h, col in ((56, 150, 250, (255, 220, 80)), (57, 1130, 240, (120, 200, 255)), (103, 330, 240, (140, 255, 60)), (93, 950, 250, (80, 255, 200))):
     shadow(im, gc(C + '%d.png' % i, h, col, 24, 1.3), x, H - 30)
 shadow(im, gc(C + '59.png', 330, (210, 160, 255), 34, 1.5), 530, H - 6); shadow(im, gc(C + '58.png', 350, (255, 40, 60), 34, 1.5), 760, H - 6)
 shadow(im, gc(C + '60.png', 130, (255, 230, 120), 30, 1.8), 645, 345)
