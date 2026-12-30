@@ -431,3 +431,21 @@ def bat_wing(M, sd, n, S_, E_, W_, span, col_m, col_b, par='chest', fingers=4):
     XW(M, join([bn] + bones, 'wb%d' % sd), 'horn', col_b, ['wing1' + n, 'wing2' + n, 'wing3' + n], .1)
     mem = wing_membrane('wm%d' % sd, tuple(W_), [tuple(t) for t in tips], (tuple(S_ + V((0, -.05, -.05))), tuple(S_ + V((0, -.35, -.2)))), (0, 0, -1), nu=10, nv=6, sag=.06, scal=.2)
     XW(M, mem, 'memb', col_m, ['wing1' + n, 'wing2' + n, 'wing3' + n, par], .12)
+
+def folded_wing(sd, S_, E_, W_, sc, prim, sec, cov, cov2, nprim=9, nsec=8):
+    # aile REPLIÉE le long du flanc : rémiges qui filent vers l'arrière et croisent au-dessus de la queue
+    S_ = V(S_); E_ = V(E_); W_ = V(W_)
+    for k in range(nprim):
+        t = k / max(1, nprim - 1); base = W_ + V((sd * .012 * k, .012 * k, .02 * k)); d = V((sd * (.05 - t * .05), -.32 - t * .05, -1))
+        feather(base, d, (sd, .15, 0), (.62 + t * .1 - (t ** 3) * .2) * sc, .085 * sc, prim[0], prim[1], None, bend=.04)
+    for k in range(nsec):
+        t = k / max(1, nsec - 1); base = E_.lerp(W_, t) + V((sd * .01, .02, 0)); d = V((sd * .04, -.55, -1))
+        feather(base, d, (sd, .1, 0), (.42 + t * .06) * sc, .08 * sc, sec[0], sec[1], None, bend=.05)
+    for row in range(4):
+        nn = 9 - row
+        for k in range(nn):
+            t = k / (nn - 1); P = S_.lerp(E_, t * 2) if t < .5 else E_.lerp(W_, (t - .5) * 2)
+            base = P + V((sd * (.03 + row * .008), .06 * sc - row * .06 * sc, .05 * sc - row * .02 * sc)); d = V((sd * .05, -.7, -.7))
+            cc = cov if row < 2 else cov2
+            feather(base, d, (sd, .2, .1), (.13 + row * .06) * sc, .06 * sc, cc[0], cc[1], None, bend=.1)
+

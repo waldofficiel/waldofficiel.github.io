@@ -4,7 +4,7 @@ from arch import *
 def build(st):
     M = Mon(st, seed=st); b = M.bone
     BR = lin('#9a6a3a'); BR2 = lin('#6a4224'); CRE = lin('#fff0d0'); CRE2 = lin('#f0d8a8'); OR = lin('#ffa020'); WH = lin('#fbfaf6')
-    if st == 10: body_c = (0, .62, 0); body_r = (.5, .52, .5); HC = (0, .78, .22); HR = (.4, .38, .38); wing_s = .55; leg_y = .2
+    if st == 10: body_c = (0, .56, 0); body_r = (.47, .45, .45); HC = (0, 1.02, .12); HR = (.36, .34, .34); wing_s = .55; leg_y = .2
     elif st == 11: body_c = (0, .78, -.02); body_r = (.36, .42, .38); HC = (0, 1.4, .18); HR = (.3, .29, .3); wing_s = .75; leg_y = .36
     else: body_c = (0, 1.0, -.05); body_r = (.4, .52, .4); HC = (0, 1.86, .28); HR = (.24, .22, .27); wing_s = 1.15; leg_y = .5
     b('root', (0, body_c[1] - body_r[1] * .4, -.05), (0, body_c[1] + body_r[1] * .2, 0)); b('chest', (0, body_c[1] + body_r[1] * .2, 0), (0, body_c[1] + body_r[1] * .7, .06), 'root')
@@ -19,9 +19,9 @@ def build(st):
     sh = {}; 
     for sd, n in ((-1, 'L'), (1, 'R')):
         S_ = V((sd * body_r[0] * .8, body_c[1] + body_r[1] * .45, -.05)); E_ = S_ + V((sd * .3 * wing_s, .18 * wing_s, -.04)); W_ = E_ + V((sd * .36 * wing_s, -.1 * wing_s, 0))
-        if st == 10: E_ = S_ + V((sd * .18, -.05, -.02)); W_ = E_ + V((sd * .16, -.1, 0))
+        if st == 10: S_ = V((sd * body_r[0] * .9, body_c[1] + body_r[1] * .25, .02)); E_ = S_ + V((sd * .05, -.12, -.1)); W_ = E_ + V((sd * .04, -.12, -.1))
         b('wing1' + n, tuple(S_), tuple(E_), 'chest'); b('wing2' + n, tuple(E_), tuple(W_), 'wing1' + n); b('wing3' + n, tuple(W_), tuple(W_ + V((sd * .5 * wing_s, .2 * wing_s, -.05))), 'wing2' + n)
-        M.T('b', [tuple(S_ - V((sd * .1, 0, 0))), tuple(E_)], [.09 * wing_s + .02, .06 * wing_s], 'wing1' + n); sh[sd] = (S_, E_, W_)
+        (st == 10 and M.E('b', tuple(S_ + V((sd * -.04, -.1, -.08))), (.1, .19, .22), 'wing1' + n, rot=(25, 0, sd * -12))) or M.T('b', [tuple(S_ - V((sd * .1, 0, 0))), tuple(E_)], [.09 * wing_s + .02, .06 * wing_s], 'wing1' + n); sh[sd] = (S_, E_, W_)
         hp = (sd * body_r[0] * .4, body_c[1] - body_r[1] * .55, .05); an = (sd * body_r[0] * .42, .1, .1)
         b('leg1' + n, hp, (hp[0], leg_y * .55 + .05, .1), 'root'); b('leg2' + n, (hp[0], leg_y * .55 + .05, .1), an, 'leg1' + n)
         if st == 12: M.Mu('b', (hp[0], hp[1] + .1, hp[2]), (hp[0], leg_y + .02, .1), .16, .17, 'leg1' + n)  # cuisses emplumées
@@ -43,7 +43,7 @@ def build(st):
     # ailes
     for sd, n in ((-1, 'L'), (1, 'R')):
         S_, E_, W_ = sh[sd]
-        if st == 10: bird_wing(sd, S_, E_, W_, .32, (BR2, BR), (BR, BR2), (BR, CRE2), nprim=6, nsec=5, rows=2)
+        if st == 10: folded_wing(sd, S_, E_, W_, .3, (BR2, lin('#4a2c18')), (BR2, BR), (BR, BR2), (BR, CRE2), nprim=6, nsec=5)
         else: bird_wing(sd, S_, E_, W_, wing_s * .9, (BR2, lin('#3a2414')), (BR2, BR), (BR, BR2), (CRE2, BR), nprim=9 if st == 11 else 10, nsec=9, rows=3)
     wf = feather_mesh('wingF', .007)
     def wcol(x, y, z, v): return (1, 1, 1)
@@ -51,7 +51,7 @@ def build(st):
     # queue en éventail
     nt = 5 if st == 10 else (7 if st == 11 else 11)
     for q in range(nt):
-        a = (q - (nt - 1) / 2) * .16; feather((0, body_c[1] - body_r[1] * .3, -body_r[2] * .75), (math.sin(a), -.35, -1), (0, 1, -.3), (.3 if st == 10 else (.5 if st == 11 else .75)) - abs(q - (nt - 1) / 2) * .02, .08, BR2, lin('#3a2414') if st < 12 else WH, None, bend=.05)
+        a = (q - (nt - 1) / 2) * .16; feather((0, body_c[1] - body_r[1] * .3, -body_r[2] * .75), (math.sin(a), -.35, -1), (0, 1, -.3), (.2 if st == 10 else (.5 if st == 11 else .75)) - abs(q - (nt - 1) / 2) * .02, .08, BR2, lin('#3a2414') if st < 12 else WH, None, bend=.05)
     tf = feather_mesh('tailF', .007); XW(M, tf, 'feaW', None, ['tail1'])
     # houppette / crête
     if st < 12:
@@ -73,6 +73,9 @@ def build(st):
     else:
         M.X(cone('beak', tuple(bp + V((0, .02, 0))), tuple(bp + V((0, -.16, .3))), .1, bend=(0, .02, .1)), 'beak', lin('#ffc030'), 'head')
         M.X(cone('beakl', tuple(bp + V((0, -.06, -.02))), tuple(bp + V((0, -.09, .14))), .05), 'beak', lin('#e8a020'), 'head')
+    if st == 10:
+        for sd in (-1, 1):
+            p_, nn_ = onE(HC, HR, sd * 50, -22, 0); M.X(ellN('chk%d' % sd, p_, (.07, .05, .015), nn_), 'cheek', lin('#ff9aa8'), 'head')
     if st == 11:  # écharpe rouge
         M.X(tor('scarf', (0, body_c[1] + body_r[1] * .62, .05), body_r[0] * .62, .055, (0, 1, .25)), 'cloth', lin('#e02a3a'), 'chest')
         sc = skin('scarf2', [(.08, body_c[1] + body_r[1] * .55, -body_r[2] * .55), (.2, body_c[1] + body_r[1] * .4, -body_r[2] * 1.0), (.32, body_c[1] + body_r[1] * .5, -body_r[2] * 1.4)], [(.06, .015), (.06, .015), (.04, .01)], sub=1)

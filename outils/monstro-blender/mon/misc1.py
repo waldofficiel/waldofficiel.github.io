@@ -8,25 +8,28 @@ def hibou():
     for sd, n in ((-1, 'L'), (1, 'R')):
         tuftC(M, 'b', tuple(onE(HC, HR, sd * 36, 55, -.04)[0]), (sd * .45, 1, -.1), .28, .09, 'head')
         b('leg1' + n, (sd * .18, .3, .05), (sd * .2, .05, .15), 'root')
+        S_ = V((sd * .4, .98, -.02)); E_ = S_ + V((sd * .06, -.22, -.12)); W_ = E_ + V((sd * .03, -.22, -.1))
+        M.bone('wing1' + n, tuple(S_), tuple(E_), 'chest'); M.bone('wing2' + n, tuple(E_), tuple(W_), 'wing1' + n)
+        M.E('b', tuple(S_ + V((sd * .04, -.2, -.1))), (.1, .3, .22), 'wing1' + n, rot=(20, 0, sd * -8))
     def pc(x, y, z, v):
         c = mix(PU, PU2, sstep(0, -.4, z) * .6)
         if z > .15 and y < 1.05: c = mix(c, CR, sstep(.15, .3, z) * .9)
         if z > .15 and y < 1.0 and y > .35 and abs(math.sin(y * 22 + abs(x) * 6)) < .2: c = mix(c, PU, .5)
         return c
     M.body('b', pc, voxel=.012, smooth=8, target=8000)
+    coat((0, .62, 0), (.46, .55, .44), 0, .75, 2.1, -.9, .9, 6, 8, .12, .05, CR, lin('#c8b8f0'), seed=3)
     for sd in (-1, 1): p, nn = surf(M, HC, sd * 30, 2); M.X(ellN('disc%d' % sd, p - nn * .01, (.2, .2, .03), nn), 'disc', CR, 'head')
     eyeS(M, HC, 30, 2, (.13, .14, .06), sink=-.4)
     p, nn = surf(M, HC, 0, -14); M.X(cone('beak', tuple(p), tuple(p + nn * .12 + V((0, -.06, 0))), .05), 'beak', GOLD, 'head')
     for sd, n in ((-1, 'L'), (1, 'R')):
-        S_ = V((sd * .44, .95, -.05)); E_ = S_ + V((sd * .2, -.15, -.05)); W_ = E_ + V((sd * .15, -.25, -.03))
-        M.bone('wing1' + n, tuple(S_), tuple(E_), 'chest'); M.bone('wing2' + n, tuple(E_), tuple(W_), 'wing1' + n)
-        bird_wing(sd, S_, E_, W_, .5, (PU2, PU), (PU, PU2), (PU, CR), nprim=7, nsec=6, rows=2)
+        S_ = V((sd * .48, .98, -.02)); E_ = S_ + V((sd * .06, -.22, -.12)); W_ = E_ + V((sd * .03, -.22, -.1))
+        folded_wing(sd, S_, E_, W_, .55, (PU2, lin('#221a40')), (PU2, PU), (PU, PU2), (PU, CR), nprim=7, nsec=6)
         x0 = sd * .2; LG = []
         for q, a in enumerate((-.4, 0, .4)): LG.append(skin('toe%d%d' % (sd, q), [(x0, .07, .12), (x0 + math.sin(a) * .12, .03, .12 + math.cos(a) * .12)], [.03, .022], sub=1))
         M.X(join(LG, 'feet%d' % sd), 'scale', GOLD, 'leg1' + n)
-    wf = feather_mesh('wingF', .007); XW(M, wf, 'feaW', None, ['wing1L', 'wing2L', 'wing1R', 'wing2R', 'chest'], .08)
-    p, nn = surf(M, HC, 0, 50); moon = tor('moon', p + nn * .02, .1, .028, nn); bm = bmesh.new(); bm.from_mesh(moon.data); cc = G(*(p + V((.06, .02, 0))))
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.co - cc).length < .085], context='VERTS'); bm.to_mesh(moon.data); bm.free(); M.X(moon, 'glow', GOLD, 'head')
+    wf = feather_mesh('wingF', .007); XW(M, wf, 'feaW', None, ['wing1L', 'wing2L', 'wing1R', 'wing2R', 'chest', 'root'], .08)
+    p, nn = surf(M, HC, 0, 50); M.X(ellN('moon', p + nn * .012, (.1, .1, .014), nn), 'glow', GOLD, 'head')
+    M.X(ellN('moonc', p + nn * .02 + V((.045, .035, 0)), (.085, .085, .014), nn), 'moonc', PU, 'head')
     M.finish(idle_gen(dict(head=10, wing=5, breath=.02)), attack_gen('flap'))
 def medu():
     M = Mon(47, seed=47); b = M.bone; PK = lin('#c070ff'); PK2 = lin('#ff70c8'); GL = lin('#80ffe0')

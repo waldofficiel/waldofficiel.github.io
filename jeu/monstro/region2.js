@@ -144,10 +144,10 @@ var GYM2 = {
   8: { who: 'SOL', look: 'gym8', name: 'Championne Sol', badge: 'BADGE DRAGON', team: [[92, 52], [89, 53], [39, 53], [93, 55]], money: 7000, intro: 'Je suis la dernière championne. Mes dragons ont vu passer mille dresseurs. Aucun n\'est arrivé au Roi.', win: 'Tu as les 8 badges… Va affronter le Masque à la Tour Mistro, puis le Roi au bout de la Route Victoire.', gift: 'ct02' }
 };
 var COUNCIL = {
-  c1: { name: 'Conseil Marea', who: 'MAREA', team: [[87, 60], [73, 59], [77, 59], [26, 61]], intro: 'Bienvenue au Palais. Je suis Marea, la première du Conseil des 4. Mes vagues vont t\'emporter.', win: 'La marée descend… Continue.' },
+  c1: { name: 'Conseil Marea', who: 'MAREA', team: [[87, 60], [53, 59], [77, 59], [26, 61]], intro: 'Bienvenue au Palais. Je suis Marea, la première du Conseil des 4. Mes vagues vont t\'emporter.', win: 'La marée descend… Continue.' },
   c2: { name: 'Conseil Tierra', who: 'TIERRA', team: [[90, 61], [22, 60], [36, 60], [81, 62]], intro: 'Tierra. Je suis la montagne. Tu ne me feras pas bouger.', win: 'La terre a tremblé… pour toi.' },
   c3: { name: 'Conseil Sombra', who: 'SOMBRA', team: [[48, 61], [30, 62], [82, 62], [71, 63]], intro: 'Chhh… Je suis Sombra. Dans le noir, personne ne gagne contre moi.', win: 'Tu as allumé la lumière. Bravo.' },
-  c4: { name: 'Conseil Fuego', who: 'FUEGO', team: [[43, 62], [52, 63], [72, 63], [12, 63]], intro: 'Fuego, le dernier du Conseil ! Derrière moi, il n\'y a que le Roi. Brûle !', win: 'Mon feu s\'éteint… Le Roi t\'attend.' }
+  c4: { name: 'Conseil Fuego', who: 'FUEGO', team: [[43, 62], [52, 63], [2, 63], [12, 63]], intro: 'Fuego, le dernier du Conseil ! Derrière moi, il n\'y a que le Roi. Brûle !', win: 'Mon feu s\'éteint… Le Roi t\'attend.' }
 };
 TALK.gym4 = TALK.gym5 = TALK.gym6 = TALK.gym7 = TALK.gym8 = null;
 async function gymTalk(n) {

@@ -55,8 +55,8 @@ var SPAB = { 1: 'pyrovision', 2: 'pyrovision', 3: 'pyrovision', 4: 'torrent', 5:
   31: 'joli', 32: 'filtre', 33: 'cran', 34: 'technicien', 35: 'sablevolant', 36: 'technicien', 37: 'turbo', 38: 'turbo', 39: 'intimidation', 40: 'pointpoison', 41: 'pointpoison',
   42: 'corpsardent', 43: 'secheresse', 44: 'fermete', 45: 'statik', 46: 'insomnia', 47: 'absorbeau', 48: 'intimidation', 49: 'fermete', 50: 'bug', 51: 'adaptabilite',
   52: 'torche', 53: 'absorbeau', 54: 'chlorophylle', 55: 'paratonnerre', 56: 'oeilcyclone', 57: 'coeurglacier', 58: 'chaosabsolu', 59: 'harmonie', 60: 'createur',
-  61: 'joli', 62: 'technicien', 63: 'pointpoison', 64: 'peaudure', 65: 'joli', 66: 'pointpoison', 67: 'intimidation', 68: 'vaccin', 69: 'levitation', 70: 'pointpoison',
-  71: 'corruption', 72: 'secheresse', 73: 'crachin', 74: 'insomnia', 75: 'abysse', 76: 'cuvette', 77: 'crachin', 78: 'turbo', 79: 'levitation', 80: 'peaudure', 81: 'sablevolant',
+  61: 'joli', 62: 'technicien', 63: 'pointpoison', 64: 'peaudure', 65: 'joli', 66: 'pointpoison', 67: 'intimidation', 68: 'vaccin', 69: 'vaccin', 70: 'levitation',
+  71: 'levitation', 72: 'insomnia', 73: 'insomnia', 74: 'corruption', 75: 'abysse', 76: 'cuvette', 77: 'crachin', 78: 'turbo', 79: 'levitation', 80: 'peaudure', 81: 'sablevolant',
   82: 'intimidation', 83: 'cran', 84: 'sniper', 85: 'intimidation', 86: 'pasdechance', 87: 'rancune', 88: 'fermete', 89: 'fermete', 90: 'colosse', 91: 'mue', 92: 'mue', 93: 'ventsacre' };
 // objets à tenir
 var HOLD = { restes: 'Restes', baiesitrus: 'Baie Sitrus', baiesoin: 'Baie Soin', charbon: 'Charbon', eaumyst: 'Eau Mystique', graine: 'Graine Miracle', aimant: 'Aimant',

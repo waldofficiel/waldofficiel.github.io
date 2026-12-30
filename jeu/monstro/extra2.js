@@ -123,8 +123,8 @@
     else await UI.say(n >= NDEX ? 'Tu as TOUT. Tu es une légende.' : 'Le jour où tu auras les ' + NDEX + '… reviens me voir. Vraiment.', { who: who }); };
   // ---------- REVANCHES DES CHAMPIONS (après être devenu Roi) ----------
   var RM = { rocco: ['ROCCO', 'Champion Rocco', 'gym1', [[22, 72], [49, 72], [89, 73], [43, 73], [21, 72], [90, 75]]],
-    marine: ['MARINE', 'Championne Marine', 'gym2', [[47, 72], [73, 72], [77, 73], [53, 73], [6, 74], [87, 75]]],
-    braise: ['BRAISE', 'Champion Braise', 'gym3', [[42, 72], [72, 73], [52, 74], [39, 74], [3, 75], [43, 76]]] };
+    marine: ['MARINE', 'Championne Marine', 'gym2', [[47, 72], [26, 72], [77, 73], [53, 73], [6, 74], [87, 75]]],
+    braise: ['BRAISE', 'Champion Braise', 'gym3', [[42, 72], [2, 73], [52, 74], [39, 74], [3, 75], [43, 76]]] };
   [4, 5, 6, 7, 8].forEach(function (k) { var G = GYM2[k]; RM['gym' + k] = [G.who, G.name, G.look, { 4: [[18, 74], [68, 75], [45, 76], [55, 76], [19, 77]], 5: [[30, 76], [46, 76], [79, 77], [32, 77], [65, 78]], 6: [[24, 77], [83, 77], [34, 78], [6, 78], [84, 79]], 7: [[27, 77], [47, 78], [26, 78], [77, 78], [28, 80]], 8: [[38, 79], [72, 79], [92, 79], [87, 80], [39, 80], [93, 82]] }[k]]; });
   async function rematch(key) { var r = RM[key]; await UI.say('Le nouveau Roi de Mistro dans mon arène… Tu viens pour une REVANCHE ? Mes monstros se sont entraînés tous les jours !', { who: r[0] });
     if (!await UI.yesno('Accepter la revanche ?')) { await UI.say('Quand tu veux. Je serai prêt.', { who: r[0] }); return; }

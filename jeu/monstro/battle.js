@@ -16,6 +16,7 @@ function hudLayer() {
         UI.txt(monName(m).toUpperCase(), bx + 18, by + 14, '#2a1a3a', 15);
         if (m.sex) UI.txt(m.sex === 'm' ? '♂' : '♀', bx + 26 + monName(m).length * 15, by + 12, m.sex === 'm' ? '#3070e0' : '#e04080', 16);
         UI.txt('Nv' + m.lvl, bx + w - 18, by + 14, '#2a1a3a', 14, 'right');
+        if (isCont(m.id)) { c.fillStyle = '#2a0838'; UI.rr(bx + w - 132, by - 10, 120, 18, 6); c.fill(); c.strokeStyle = '#b0ff40'; c.lineWidth = 2; c.stroke(); UI.txt('☣ CONTAMINÉ', bx + w - 72, by - 7, '#b0ff40', 10, 'center'); }
         if (side === 'foe' && S.caught[m.id]) miniBall(c, bx + w - 100, by + 20, 7, 1);
         UI.txt('PV', bx + 18, by + 44, '#e0307a', 12);
         UI.hpBar(bx + 58, by + 46, w - 90, Math.max(0, b.dhp) / m.s[0]);
@@ -50,7 +51,7 @@ async function runBattle(o) {
   GFX.battleSetup(o.bg || 'route');
   GFX.setMon('foe', foeTeam[0].id, foeTeam[0].shiny);
   if (!wild) { GFX.hideMon('foe'); GFX.setTrainer(tr.look, tr.look2); }
-  if (wild) { try { await GFX.trainerWait(['hero'], 2500); } catch (e) { } GFX.wildIntro(); await GFX.arrive('foe'); SND.cry(foeTeam[0].id); BB.F.shown = true; GFX.monClose('foe'); await bmsg((isLegend(foeTeam[0].id) ? 'Le légendaire ' : 'Un ') + SP[foeTeam[0].id][0].toUpperCase() + (isLegend(foeTeam[0].id) ? ' attaque !' : ' sauvage apparaît !')); if (foeTeam[0].shiny) await bmsg('Il brille de mille feux ! ✨'); GFX.shotOff(); }
+  if (wild) { try { await GFX.trainerWait(['hero'], 2500); } catch (e) { } GFX.wildIntro(); await GFX.arrive('foe'); SND.cry(foeTeam[0].id); BB.F.shown = true; GFX.monClose('foe'); await bmsg((isLegend(foeTeam[0].id) ? 'Le légendaire ' : 'Un ') + SP[foeTeam[0].id][0].toUpperCase() + (isLegend(foeTeam[0].id) ? ' attaque !' : ' sauvage apparaît !')); if (isCont(foeTeam[0].id)) await bmsg('☣ C\'est un monstro CONTAMINÉ, créé par les Brouilleurs à partir d\'un ' + SP[CONT[foeTeam[0].id]][0].toUpperCase() + ' !'); if (foeTeam[0].shiny) await bmsg('Il brille de mille feux ! ✨'); GFX.shotOff(); }
   else {
     await GFX.trainerIntro(tr, !!tr.boss); var tb = UI.push(teamBars(foeTeam.length, S.party.length)); await bmsg(tr.name + ' veut se battre !'); UI.remove(tb); await GFX.stageEnd();
     await GFX.trainerShow(); await bmsg(tr.name + ' envoie ' + SP[foeTeam[0].id][0].toUpperCase() + ' !'); await GFX.trainerOut();

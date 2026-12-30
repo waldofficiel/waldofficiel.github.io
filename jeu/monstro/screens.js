@@ -233,7 +233,7 @@ function boxPick(title) {
 }
 // ------------------------------------------------ fiche Monstrodex après une capture (comme les jeux d'origine)
 async function dexNew(id) {
-  var t = 0, s = SP[id], pic = GFX.monPic(id), lines = UI.wrap(s[6], 21).slice(0, 8);
+  var t = 0, s = SP[id], pic = GFX.monPic(id), lines = UI.wrap(s[6], 21).slice(0, 9);
   var hh = (0.3 + ((id * 37) % 23) / 10).toFixed(1), ww = (2 + ((id * 53) % 97) * .9).toFixed(1);
   SND.cry(id);
   await layerP(function (c, dt) {
@@ -250,15 +250,22 @@ async function dexNew(id) {
     c.restore();
     // fiche
     UI.box(330, 70, 296, 392, 'light');
+    if (isCont(id)) contBand(c, 330, 70, 296, t);
     UI.txt('N° ' + ('00' + id).slice(-3), 350, 90, '#2a6ac0', 13);
     UI.txt(s[0].toUpperCase(), 350, 116, '#1a1a2e', 18);
     s[1].forEach(function (ty, j) { UI.typeTag(ty, 350 + j * 116, 150, 108); });
     UI.txt('Taille : ' + hh + ' m', 350, 182, '#3a3a50', 11); UI.txt('Poids : ' + ww + ' kg', 350, 202, '#3a3a50', 11);
     c.fillStyle = 'rgba(40,90,170,.25)'; c.fillRect(346, 222, 264, 2);
     var shown = Math.floor(Math.max(0, t - .5) * 50);
-    var left = shown; lines.forEach(function (l, j) { var part = left > 0 ? l.slice(0, left) : ''; left -= l.length; UI.txt(part, 350, 236 + j * 24, '#26263a', 11); });
+    var left = shown; lines.forEach(function (l, j) { var part = left > 0 ? l.slice(0, left) : ''; left -= l.length; UI.txt(part, 350, 236 + j * 22, '#26263a', 11); });
     if (t > 1.2) UI.txt('A : continuer', 606, 440, '#2a6ac0', 10, 'right');
   }, function (b) { if (t > 1 && (b === 'a' || b === 'b')) return 1; });
+}
+// bandeau des monstros contaminés (créés par les Brouilleurs)
+function contBand(c, x, y, w, t) {
+  c.save(); c.fillStyle = '#1a0a24'; UI.rr(x + 6, y - 14, w - 12, 24, 8); c.fill(); c.strokeStyle = '#b0ff40'; c.lineWidth = 2; c.globalAlpha = .7 + .3 * Math.sin((t || performance.now() / 1000) * 5); c.stroke(); c.globalAlpha = 1;
+  for (var i = 0; i < 4; i++) { var xx = i < 2 ? x + 16 + i * 11 : x + w - 38 + (i - 2) * 11; c.fillStyle = '#b0ff40'; c.beginPath(); c.moveTo(xx, y - 10); c.lineTo(xx + 6, y - 10); c.lineTo(xx + 2, y + 6); c.lineTo(xx - 4, y + 6); c.fill(); }
+  UI.txt(CONT_TAG, x + w / 2, y - 7, '#b0ff40', 10, 'center'); c.restore();
 }
 // ------------------------------------------------ Monstrodex
 async function dex() {
@@ -269,15 +276,16 @@ async function dex() {
       var seen = Object.keys(S.seen).length, got = Object.keys(S.caught).length;
       UI.box(14, 12, 612, 44, 'dark'); UI.txt('MONSTRODEX', 32, 26, '#ff6fb0', 14); UI.txt('Vus ' + seen + '   Pris ' + got + ' / ' + NDEX, 606, 26, '#fff', 12, 'right');
       UI.box(14, 64, 300, 404, 'light');
-      for (var k = -4; k <= 4; k++) { var id = i + k; if (id < 1 || id > NDEX) continue; var y = 250 + k * 44; var vis = S.seen[id]; UI.txt(('00' + id).slice(-3) + ' ' + (vis ? SP[id][0] : '?????'), 50, y, k === 0 ? '#e0307a' : '#2a1a3a', 12); if (S.caught[id]) miniBall(c, 292, y + 6, 6, 1); }
+      for (var k = -4; k <= 4; k++) { var id = i + k; if (id < 1 || id > NDEX) continue; var y = 250 + k * 44; var vis = S.seen[id]; UI.txt(('00' + id).slice(-3) + ' ' + (vis ? SP[id][0] : '?????'), 50, y, k === 0 ? '#e0307a' : '#2a1a3a', 12); if (vis && isCont(id)) UI.txt('☣', 262, y, '#5a9a10', 13); if (S.caught[id]) miniBall(c, 292, y + 6, 6, 1); }
       UI.arrow(28, 250, '#e0307a');
       UI.box(322, 64, 304, 404, 'dark');
       var s = SP[i];
       if (S.seen[i]) {
         c.save(); if (!S.caught[i]) c.filter = 'brightness(0)'; UI.img(S.caught[i] ? GFX.monLive(i, false) : GFX.monPic(i), 374, 76, 200, 200, true); c.restore();
+        if (isCont(i)) contBand(c, 322, 64, 304, 0);
         UI.txt(s[0], 474, 282, '#fff', 14, 'center');
         s[1].forEach(function (t, k) { UI.typeTag(t, 360 + k * 116, 306, 108); });
-        if (S.caught[i]) UI.wrap(s[6], 22).slice(0, 5).forEach(function (l, k) { UI.txt(l, 340, 340 + k * 24, '#e8d8f8', 10); });
+        if (S.caught[i]) UI.wrap(s[6], 24).slice(0, 7).forEach(function (l, k) { UI.txt(l, 336, 336 + k * 18, isCont(i) ? '#d8ffb0' : '#e8d8f8', 10); });
         else UI.txt('Attrape-le pour en savoir plus !', 474, 360, '#c0a0e0', 10, 'center');
       } else UI.txt('???', 474, 200, '#806090', 30, 'center');
     }, function (b) {

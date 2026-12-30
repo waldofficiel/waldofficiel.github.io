@@ -242,16 +242,16 @@ var SP = [null,
  ['Scorpix',['poison','sol'],[60,90,90,40,60,75],120,null,50,'Il se cache dans le sable et pique les chevilles.',{b:'quad',c:['#a06030','#e0b070','#a040a0'],f:['claws','tail','spikes','stinger','pincers']}],
  ['Tortulit',['plante','sol'],[95,85,105,55,70,30],75,null,50,'Un petit jardin pousse sur sa carapace.',{b:'rock',c:['#6a8a40','#a8c870','#e05080'],f:['moss','arms','shell','flowers']}],
  ['Pupuce',['fee'],[70,45,60,95,100,90],45,null,10,'Le monstro le plus mignon de Mistro. Un seul câlin et les monstros méchants oublient de se battre. Presque toujours une femelle.',{draw:'pupu'}],
- ['Noxirat',['tenebres','poison'],[55,80,50,45,50,90],120,{l:30,to:67},50,'[CONTAMINÉ] Un Ratouille changé par la brume des Brouilleurs. Ses yeux brillent en vert.',{b:'quad',c:['#40304a','#90f060','#b0ff40'],f:['snout','rears','tail','teeth','tox','stitches']}],
- ['Noxiboss',['tenebres','poison'],[85,115,75,60,70,105],45,null,50,'[CONTAMINÉ] Il commande les rats des Terres Contaminées. Il n\'a plus peur de rien.',{b:'quad',c:['#30203a','#90f060','#b0ff40'],f:['snout','rears','tail','teeth','big','tox','spikes','scar','patch']}],
- ['Toxibot',['acier','poison'],[70,95,110,70,70,60],60,null,-1,'[CONTAMINÉ] Un robot des Brouilleurs. Il aspire la vie des plantes.',{b:'robot',c:['#606a70','#203028','#b0ff40'],f:['arms','tox','light']}],
- ['Brumâme',['spectre','poison'],[60,60,60,110,90,95],60,null,-1,'[CONTAMINÉ] Une âme perdue dans la brume violette. Elle chuchote des noms.',{b:'ghost',c:['#6a40a0','#c0a0f0','#b0ff40'],f:['tox']}],
- ['Vasegueule',['poison','sol'],[105,95,80,60,70,40],60,null,50,'[CONTAMINÉ] Une gueule de boue toxique qui avale tout ce qui tombe.',{b:'blob',c:['#4a5a30','#90a050','#b0ff40'],f:['big','drip','teeth','tox']}],
- ['Corrompix',['tenebres','psy'],[70,70,70,110,90,110],45,null,-1,'[CONTAMINÉ] Un Pixelor corrompu. Il efface les souvenirs de ceux qui le regardent.',{b:'glitch',c:['#202020','#b0ff40','#a040f0'],f:['brows']}],
- ['Fumaréon',['feu','poison'],[80,105,70,95,70,90],45,null,50,'[CONTAMINÉ] Ses flammes sont vertes et sentent l\'œuf pourri.',{b:'dragon',c:['#3a3030','#80d040','#b0ff40'],f:['horns','tail','wings','tox','flame','plates']}],
- ['Morbaleine',['eau','tenebres'],[130,90,90,80,90,40],45,null,50,'[CONTAMINÉ] Une baleine noire qui nage dans le lac pollué. Son chant donne froid dans le dos.',{b:'fish',c:['#20283a','#506080','#b0ff40'],f:['fin','big','teeth','tox']}],
- ['Nécrofleur',['plante','spectre'],[75,70,80,110,105,70],45,null,50,'[CONTAMINÉ] Une fleur qui pousse sur les terres mortes. Elle mange la lumière.',{b:'mush',c:['#402050','#d0d0c0','#b0ff40'],f:['tox']}],
- ['Krakanox',['tenebres','dragon'],[100,135,95,105,90,105],3,null,-1,'[CONTAMINÉ] L\'arme secrète du chef des Brouilleurs. Créé à partir d\'une écaille de Mastro.',{b:'ultra',c:['#101a10','#b0ff40','#a040f0'],f:['tox']}]
+ ['Noxirat',['tenebres','poison'],[55,80,50,45,50,90],120,{l:30,to:67},50,'Créé dans le labo des Brouilleurs : un Ratouille piqué à la brume violette. Ses yeux verts ne s\'éteignent jamais.',{b:'quad',c:['#40304a','#90f060','#b0ff40'],f:['snout','rears','tail','teeth','tox','stitches']}],
+ ['Noxiboss',['tenebres','poison'],[85,115,75,60,70,105],45,null,50,'Un Ratboss transformé en arme par les Brouilleurs. Plus gros, plus méchant : il n\'a plus peur de rien.',{b:'quad',c:['#30203a','#90f060','#b0ff40'],f:['snout','rears','tail','teeth','big','tox','spikes','scar','patch']}],
+ ['Toxibot',['acier','poison'],[55,77,94,60,60,44],120,{l:30,to:69},-1,'Un Robotek reprogrammé dans le labo des Brouilleurs. Son moteur crache une fumée verte qui fait faner les fleurs.',{b:'robot',c:['#606a70','#203028','#b0ff40'],f:['arms','tox','light']}],
+ ['Toximax',['acier','poison'],[82,110,120,100,85,72],45,null,-1,'Un Robomax volé et contaminé par les Brouilleurs. Son cœur gentil a été remplacé par une cuve de poison.',{b:'robot',c:['#606a70','#203028','#b0ff40'],f:['big','arms','tox','light','treads']}],
+ ['Brumiaou',['spectre','poison'],[45,45,40,78,60,82],120,{l:30,to:71},50,'Un Fantomiaou attrapé dans la brume violette du labo. Il ne ronronne plus : il chuchote des noms.',{b:'ghost',c:['#6a40a0','#c0a0f0','#b0ff40'],f:['tox']}],
+ ['Spectrox',['spectre','poison'],[66,76,66,112,86,104],45,null,50,'Un Spectrouille changé par les Brouilleurs. Son chapeau fume de gaz toxique et ses tours de magie font peur.',{b:'ghost',c:['#3a2050','#c0a0f0','#b0ff40'],f:['tox']}],
+ ['Nécrochou',['plante','spectre'],[50,55,60,82,70,34],120,{l:28,to:73},50,'Un Champichou planté dans la terre morte du labo. Ses spores vertes endorment ceux qui les respirent.',{b:'mush',c:['#402050','#d0d0c0','#b0ff40'],f:['tox']}],
+ ['Nécromage',['plante','spectre'],[80,85,90,118,98,66],45,null,50,'Un Champimage corrompu par les Brouilleurs. La flamme de son bâton est devenue verte et mange la lumière.',{b:'mush',c:['#402050','#d0d0c0','#b0ff40'],f:['tox','crown','cape']}],
+ ['Corrompix',['tenebres','psy'],[70,70,70,110,90,110],45,null,-1,'Les Brouilleurs ont piraté un Pixelor avec un virus. Il efface les souvenirs de ceux qui le regardent.',{b:'glitch',c:['#202020','#b0ff40','#a040f0'],f:['brows']}],
+ ['Krakanox',['tenebres','dragon'],[100,135,95,105,90,105],3,null,-1,'L\'arme secrète du Masque, fabriquée en labo avec une écaille de Mastro. Une copie qui veut dépasser l\'original.',{b:'ultra',c:['#101a10','#b0ff40','#a040f0'],f:['tox']}]
  ,['Ajolito',['eau'],[50,45,48,55,52,50],190,{l:28,to:77},50,'Un petit axolotl rose des lacs de Mistro. Ses branchies en plumes lui servent aussi à sourire.',{b:'quad',c:['#f8a8c8','#ffe4ee','#e04080'],f:['gills3','tail','cheeks']}],
  ['Ajolotón',['eau','fee'],[85,70,80,95,90,70],60,null,50,'Il peut faire repousser une patte perdue en une nuit. Les pêcheurs le considèrent comme un porte-bonheur.',{b:'biped',c:['#f090b8','#ffe4ee','#c02870'],f:['gills3','tail','big','cheeks']}],
  ['Colibrillo',['fee','vol'],[45,40,40,80,60,120],150,null,50,'Il bat des ailes 80 fois par seconde et boit le nectar des cactus en fleurs.',{b:'bird',c:['#30c890','#f8e0ff','#e040a0'],f:['crest']}],
@@ -342,13 +342,13 @@ var LEARN = {
   65:[[1,'charme'],[1,'jolibisou'],[6,'poussetoile'],[11,'douxbisou'],[16,'calin'],[22,'eclatmagique'],[28,'berceuse'],[34,'eclatlune'],[42,'arcenciel']],
   66:[[1,'morsure'],[1,'acide'],[6,'furie'],[11,'crochetvenin'],[16,'raidrats'],[22,'smog'],[28,'machouille'],[30,'dardvenin']],
   67:[[1,'raidrats'],[1,'dardvenin'],[1,'machouille'],[30,'crocsgivre'],[35,'tranchenuit'],[41,'detritus'],[47,'megabaffe']],
-  68:[[1,'pistopoing'],[1,'acide'],[6,'smog'],[12,'griffeacier'],[18,'luminocanon'],[25,'dardvenin'],[32,'foreuse'],[40,'detritus']],
-  69:[[1,'lechouille'],[1,'smog'],[6,'ombrefurtive'],[12,'hypnose'],[18,'bouleombre'],[25,'ventmauvais'],[32,'bombegluante'],[40,'hantise']],
-  70:[[1,'acide'],[1,'bouebombe'],[6,'morsure'],[12,'smog'],[18,'machouille'],[25,'detritus'],[32,'seisme'],[40,'telluriforce']],
-  71:[[1,'furie'],[1,'chocmental'],[6,'feinte'],[12,'aboiement'],[15,'coupepsy'],[18,'extrasenseur'],[25,'tranchenuit'],[32,'vibrobscur'],[40,'premonition']],
-  72:[[1,'crocsfeu'],[1,'smog'],[6,'souffledragon'],[12,'dansefeu'],[18,'dardvenin'],[25,'dracochoc'],[32,'jetflamme'],[40,'dracometeore']],
-  73:[[1,'jeteau'],[1,'morsure'],[6,'aquajet'],[12,'siphon'],[18,'machouille'],[25,'cascade'],[32,'grossevague'],[40,'canoneau']],
-  74:[[1,'absorbe'],[1,'lechouille'],[6,'spore'],[12,'griffeombre'],[18,'tempeteflorale'],[25,'chantancetres'],[32,'dansepetales'],[40,'hantise']],
+  68:[[1,'charge'],[1,'acide'],[5,'decharge'],[10,'pistopoing'],[15,'smog'],[21,'luminocanon'],[26,'dardvenin']],
+  69:[[1,'luminocanon'],[1,'pistopoing'],[1,'smog'],[30,'bombegluante'],[34,'foreuse'],[39,'detritus'],[45,'rayonmetal'],[52,'foudre']],
+  70:[[1,'lechouille'],[1,'smog'],[5,'ombrefurtive'],[10,'hypnose'],[15,'griffeombre'],[20,'gaztoxique'],[24,'bouleombre']],
+  71:[[1,'griffeombre'],[1,'bouleombre'],[1,'smog'],[30,'ventmauvais'],[34,'bombegluante'],[40,'hantise'],[46,'detritus']],
+  72:[[1,'absorbe'],[1,'lechouille'],[5,'spore'],[10,'griffeombre'],[15,'ballegraine'],[20,'smog'],[24,'tempeteflorale']],
+  73:[[1,'spore'],[1,'bouleombre'],[1,'smog'],[28,'chantancetres'],[32,'tempeteflorale'],[38,'hantise'],[44,'dansepetales']],
+  74:[[1,'furie'],[1,'chocmental'],[6,'feinte'],[12,'aboiement'],[15,'coupepsy'],[18,'extrasenseur'],[25,'tranchenuit'],[32,'vibrobscur'],[40,'premonition']],
   75:[[1,'machouille'],[1,'griffedragon'],[1,'bombegluante'],[1,'vibrobscur'],[1,'tranchenuit'],[50,'coleredragon'],[58,'dracometeore']],
   76:[[1,'jeteau'],[1,'charge'],[5,'bulles'],[10,'aquajet'],[15,'jolibisou'],[20,'anneauhydro'],[25,'cascade']],
   77:[[1,'aquajet'],[1,'jolibisou'],[1,'anneauhydro'],[28,'eclatmagique'],[33,'grossevague'],[38,'arcenciel'],[44,'canoneau']],
@@ -491,3 +491,9 @@ function canTM(id, mv) {
   if (t === 'psy' && (id === 3 || id >= 56)) return true;
   return false;
 }
+
+// ---- MONSTROS CONTAMINÉS : créés par l'humain (les Brouilleurs) à partir d'un vrai monstro
+var CONT = { 66: 13, 67: 14, 68: 44, 69: 45, 70: 29, 71: 30, 72: 40, 73: 41, 74: 50, 75: 58 };
+function isCont(id) { return !!CONT[id]; }
+var CONT_TAG = '☣ MONSTRO CONTAMINÉ';
+var CONT_TEAM = 'Créé par la Team Brouilleurs';

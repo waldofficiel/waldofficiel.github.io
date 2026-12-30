@@ -2266,6 +2266,7 @@ var MON3D = (function () {
         sm.userData.fshell = 1; sm.raycast = function () { }; sm.castShadow = false; sm.frustumCulled = false; sm.renderOrder = 1; mt.depthWrite = false;
         if (o.isSkinnedMesh) { o.parent.add(sm); sm.position.copy(o.position); sm.quaternion.copy(o.quaternion); sm.scale.copy(o.scale); } else o.add(sm); } }); }
   function build(id, shiny) {
+    var id0 = id; if (window.CONT && CONT[id] && id !== 75) id = CONT[id]; // contaminé : en attendant son modèle, on montre le vrai monstro
     var d = (SP[id] && SP[id][7]) || {}, c = pal(id, shiny), f = d.f || [], root = new T.Group(), rig = { id: id, parts: [], eyes: [], mouths: [], hands: [], mats: [], fly: 0, hop: 0, M: null };
     CUR = rig; rig.M = mats(c, d.tx ? f.concat([d.tx]) : f, d.b);
     var stg = stageOf(id), o = { big: (1 + stg * .1) * (has(f, 'big') ? 1.08 : 1) }, fo = null;
@@ -2291,7 +2292,7 @@ var MON3D = (function () {
     // visage
     var host = fo.head; if (host) face(rig, host, { gap: fo.gap, ey: fo.ey, es: fo.es, st: fo.st || (has(f, 'brows') ? 'fierce' : has(f, 'sneaky') ? 'sleepy' : SP[id][5] >= 0 && SP[id][5] <= 25 ? 'cute' : 'big'), iris: fo.iris || irisOf(c), mouth: fo.mouth || (has(f, 'teeth') || has(f, 'fangs') ? 'fang' : 'smile'), my: fo.my, blush: fo.blush, oneEye: fo.oneEye, ms: fo.ms });
     if (has(f, 'skull') && host) decal(host, [0, .05, 1], .7, .75, skullTex());
-    var GLB = window.MONGLB && MONGLB.HAS[id] && !/[?&]noglb/.test(location.search);
+    var GLB = window.MONGLB && MONGLB.HAS[id0] && !/[?&]noglb/.test(location.search);
     if (!GLB) try { sculpt(root, rig, id); } catch (e) { console.warn('sculpt', id, e); }
     // normalisation : pieds au sol, centré, hauteur cible
     root.updateMatrixWorld(true); var bb = new T.Box3(); root.traverse(function (o) { if (o.isMesh && !o.userData.outline && !o.userData.nobb) bb.expandByObject(o); });
@@ -2302,7 +2303,7 @@ var MON3D = (function () {
     rig.root = inner; rig.h = target; rig.base = inner.position.clone(); rig.parts.forEach(function (p) { p.r0 = p.o.rotation.clone(); p.p0 = p.o.position.clone(); p.s0 = p.o.scale.clone(); });
     if (rig.body) { rig.b0 = rig.body.position.clone(); rig.bs0 = rig.body.scale.clone(); } if (rig.head) rig.h0 = rig.head.rotation.clone();
     rig.blinkT = 1 + Math.random() * 3; rig.blink = 0; try { furShells(inner, rig); } catch (e) { console.warn('fur', e); } rig.furDone = 1; CUR = null;
-    root.userData.rig = rig; if (GLB) glbSwap(root, rig, id, shiny); return root;
+    root.userData.rig = rig; if (GLB) glbSwap(root, rig, id0, shiny); return root;
   }
   // modèle Blender : remplace le monstro dès qu'il est chargé
   function glbSwap(root, rig, id, shiny) { MONGLB.load(id, function (g) { if (!g) return; var m = MONGLB.make(id, g, shiny), o = m.obj, bb = m.bb, h = bb.max.y - bb.min.y, k = rig.h * (rig.fly ? .8 : .9) / Math.max(.1, h);

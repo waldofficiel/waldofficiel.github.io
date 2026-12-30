@@ -69,7 +69,7 @@
   var shown = '';
   function evShow() { var key = new Date().toDateString() + new Date().getHours(); if (shown === key || !S.party.length || MAP.inside) return; shown = key; var e = EVT();
     script(async function () { await waitMs(700); await UI.say('ÉVÉNEMENT EN COURS : ' + e.map(function (q) { return q.t + ' (' + q.d + ')'; }).join(' · ')); }); }
-  var GHOSTS = [29, 30, 69, 74, 79];
+  var GHOSTS = [29, 30, 70, 71, 72, 79];
   wildBattle = (function (w0) { return async function (id, lvl, o) { if (!S.party.some(function (m) { return m.hp > 0; })) return;
     var ev = EVT(), sh = false, land = !P.surf && !MAP.inside;
     ev.forEach(function (q) { if (q.k === 'jour' && land && Math.random() < .07) { id = q.id; } if (q.k === 'nuit' && land && Math.random() < .2) id = GHOSTS[Math.floor(Math.random() * GHOSTS.length)]; if (q.k === 'chroma' && Math.random() < 3 / 512) sh = true; });

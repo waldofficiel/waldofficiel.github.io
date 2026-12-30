@@ -1148,6 +1148,7 @@ var GFX = (function () {
     if (s.userData.aura) { battle.remove(s.userData.aura); s.userData.aura = null; }
     var LGC = { 56: 0xffd840, 57: 0x90e8ff, 58: 0xff2848, 59: 0xffa8f0, 60: 0xc890ff, 75: 0x90ff50, 87: 0x40d8ff, 90: 0xffb050, 93: 0x40ffb0 }[id];
     if (LGC) s.userData.aura = legAura(s, LGC, w);
+    else if (window.isCont && isCont(id)) { var A = s.userData.aura = legAura(s, 0x90ff50, w); A.userData.beam.visible = false; A.userData.ring2.visible = false; A.userData.tox = 1; } // monstro contaminé : halo toxique vert + bulles violettes
   }
   // aura des légendaires en combat : halo qui respire, cercle de runes au sol, colonne de lumière, étincelles qui tournent
   var AURT = {};
@@ -1166,7 +1167,7 @@ var GFX = (function () {
     battle.add(g); g.userData = { ring: ring, ring2: ring2, halo: halo, beam: beam, col: col, b: b, w: w, me: s.userData.side === 'me' }; return g; }
   function auraTick(s, dt) { var A = s.userData.aura; if (!A) return; A.visible = s.visible; if (!s.visible) return; var u = A.userData, k = Math.sin(clock * 2.2);
     u.ring.rotation.z += dt * .5; u.ring2.rotation.z -= dt * .9; u.ring.material.opacity = .75 + k * .2; u.halo.material.opacity = (u.me ? .22 : .42) + k * .14; u.halo.scale.setScalar(u.w * (1.1 + k * .08)); u.beam.material.opacity = (u.me ? .14 : .26) + Math.sin(clock * 3.1) * .08; u.beam.rotation.y += dt * .6;
-    if (Math.random() < .7) { var an = Math.random() * 6.28, r = u.w * .45; emit(u.b.x + Math.cos(an) * r, .3, u.b.z + Math.sin(an) * r, u.col, 1, .25, 1.6, -2.2, .05); } }
+    if (Math.random() < .7) { var an = Math.random() * 6.28, r = u.w * .45; emit(u.b.x + Math.cos(an) * r, .3, u.b.z + Math.sin(an) * r, u.tox && Math.random() < .5 ? 0xb040ff : u.col, 1, .25, u.tox ? .9 : 1.6, -2.2, .05); } }
   // COMBATS DOUBLES : 2 emplacements par camp ; dslot() choisit quel emplacement les animations utilisent
   var DPOS = { foe: [[-.3, -5.6], [2.7, -4.7]], me: [[-3.9, .4], [-.6, 1.7]] };
   function dslot(side, k) { var a = side === 'foe' ? 'foe' : 'me', o = B[a], q = B[a + '2']; if (o && q && (o.userData.slot || 0) !== k) { B[a] = q; B[a + '2'] = o; } }

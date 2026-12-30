@@ -13,7 +13,7 @@
   function partner(b) { var L = b.side === 'me' ? BB.Fs : BB.Ps; return alive(L[b.slot]) ? L[b.slot] : (alive(L[1 - b.slot]) ? L[1 - b.slot] : null); }
   function hud() { return { draw: function (c, dt) { if (!BB || !BB.dbl) return;
     function box(b, x, y, me) { if (!b || !b.shown) return; var m = b.m, w = 300, h = me ? 62 : 52; b.dhp += (m.hp - b.dhp) * Math.min(1, dt * 6); if (Math.abs(m.hp - b.dhp) < .5) b.dhp = m.hp;
-      UI.box(x, y, w, h, 'light'); UI.txt(monName(m).toUpperCase(), x + 14, y + 10, '#2a1a3a', 13); UI.txt('Nv' + m.lvl, x + w - 14, y + 10, '#2a1a3a', 12, 'right');
+      UI.box(x, y, w, h, 'light'); UI.txt(monName(m).toUpperCase(), x + 14, y + 10, '#2a1a3a', 13); UI.txt('Nv' + m.lvl, x + w - 14, y + 10, '#2a1a3a', 12, 'right'); if (isCont(m.id)) UI.txt('☣', x + w - 62, y + 9, '#5a9a10', 13);
       if (!me && S.caught[m.id]) miniBall(c, x + w - 70, y + 16, 6, 1);
       UI.txt('PV', x + 14, y + 33, '#e0307a', 11); UI.hpBar(x + 46, y + 35, w - 70, Math.max(0, b.dhp) / m.s[0]);
       if (m.st) { c.fillStyle = STN[m.st][1]; UI.rr(x + w - 62, y + 44 - (me ? 0 : 6), 46, 14, 4); c.fill(); UI.txt(STN[m.st][0], x + w - 39, y + 46 - (me ? 0 : 6), '#fff', 9, 'center'); }
