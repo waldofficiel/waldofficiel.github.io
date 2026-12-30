@@ -124,7 +124,7 @@ var TALK = {
   vipere: async function (n) {
     await UI.say('Tiens, tiens… le gamin du Bourg. Le Masque m\'a parlé de toi. Il dit que tu as un starter TRÈS réussi.', { who: 'ADMIN VIPÈRE' });
     await UI.say('Ici, on cherche la Mère-Orbe. Avec elle, Mastro se réveillera et le monde deviendra NOTRE décharge.', { who: 'ADMIN VIPÈRE' });
-    if (await boss(n, 'Admin Vipère', 'boss', [[69, 23], [70, 23], [26, 24]], 2500, 'Tch… Tu ne sais même pas pour qui tu te bats.', { bg: 'cave', boss: 1 })) {
+    if (await boss(n, 'Admin Vipère', 'boss', [[97, 23], [98, 23], [26, 24]], 2500, 'Tch… Tu ne sais même pas pour qui tu te bats.', { bg: 'cave', boss: 1 })) {
       setF('vipere'); await UI.say('Vipère s\'enfuit… Elle laisse tomber un carnet.'); if (window.runAway) await runAway(n); else n.vis = false;
       await UI.say('« Les trois starters ont réagi au sérum. Mi-hommes, mi-monstros. Parfait. Le gamin ne se doute de rien. — P. »');
       await UI.say('Une odeur de… pistache flotte sur les pages.');
@@ -135,7 +135,7 @@ var TALK = {
     await UI.say('Un ordinateur allumé. Un dossier s\'appelle « PROJET BROUILLARD ».');
     await UI.say('« Étape 1 : contaminer les monstros. Étape 2 : réveiller Mastro. Étape 3 : un monde de rouille et de brume où SEULS les plus forts survivent. »');
     await UI.say('« Mot de passe du chef : PISTACHE123 ». Hmm…');
-    await UI.say('Un autre fichier : « Espèces contaminées n°66 à 75 : irréversible. Elles resteront ainsi pour toujours. »');
+    await UI.say('Un autre fichier : « Formes contaminées : type Poison, talent Point Poison, Défense ÷2, Attaque Spéciale ×1,5. Irréversible. Elles resteront ainsi pour toujours. »');
   },
   cadeauBonbon: async function () {
     if (F('bonbon')) { await UI.say('Le volcan dort. Mais moi je ne dors plus depuis que la brume est arrivée.', { who: 'ABUELA LUPE' }); return; }
@@ -161,7 +161,7 @@ var TALK = {
     await UI.say('Te voilà enfin, ' + S.name + '.', { who: 'LE MASQUE' });
     await UI.say('Regarde par la fenêtre. La rouille, la brume, les monstros noircis… C\'est BEAU, non ? Le vrai visage de la nature.', { who: 'LE MASQUE' });
     await UI.say('Le monde nous a oubliés. Alors je vais le forcer à se souvenir. Mastro va tout recouvrir de chaos !', { who: 'LE MASQUE' });
-    if (!await boss(n, 'Le Masque', 'boss', [[67, 33], [69, 33], [72, 34], [75, 36]], 8000, 'Non… NON ! Pas maintenant…', { bg: 'tower', boss: 1, music: 'boss' })) return;
+    if (!await boss(n, 'Le Masque', 'boss', [[95, 33], [97, 33], [100, 34], [103, 36]], 8000, 'Non… NON ! Pas maintenant…', { bg: 'tower', boss: 1, music: 'boss' })) return;
     await UI.say('Le masque tombe par terre…');
     SND.excl();
     await UI.say('C\'est… le PROFESSEUR PISTACHE ?!');

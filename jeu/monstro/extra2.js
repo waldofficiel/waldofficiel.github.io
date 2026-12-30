@@ -64,7 +64,7 @@
   (MAPS.bourg.npcs || []).forEach(function (d) { if (d.id === 'pecheur') d.talk = 'pecheurQ'; });
   // ---------- PENSION et ŒUFS ----------
   function baseOf(id) { for (var n = 0; n < 4; n++) { var par = 0; for (var j = 1; j < SP.length; j++) { var e = SP[j] && SP[j][4]; if (!e) continue; if (e.to === id || (e.stone && Object.keys(e.stone).some(function (k) { return e.stone[k] === id; }))) { par = j; break; } } if (!par) break; id = par; } return id; }
-  function noEgg(id) { return isLegend(id) || id === 75 || id === 60; }
+  function noEgg(id) { return isLegend(id) || isCont(id) || id === 60; }
   function compat(a, b) { if (!a || !b || noEgg(a.id) || noEgg(b.id)) return false; if (a.id === 50 || b.id === 50) return a.id !== b.id || a.id !== 50; return a.sex && b.sex && a.sex !== b.sex; }
   function penGain(m, steps) { m.exp += steps * 4; while (m.lvl < 100 && m.exp >= expFor(m.id, m.lvl + 1)) { m.lvl++; } if (m.lvl >= 100) m.exp = Math.min(m.exp, expFor(m.id, 100)); refresh(m); m.hp = m.s[0]; }
   async function hatch(id, shiny) {
@@ -125,7 +125,7 @@
   var RM = { rocco: ['ROCCO', 'Champion Rocco', 'gym1', [[22, 72], [49, 72], [89, 73], [43, 73], [21, 72], [90, 75]]],
     marine: ['MARINE', 'Championne Marine', 'gym2', [[47, 72], [26, 72], [77, 73], [53, 73], [6, 74], [87, 75]]],
     braise: ['BRAISE', 'Champion Braise', 'gym3', [[42, 72], [2, 73], [52, 74], [39, 74], [3, 75], [43, 76]]] };
-  [4, 5, 6, 7, 8].forEach(function (k) { var G = GYM2[k]; RM['gym' + k] = [G.who, G.name, G.look, { 4: [[18, 74], [68, 75], [45, 76], [55, 76], [19, 77]], 5: [[30, 76], [46, 76], [79, 77], [32, 77], [65, 78]], 6: [[24, 77], [83, 77], [34, 78], [6, 78], [84, 79]], 7: [[27, 77], [47, 78], [26, 78], [77, 78], [28, 80]], 8: [[38, 79], [72, 79], [92, 79], [87, 80], [39, 80], [93, 82]] }[k]]; });
+  [4, 5, 6, 7, 8].forEach(function (k) { var G = GYM2[k]; RM['gym' + k] = [G.who, G.name, G.look, { 4: [[18, 74], [74, 75], [45, 76], [55, 76], [19, 77]], 5: [[30, 76], [46, 76], [79, 77], [32, 77], [65, 78]], 6: [[24, 77], [83, 77], [34, 78], [6, 78], [84, 79]], 7: [[27, 77], [47, 78], [26, 78], [77, 78], [28, 80]], 8: [[38, 79], [72, 79], [92, 79], [87, 80], [39, 80], [93, 82]] }[k]]; });
   async function rematch(key) { var r = RM[key]; await UI.say('Le nouveau Roi de Mistro dans mon arène… Tu viens pour une REVANCHE ? Mes monstros se sont entraînés tous les jours !', { who: r[0] });
     if (!await UI.yesno('Accepter la revanche ?')) { await UI.say('Quand tu veux. Je serai prêt.', { who: r[0] }); return; }
     if (await boss(null, r[1], r[2], r[3], 12000, 'Toujours aussi fort… Reviens quand tu veux !', { boss: 1, music: 'boss' })) { give('bonbon'); await UI.say('Tiens, un SUPER BONBON pour la peine.', { who: r[0] }); } }

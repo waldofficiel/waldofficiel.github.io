@@ -69,7 +69,7 @@
   var shown = '';
   function evShow() { var key = new Date().toDateString() + new Date().getHours(); if (shown === key || !S.party.length || MAP.inside) return; shown = key; var e = EVT();
     script(async function () { await waitMs(700); await UI.say('ÉVÉNEMENT EN COURS : ' + e.map(function (q) { return q.t + ' (' + q.d + ')'; }).join(' · ')); }); }
-  var GHOSTS = [29, 30, 70, 71, 72, 79];
+  var GHOSTS = [29, 30, 79];
   wildBattle = (function (w0) { return async function (id, lvl, o) { if (!S.party.some(function (m) { return m.hp > 0; })) return;
     var ev = EVT(), sh = false, land = !P.surf && !MAP.inside;
     ev.forEach(function (q) { if (q.k === 'jour' && land && Math.random() < .07) { id = q.id; } if (q.k === 'nuit' && land && Math.random() < .2) id = GHOSTS[Math.floor(Math.random() * GHOSTS.length)]; if (q.k === 'chroma' && Math.random() < 3 / 512) sh = true; });
@@ -120,6 +120,12 @@
       if ('=,_:'.indexOf(p0) >= 0) for (var n = 0; n < 14 && m.rows[y] && m.rows[y][x] === p0; n++) { setT(m, x, y, '.'); x += ix; y += iy; } } }); });
 })();
 // v253 : préchargement des modèles Blender des légendaires et des starters (révélation des légendaires, écran titre, ouverture)
-(function () { if (!window.MONGLB) return; [58, 59, 56, 57, 60, 75, 1, 4, 7].forEach(function (id, i) { setTimeout(function () { MONGLB.load(id, function () { }); }, 400 + i * 250); }); })();
+(function () { if (!window.MONGLB) return; [58, 59, 56, 57, 60, 103, 1, 4, 7].forEach(function (id, i) { setTimeout(function () { MONGLB.load(id, function () { }); }, 400 + i * 250); }); })();
 // Champimage (ex-Champiroi) : nouvelle vitesse de base → on recalcule les stats des sauvegardes
 (function () { var L0 = window.loadGame; if (!L0) return; window.loadGame = function () { var d = L0.apply(this, arguments); try { if (d) [].concat(d.party || [], d.box || [], (d.pen && d.pen.m) || []).forEach(function (m) { if (m && m.id === 41) refresh(m); }); } catch (e) { } return d; }; })();
+// v274 : les anciens contaminés (n°66-75) deviennent des FORMES contaminées (n°94-103) ; les n°66-75 sont 10 nouveaux monstros
+(function () { var L0 = window.loadGame; if (!L0) return; window.loadGame = function () { var d = L0.apply(this, arguments); try { if (d && !d.cfv) { d.cfv = 1;
+  var all = []; (function walk(a) { if (!a) return; if (Array.isArray(a)) a.forEach(walk); else if (typeof a === 'object' && a.id) all.push(a); })([d.party, d.box, d.pen && d.pen.m]);
+  all.forEach(function (m) { if (CF_OLD[m.id]) { m.id = CF_OLD[m.id]; try { m.s = calcStats(m); m.hp = Math.min(m.hp, m.s[0]); } catch (e) { } } });
+  ['seen', 'caught'].forEach(function (k) { var o = d[k]; if (!o) return; for (var a in CF_OLD) if (o[a]) { o[CF_OLD[a]] = o[a]; delete o[a]; } });
+} } catch (e) { } return d; }; })();

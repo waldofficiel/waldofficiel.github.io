@@ -216,7 +216,7 @@ M('arene1', { name: 'Arène de Frisette', inside: 1, floor: 'g', floorV: 0, wall
     { id: 'a1b', x: 7, y: 10, dir: 2, look: 'hiker', trainer: { name: 'Montagnard Momo', team: [[20, 10], [35, 10]], money: 200, sight: 3 }, text: 'Rocco est le plus dur de tous !', win: 'Bon… vas-y, il t\'attend.' }]
 });
 
-M('route2', { name: 'Route 2 · Bois Murmure', music: 'jungle', biome: 'jungle', battleBg: 'forest', enc: { grass: [[78, 8, 11, 10], [84, 10, 12, 4], [91, 10, 12, 2], [10, 7, 10, 20], [15, 6, 9, 15], [16, 8, 10, 10], [18, 8, 11, 15], [40, 8, 11, 15], [35, 8, 11, 15], [64, 8, 11, 10], [65, 9, 11, 3]], forest: [[17, 10, 13, 15], [29, 10, 13, 15], [46, 11, 13, 10], [40, 10, 13, 20], [16, 10, 12, 20], [31, 10, 12, 10], [48, 12, 14, 8]] }, rows: [
+M('route2', { name: 'Route 2 · Bois Murmure', music: 'jungle', biome: 'jungle', battleBg: 'forest', enc: { grass: [[66, 8, 11, 14], [74, 9, 11, 5], [78, 8, 11, 10], [84, 10, 12, 4], [91, 10, 12, 2], [10, 7, 10, 20], [15, 6, 9, 15], [16, 8, 10, 10], [18, 8, 11, 15], [40, 8, 11, 15], [35, 8, 11, 15], [64, 8, 11, 10], [65, 9, 11, 3]], forest: [[17, 10, 13, 15], [29, 10, 13, 15], [46, 11, 13, 10], [40, 10, 13, 20], [16, 10, 12, 20], [31, 10, 12, 10], [48, 12, 14, 8]] }, rows: [
   '########################################',
   '#....,,,,,......########################',
   '#....,,,,,......#,,,,##,,,,,##,,,,.....#',
@@ -242,8 +242,8 @@ M('route2', { name: 'Route 2 · Bois Murmure', music: 'jungle', biome: 'jungle',
   signs: { '3,3': 'ROUTE 2 · BOIS MURMURE\n→ Ville Lagune\nLes arbres murmurent quand on passe…' },
   npcs: [
     { id: 'r2a', x: 10, y: 9, dir: 3, look: 'kid', trainer: { name: 'Gamin Hugo', team: [[15, 8], [16, 9], [18, 10]], money: 160, sight: 4 }, text: 'J\'ai un Zappy, il fait des étincelles !', win: 'Il est tout déchargé…' },
-    { id: 'g1', x: 21, y: 7, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[66, 11], [23, 11]], money: 300, sight: 4, grunt: 1 }, text: 'Hé ! Ici c\'est le territoire des BROUILLEURS !\nTu as vu nos monstros contaminés ?', win: 'Grr… Le Masque va me tuer…', after: 'Le Masque savait exactement où le vieux rangeait l\'Orbe.\nComme s\'il avait la clé du labo… Oups, j\'ai rien dit !' },
-    { id: 'g2', x: 31, y: 11, dir: 1, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[69, 12], [66, 12]], money: 300, sight: 3, grunt: 1 }, text: 'On empoisonne la forêt pour le Projet Brouillard !', win: 'Les arbres… ils murmurent encore…' },
+    { id: 'g1', x: 21, y: 7, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[94, 11], [23, 11]], money: 300, sight: 4, grunt: 1 }, text: 'Hé ! Ici c\'est le territoire des BROUILLEURS !\nTu as vu nos monstros contaminés ?', win: 'Grr… Le Masque va me tuer…', after: 'Le Masque savait exactement où le vieux rangeait l\'Orbe.\nComme s\'il avait la clé du labo… Oups, j\'ai rien dit !' },
+    { id: 'g2', x: 31, y: 11, dir: 1, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[97, 12], [94, 12]], money: 300, sight: 3, grunt: 1 }, text: 'On empoisonne la forêt pour le Projet Brouillard !', win: 'Les arbres… ils murmurent encore…' },
     { id: 'r2b', x: 35, y: 4, dir: 2, look: 'girl', trainer: { name: 'Fille Lina', team: [[31, 12], [17, 12]], money: 180, sight: 3 }, text: 'Mon Lutinou sème des étoiles !', win: 'Plus d\'étoiles…' },
     { id: 'rival2', x: 38, y: 12, dir: 2, look: 'rival', talk: 'rival2', hideIf: 'rival2' }]
 });
@@ -304,7 +304,7 @@ M('arene2', { name: 'Arène de Lagune', inside: 1, floor: 'g', floorV: 1, wall: 
     { id: 'a2b', x: 8, y: 10, dir: 2, look: 'swim', trainer: { name: 'Nageuse Inès', team: [[65, 16], [25, 16]], money: 320, sight: 3 }, text: 'Marine est la reine des vagues !', win: 'Elle va te noyer, tu vas voir.' }]
 });
 
-M('route3', { name: 'Route 3 · Mont Zébulon', music: 'desert', biome: 'desert', enc: { grass: [[80, 15, 18, 12], [85, 16, 19, 10], [83, 16, 19, 6], [79, 17, 19, 3], [11, 15, 18, 15], [18, 15, 18, 10], [20, 16, 19, 15], [27, 16, 19, 15], [33, 16, 19, 15], [42, 16, 19, 10], [23, 16, 18, 15], [24, 18, 20, 4], [63, 16, 19, 12], [64, 17, 19, 6]], snow: [[27, 18, 21, 40], [28, 20, 22, 10], [20, 18, 21, 25], [46, 18, 21, 25]] }, rows: [
+M('route3', { name: 'Route 3 · Mont Zébulon', music: 'desert', biome: 'desert', enc: { grass: [[72, 15, 18, 14], [80, 15, 18, 12], [85, 16, 19, 10], [83, 16, 19, 6], [79, 17, 19, 3], [11, 15, 18, 15], [18, 15, 18, 10], [20, 16, 19, 15], [27, 16, 19, 15], [33, 16, 19, 15], [42, 16, 19, 10], [23, 16, 18, 15], [24, 18, 20, 4], [63, 16, 19, 12], [64, 17, 19, 6]], snow: [[27, 18, 21, 40], [28, 20, 22, 10], [20, 18, 21, 25], [46, 18, 21, 25]] }, rows: [
   'XXXXXXXXXXXXXXXXXXXXXX',
   'X.........XXXXXXXXXXXX',
   'X.........XXXXXXXXXXXX',
@@ -367,14 +367,14 @@ M('grotte', { name: 'Grotte Mistro', music: 'cave', battleBg: 'cave', dark: 1, e
   'cccOOccccccccccccccccccccccccc'],
   warps: [{ x: 3, y: 23, to: 'route3', tx: 15, ty: 4 }, { x: 4, y: 23, to: 'route3', tx: 16, ty: 4 }, { x: 29, y: 5, to: 'terres', tx: 1, ty: 13 }],
   npcs: [
-    { id: 'g3', x: 14, y: 18, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[66, 21], [68, 22]], money: 500, sight: 4, grunt: 1 }, text: 'On creuse pour trouver la Mère-Orbe !', win: 'Ma pioche est cassée…' },
+    { id: 'g3', x: 14, y: 18, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[94, 21], [96, 22]], money: 500, sight: 4, grunt: 1 }, text: 'On creuse pour trouver la Mère-Orbe !', win: 'Ma pioche est cassée…' },
     { id: 'vipere', x: 21, y: 10, dir: 2, look: 'boss', talk: 'vipere', hideIf: 'vipere' },
-    { id: 'g4', x: 26, y: 6, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[69, 23], [70, 23]], money: 500, sight: 4, grunt: 1 }, text: 'Derrière moi : les Terres Contaminées. Notre maison !', win: 'Vas-y… tu vas respirer la brume.' },
+    { id: 'g4', x: 26, y: 6, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[97, 23], [98, 23]], money: 500, sight: 4, grunt: 1 }, text: 'Derrière moi : les Terres Contaminées. Notre maison !', win: 'Vas-y… tu vas respirer la brume.' },
     { id: 'glacior', x: 3, y: 2, dir: 0, mon: 57, lvl: 56, legend: 1, showIf: 'masque', hideIf: 'got57' },
     { id: 'ctball', x: 27, y: 2, dir: 0, obj: 'ball', item: 'ct22' }]
 });
 
-M('terres', { name: 'Terres Contaminées', music: 'nox', battleBg: 'nox', tox: 1, enc: { tox: [[66, 24, 27, 22], [68, 25, 27, 12], [69, 25, 27, 12], [70, 25, 27, 12], [71, 26, 28, 6], [72, 26, 28, 8], [73, 26, 28, 8], [74, 26, 28, 8], [67, 28, 29, 3], [66, 25, 27, 9]] }, rows: [
+M('terres', { name: 'Terres Contaminées', music: 'nox', battleBg: 'nox', tox: 1, enc: { tox: [[94, 24, 27, 22], [96, 25, 27, 12], [97, 25, 27, 12], [98, 25, 27, 12], [99, 26, 28, 6], [100, 26, 28, 8], [101, 26, 28, 8], [102, 26, 28, 8], [95, 28, 29, 3], [94, 25, 27, 9]] }, rows: [
   'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
   'XxxxxxxXXXXXXX==XXXXXXXxxxxxxX',
   'XxxxxxxXX.....==.....XXxxxxxxX',
@@ -401,8 +401,8 @@ M('terres', { name: 'Terres Contaminées', music: 'nox', battleBg: 'nox', tox: 1
   signs: { '24,13': 'TERRES CONTAMINÉES\nAvant, c\'était la Prairie Dorée.\n→ Cendreville   ↑ Tour Mistro' },
   npcs: [
     { id: 'gardeTour', x: 14, y: 2, dir: 0, look: 'grunt', talk: 'gardeTour', hideIf: 'badge3' },
-    { id: 'g5', x: 6, y: 12, dir: 3, look: 'grunt', hideIf: 'fin', trainer: { name: 'Sbire Brouilleur', team: [[67, 26], [72, 26]], money: 600, sight: 4, grunt: 1 }, text: 'Respire la brume, petit. Elle rend les monstros PLUS FORTS.', win: 'Plus forts… mais plus méchants aussi…' },
-    { id: 'g6', x: 22, y: 9, dir: 2, look: 'grunt', hideIf: 'fin', trainer: { name: 'Sbire Brouilleur', team: [[73, 27], [74, 27]], money: 600, sight: 4, grunt: 1 }, text: 'Le Masque va réveiller Mastro. Et après, plus rien ne l\'arrêtera !', win: 'Tu… tu ne comprends rien…' },
+    { id: 'g5', x: 6, y: 12, dir: 3, look: 'grunt', hideIf: 'fin', trainer: { name: 'Sbire Brouilleur', team: [[95, 26], [100, 26]], money: 600, sight: 4, grunt: 1 }, text: 'Respire la brume, petit. Elle rend les monstros PLUS FORTS.', win: 'Plus forts… mais plus méchants aussi…' },
+    { id: 'g6', x: 22, y: 9, dir: 2, look: 'grunt', hideIf: 'fin', trainer: { name: 'Sbire Brouilleur', team: [[101, 27], [102, 27]], money: 600, sight: 4, grunt: 1 }, text: 'Le Masque va réveiller Mastro. Et après, plus rien ne l\'arrêtera !', win: 'Tu… tu ne comprends rien…' },
     { id: 'rescape', x: 26, y: 16, dir: 2, look: 'kid', text: 'Mon Pioupiou est devenu tout noir dans la brume…\nIl paraît que le Masque a créé un dragon avec une écaille de Mastro.' }]
 });
 M('base', { name: 'QG des Brouilleurs', inside: 1, floor: 'v', wall: 'tower', music: 'nox', battleBg: 'nox', rows: [
@@ -420,7 +420,7 @@ M('base', { name: 'QG des Brouilleurs', inside: 1, floor: 'v', wall: 'tower', mu
   'wwwwwwwOwwwwwww'],
   exitTo: ['terres', 14, 7],
   npcs: [
-    { id: 'g7', x: 4, y: 7, dir: 3, look: 'grunt', trainer: { name: 'Scientifique Brouilleur', team: [[68, 27], [71, 28]], money: 800, sight: 3, grunt: 1 }, text: 'Tu n\'as rien à faire dans notre labo !', win: 'Mes données… mes précieuses données !' },
+    { id: 'g7', x: 4, y: 7, dir: 3, look: 'grunt', trainer: { name: 'Scientifique Brouilleur', team: [[96, 27], [99, 28]], money: 800, sight: 3, grunt: 1 }, text: 'Tu n\'as rien à faire dans notre labo !', win: 'Mes données… mes précieuses données !' },
     { id: 'ordi', x: 7, y: 1, obj: 'pc', talk: 'ordiBase' },
     { id: 'ctbase', x: 13, y: 2, obj: 'ball', item: 'ct02' },
     { id: 'master', x: 1, y: 9, obj: 'ball', item: 'masterball' }]
@@ -492,7 +492,7 @@ M('tour1', { name: 'Tour Mistro · Hall', inside: 1, floor: 'v', wall: 'tower', 
   'wwwwwwwOwwwwwww'],
   exitTo: ['terres', 14, 2], upTo: ['tour2', 7, 10],
   npcs: [{ id: 'rival3', x: 7, y: 4, dir: 0, look: 'rival', talk: 'rival3', hideIf: 'rival3' },
-    { id: 'g8', x: 3, y: 9, dir: 3, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[69, 29], [72, 30]], money: 700, sight: 3, grunt: 1 }, text: 'Personne ne monte !', win: '…Monte, alors.' }]
+    { id: 'g8', x: 3, y: 9, dir: 3, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[97, 29], [100, 30]], money: 700, sight: 3, grunt: 1 }, text: 'Personne ne monte !', win: '…Monte, alors.' }]
 });
 M('tour2', { name: 'Tour Mistro · Sommet', inside: 1, floor: 'v', wall: 'tower', music: 'tower', battleBg: 'tower', rows: [
   'wwwwwwwwwwwwwww',

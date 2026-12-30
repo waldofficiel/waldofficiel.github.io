@@ -34,9 +34,9 @@ var GFX = (function () {
         '  for(int i=0;i<8;i++){float a=float(i)*.785; vec2 o=vec2(cos(a),sin(a))*b/uR; s+=S(v+o)+S(v+o*2.); w+=2.;}',
         '  c=s/w; } else { vec2 px=1./uR; vec3 nb=S(v+vec2(px.x,0.))+S(v-vec2(px.x,0.))+S(v+vec2(0.,px.y))+S(v-vec2(0.,px.y)); c=clamp(c+(c-nb*.25)*.45,0.,1.); }',
         // occlusion ambiante (Élevé / Max) : coins, pieds des murs et contact des persos plus sombres
-        ' if(uQ>.5){ float dc=Z(v); if(dc<uNF.y*.9){ float ao=0.; float rr=min(26.,9./dc*18.); for(int i=0;i<16;i++){ if(uQ<1.5&&i>=8) break; float a=float(i)*2.39996+fract(sin(dot(v,vec2(12.9,78.2)))*43758.)*6.28; float rad=rr*(.35+.65*fract(float(i)*.618)); float ds=Z(v+vec2(cos(a),sin(a))*rad/uR); float dd=dc-ds; ao+=smoothstep(.02,.35,dd)*(1.-smoothstep(.6,2.2,dd)); } ao/=uQ<1.5?8.:16.; c*=1.-ao*(uQ<1.5?.42:.55); } }',
+        ' if(uQ>.5){ float dc=Z(v); if(dc<uNF.y*.9){ float ao=0.; float rr=min(22.,9./dc*16.); float zx=(Z(v+vec2(1.,0.)/uR)-Z(v-vec2(1.,0.)/uR))*.5, zy=(Z(v+vec2(0.,1.)/uR)-Z(v-vec2(0.,1.)/uR))*.5; for(int i=0;i<16;i++){ if(uQ<1.5&&i>=8) break; float a=float(i)*2.39996+uQ; float rad=rr*(.35+.65*fract(float(i)*.618)); vec2 o=vec2(cos(a),sin(a))*rad; float ds=Z(v+o/uR); float dd=(dc+o.x*zx+o.y*zy)-ds; ao+=smoothstep(.06*(1.+dc*.03),.45,dd)*(1.-smoothstep(.7,2.,dd)); } ao/=uQ<1.5?8.:16.; c*=1.-ao*(uQ<1.5?.3:.38); } }',
         // halo lumineux doux (bloom) sur 2 anneaux
-        ' vec3 gl=vec3(0.); for(int j=0;j<8;j++){float a2=float(j)*.785+.39; vec2 o2=vec2(cos(a2),sin(a2))/uR; gl+=max(S(v+o2*6.)-vec3(.84),vec3(0.))+max(S(v+o2*15.)-vec3(.8),vec3(0.))*.7;} c+=gl*.1*uBloom; if(uQ>1.5){ vec3 g3=vec3(0.); for(int j=0;j<12;j++){float a3=float(j)*.5236; g3+=max(S(v+vec2(cos(a3),sin(a3))/uR*30.)-vec3(.78),vec3(0.));} c+=g3*.05*uBloom; vec2 dq=(v-.5)*.0025; c.r=mix(c.r,S(v+dq).r,.5*smoothstep(.3,.75,length(v-.5))); c.b=mix(c.b,S(v-dq).b,.5*smoothstep(.3,.75,length(v-.5))); }',
+        ' vec3 gl=vec3(0.); for(int j=0;j<8;j++){float a2=float(j)*.785+.39; vec2 o2=vec2(cos(a2),sin(a2))/uR; gl+=max(S(v+o2*6.)-vec3(.84),vec3(0.))+max(S(v+o2*15.)-vec3(.8),vec3(0.))*.7;} c+=gl*.1*uBloom; if(uQ>1.5){ vec3 g3=vec3(0.); for(int j=0;j<12;j++){float a3=float(j)*.5236; g3+=max(S(v+vec2(cos(a3),sin(a3))/uR*30.)-vec3(.78),vec3(0.));} c+=g3*.05*uBloom; vec2 dq=(v-.5)*.0012; c.r=mix(c.r,S(v+dq).r,.5*smoothstep(.3,.75,length(v-.5))); c.b=mix(c.b,S(v-dq).b,.5*smoothstep(.3,.75,length(v-.5))); }',
         // rayons de lumière qui descendent du soleil
         ' if(uRay>.01){ vec2 dv=(uSun-v)/14.; vec2 p=v; float il=1., ry=0.; for(int k=0;k<14;k++){ p+=dv; vec3 q=S(p); ry+=max(dot(q,vec3(.3,.59,.11))-.8,0.)*il; il*=.9;} c+=vec3(1.,.9,.72)*ry*.16*uRay*smoothstep(1.4,.2,length(v-uSun)); }',
         // étalonnage : ombres légèrement violettes, lumières chaudes, couleurs plus vives
@@ -550,7 +550,7 @@ var GFX = (function () {
     var g = new T.Group(), mat, sp;
     if (look && !isMon) { var ch = chibi(look); g.add(ch); g.add(blob()); g.userData = { chibi: ch, rig: ch.userData.rig }; world.add(g); chars[id] = g; return g; }
     if (isMon) { // monstro posé sur la carte (légendaires) : vrai modèle 3D animé + aura
-      var mid = typeof isMon === 'number' ? isMon : 1, mdl = MON3D.build(mid, false), lg = (isLegend(mid) || mid === 75), sc = lg ? 2.1 : 1.2; mdl.scale.setScalar(sc); g.add(mdl); g.add(blob());
+      var mid = typeof isMon === 'number' ? isMon : 1, mdl = MON3D.build(mid, false), lg = (isLegend(mid) || mid === 103), sc = lg ? 2.1 : 1.2; mdl.scale.setScalar(sc); g.add(mdl); g.add(blob());
       if (lg) { var aura = new T.Mesh(G('aura', function () { return new T.RingGeometry(.9, 1.25, 48); }), new T.MeshBasicMaterial({ color: mid === 58 ? 0xc02060 : mid === 57 ? 0x80e0ff : mid === 56 ? 0xffe060 : 0xffa0f0, transparent: true, opacity: .45, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); aura.rotation.x = -Math.PI / 2; aura.position.y = .05; g.add(aura); g.userData.aura2 = aura;
         // SANCTUAIRE MYSTIQUE : dalle gravée, cristaux qui brillent, particules qui montent
         var col = mid === 58 ? 0xff3060 : mid === 57 ? 0x80e0ff : mid === 56 ? 0xffe060 : mid === 60 ? 0xffffff : 0xffa0f0;
@@ -1136,7 +1136,7 @@ var GFX = (function () {
     var s = side === 'foe' ? B.foe : B.me;
     if (s.userData.model) { s.remove(s.userData.model); s.userData.model = null; }
     var mdl = MON3D.build(id, shiny), rig = mdl.userData.rig; s.add(mdl); s.userData.model = mdl; s.userData.rig = rig; s.userData.opNow = 1;
-    var leg = (isLegend(id) && id !== 60) || id === 75; s.userData.leg = leg || id === 60; s.userData.id = id; s.userData.side = side;
+    var leg = (isLegend(id) && id !== 60) || id === 103; s.userData.leg = leg || id === 60; s.userData.id = id; s.userData.side = side;
     s.userData.an = { s: 1, fly: rig.fly, hop: rig.hop, sq: .5 }; s.userData.ph = Math.random() * 6;
     var w = side === 'foe' ? 3.5 : 2.9; if (leg) w *= 1.15; if (B.duo) w *= .78;
     s.scale.set(w, w, w); s.userData.w = w;
@@ -1146,7 +1146,7 @@ var GFX = (function () {
     rig.onSculpt = function () { if (s.userData.rig !== rig) return; var f2 = fitW(mdl, rig, w0, PX[0], PX[1], s.userData.yaw, leg); s.userData.w = f2.w; placeSpr(s, PX[0] + f2.dx, PX[1], f2.w); }; var w0 = side === 'foe' ? 3.5 : 2.9; if (leg) w0 *= 1.15; if (B.duo) w0 *= .78;
     s.visible = false; s.userData.sh.visible = false; // caché : enter()/arrive() le montrent avec leur animation
     if (s.userData.aura) { battle.remove(s.userData.aura); s.userData.aura = null; }
-    var LGC = { 56: 0xffd840, 57: 0x90e8ff, 58: 0xff2848, 59: 0xffa8f0, 60: 0xc890ff, 75: 0x90ff50, 87: 0x40d8ff, 90: 0xffb050, 93: 0x40ffb0 }[id];
+    var LGC = { 56: 0xffd840, 57: 0x90e8ff, 58: 0xff2848, 59: 0xffa8f0, 60: 0xc890ff, 103: 0x90ff50, 87: 0x40d8ff, 90: 0xffb050, 93: 0x40ffb0 }[id];
     if (LGC) s.userData.aura = legAura(s, LGC, w);
     else if (window.isCont && isCont(id)) { var A = s.userData.aura = legAura(s, 0x90ff50, w); A.userData.beam.visible = false; A.userData.ring2.visible = false; A.userData.tox = 1; } // monstro contaminé : halo toxique vert + bulles violettes
   }

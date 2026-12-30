@@ -251,7 +251,7 @@ async function dexNew(id) {
     // fiche
     UI.box(330, 70, 296, 392, 'light');
     if (isCont(id)) contBand(c, 330, 70, 296, t);
-    UI.txt('N° ' + ('00' + id).slice(-3), 350, 90, '#2a6ac0', 13);
+    UI.txt('N° ' + dexNo(id), 350, 90, '#2a6ac0', 13); if (isCont(id)) UI.txt('Forme contaminée', 600, 90, '#5a9a10', 11, 'right');
     UI.txt(s[0].toUpperCase(), 350, 116, '#1a1a2e', 18);
     s[1].forEach(function (ty, j) { UI.typeTag(ty, 350 + j * 116, 150, 108); });
     UI.txt('Taille : ' + hh + ' m', 350, 182, '#3a3a50', 11); UI.txt('Poids : ' + ww + ' kg', 350, 202, '#3a3a50', 11);
@@ -269,27 +269,28 @@ function contBand(c, x, y, w, t) {
 }
 // ------------------------------------------------ Monstrodex
 async function dex() {
-  var i = 1;
+  var DL = []; for (var q = 1; q <= NDEX; q++) { DL.push(q); for (var cid in CONT) if (CONT[cid] === q) DL.push(+cid); }
+  var N = DL.length, j = 0, i = 1;
   while (true) {
     var r = await layerP(function (c) {
       bg(c, '#3a0a1a', '#12040a');
-      var seen = Object.keys(S.seen).length, got = Object.keys(S.caught).length;
+      var seen = Object.keys(S.seen).filter(function (k) { return k <= NDEX; }).length, got = Object.keys(S.caught).filter(function (k) { return k <= NDEX; }).length;
       UI.box(14, 12, 612, 44, 'dark'); UI.txt('MONSTRODEX', 32, 26, '#ff6fb0', 14); UI.txt('Vus ' + seen + '   Pris ' + got + ' / ' + NDEX, 606, 26, '#fff', 12, 'right');
       UI.box(14, 64, 300, 404, 'light');
-      for (var k = -4; k <= 4; k++) { var id = i + k; if (id < 1 || id > NDEX) continue; var y = 250 + k * 44; var vis = S.seen[id]; UI.txt(('00' + id).slice(-3) + ' ' + (vis ? SP[id][0] : '?????'), 50, y, k === 0 ? '#e0307a' : '#2a1a3a', 12); if (vis && isCont(id)) UI.txt('☣', 262, y, '#5a9a10', 13); if (S.caught[id]) miniBall(c, 292, y + 6, 6, 1); }
+      i = DL[j]; for (var k = -4; k <= 4; k++) { var jj = j + k; if (jj < 0 || jj >= N) continue; var id = DL[jj]; var y = 250 + k * 44; var vis = S.seen[id]; UI.txt(dexNo(id) + ' ' + (vis ? SP[id][0] : '?????'), 50, y, k === 0 ? '#e0307a' : (isCont(id) ? '#3a6a10' : '#2a1a3a'), 12); if (vis && isCont(id)) UI.txt('☣', 262, y, '#5a9a10', 13); if (S.caught[id]) miniBall(c, 292, y + 6, 6, 1); }
       UI.arrow(28, 250, '#e0307a');
       UI.box(322, 64, 304, 404, 'dark');
       var s = SP[i];
       if (S.seen[i]) {
         c.save(); if (!S.caught[i]) c.filter = 'brightness(0)'; UI.img(S.caught[i] ? GFX.monLive(i, false) : GFX.monPic(i), 374, 76, 200, 200, true); c.restore();
         if (isCont(i)) contBand(c, 322, 64, 304, 0);
-        UI.txt(s[0], 474, 282, '#fff', 14, 'center');
-        s[1].forEach(function (t, k) { UI.typeTag(t, 360 + k * 116, 306, 108); });
+        UI.txt(s[0], 474, 282, '#fff', 14, 'center'); if (isCont(i)) UI.txt('Forme contaminée', 474, 298, '#b0ff40', 10, 'center');
+        s[1].forEach(function (t, k) { UI.typeTag(t, 360 + k * 116, isCont(i) ? 312 : 306, 108); });
         if (S.caught[i]) UI.wrap(s[6], 24).slice(0, 7).forEach(function (l, k) { UI.txt(l, 336, 336 + k * 18, isCont(i) ? '#d8ffb0' : '#e8d8f8', 10); });
         else UI.txt('Attrape-le pour en savoir plus !', 474, 360, '#c0a0e0', 10, 'center');
       } else UI.txt('???', 474, 200, '#806090', 30, 'center');
     }, function (b) {
-      if (b === 'up') i = i > 1 ? i - 1 : NDEX; else if (b === 'down') i = i < NDEX ? i + 1 : 1; else if (b === 'left') i = Math.max(1, i - 8); else if (b === 'right') i = Math.min(NDEX, i + 8);
+      if (b === 'up') j = j > 0 ? j - 1 : N - 1; else if (b === 'down') j = j < N - 1 ? j + 1 : 0; else if (b === 'left') j = Math.max(0, j - 8); else if (b === 'right') j = Math.min(N - 1, j + 8);
       else if (b === 'b' || b === 'a') { SND.back(); return 1; } SND.tick();
     });
     return;

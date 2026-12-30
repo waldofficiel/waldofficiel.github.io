@@ -44,14 +44,14 @@ async function runBattle(o) {
   foeTeam.forEach(function (m) { S.seen[m.id] = 1; });
   BB = { F: fighter(foeTeam[0], 'foe'), P: null, wild: wild, tr: tr, part: {}, runs: 0, trainerParty: wild ? null : foeTeam, evo: [], over: null };
   var hud = UI.push(hudLayer());
-  SND.music(o.music || (wild ? (isLegend(foeTeam[0].id) || foeTeam[0].id === 75 ? 'legend' : 'battle') : (tr.boss ? (/Dylan/.test(tr.name) ? 'rival' : 'boss') : 'battle')));
-  var LG = wild && (isLegend(foeTeam[0].id) || foeTeam[0].id === 75);
+  SND.music(o.music || (wild ? (isLegend(foeTeam[0].id) || foeTeam[0].id === 103 ? 'legend' : 'battle') : (tr.boss ? (/Dylan/.test(tr.name) ? 'rival' : 'boss') : 'battle')));
+  var LG = wild && (isLegend(foeTeam[0].id) || foeTeam[0].id === 103);
   await transition(LG ? 'legend' : wild ? 'wild' : 'trainer');
   if (LG) await legendReveal(foeTeam[0].id);
   GFX.battleSetup(o.bg || 'route');
   GFX.setMon('foe', foeTeam[0].id, foeTeam[0].shiny);
   if (!wild) { GFX.hideMon('foe'); GFX.setTrainer(tr.look, tr.look2); }
-  if (wild) { try { await GFX.trainerWait(['hero'], 2500); } catch (e) { } GFX.wildIntro(); await GFX.arrive('foe'); SND.cry(foeTeam[0].id); BB.F.shown = true; GFX.monClose('foe'); await bmsg((isLegend(foeTeam[0].id) ? 'Le légendaire ' : 'Un ') + SP[foeTeam[0].id][0].toUpperCase() + (isLegend(foeTeam[0].id) ? ' attaque !' : ' sauvage apparaît !')); if (isCont(foeTeam[0].id)) await bmsg('☣ C\'est un monstro CONTAMINÉ, créé par les Brouilleurs à partir d\'un ' + SP[CONT[foeTeam[0].id]][0].toUpperCase() + ' !'); if (foeTeam[0].shiny) await bmsg('Il brille de mille feux ! ✨'); GFX.shotOff(); }
+  if (wild) { try { await GFX.trainerWait(['hero'], 2500); } catch (e) { } GFX.wildIntro(); await GFX.arrive('foe'); SND.cry(foeTeam[0].id); BB.F.shown = true; GFX.monClose('foe'); await bmsg((isLegend(foeTeam[0].id) ? 'Le légendaire ' : 'Un ') + SP[foeTeam[0].id][0].toUpperCase() + (isLegend(foeTeam[0].id) ? ' attaque !' : ' sauvage apparaît !')); if (isCont(foeTeam[0].id)) await bmsg('☣ C\'est la FORME CONTAMINÉE de ' + SP[foeTeam[0].id][0].toUpperCase() + ', fabriquée par les Brouilleurs !'); if (foeTeam[0].shiny) await bmsg('Il brille de mille feux ! ✨'); GFX.shotOff(); }
   else {
     await GFX.trainerIntro(tr, !!tr.boss); var tb = UI.push(teamBars(foeTeam.length, S.party.length)); await bmsg(tr.name + ' veut se battre !'); UI.remove(tb); await GFX.stageEnd();
     await GFX.trainerShow(); await bmsg(tr.name + ' envoie ' + SP[foeTeam[0].id][0].toUpperCase() + ' !'); await GFX.trainerOut();
@@ -398,7 +398,7 @@ async function useItemBattle(it, target) {
       SND.caught(); SND.music('catch'); var m = BB.F.m, newOne = !S.caught[m.id]; S.caught[m.id] = 1; m.st = null;
       await bmsg('Et hop ! ' + SP[m.id][0].toUpperCase() + ' est capturé !');
       if (newOne) { await bmsg('Les données de ' + SP[m.id][0].toUpperCase() + ' sont ajoutées au MONSTRODEX !'); await dexNew(m.id); }
-      if (isLegend(m.id) || m.id === 75) S.flags['got' + m.id] = 1;
+      if (isLegend(m.id) || m.id === 103) S.flags['got' + m.id] = 1;
       await toBox(m, bmsg);
       GFX.ballHide(); BB.over = 'caught'; return;
     }

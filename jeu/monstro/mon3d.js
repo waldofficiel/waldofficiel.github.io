@@ -588,7 +588,7 @@ var MON3D = (function () {
       return Object.assign(r3, { st: 'glow', iris: '#f8d030', mouth: 'roar', blush: false }); }
     if (id === 59) { var r4 = TPL.biped(rig, root, c, ['crown', 'tail', 'hairlong'], { big: 1.3 }); wings(rig, rig.body, 'fairy', .24, .75, -.1, 1.2, rig.M, c); rig.fly = 1; return Object.assign(r4, { st: 'cute', iris: '#c070f0', mouth: 'small' }); }
     if (id === 60) { var bd = grp(root, 0, .2, 0); rig.body = bd; var B = E(bd, toon('#ffffff', { map: bodyTex('#101020', '#f040c0', 'fur', null, false), em: '#300020', ei: .3 }), 0, .3, 0, .26, .26, .26); rig.B = B; rig.H = B; var rg = new T.Mesh(G('ringb', function () { return new T.TorusGeometry(1, .05, 8, 40); }), toon('#f040c0', { em: '#f040c0', ei: 1 })); rg.scale.setScalar(.42); rg.position.y = .3; rg.rotation.x = 1.2; bd.add(rg); P(rig, 'spin', rg, 1); var rg2 = rg.clone(); rg2.material = toon('#40f0ff', { em: '#40f0ff', ei: 1 }); rg2.rotation.x = 1.9; rg2.rotation.y = .6; bd.add(rg2); P(rig, 'spin', rg2, -1); [-1, 1].forEach(function (s) { horn(bd, toon('#f040c0'), s * .12, .5, 0, .2, .03, s, 1.3); }); wings(rig, bd, 'bat', .2, .35, -.1, .45, rig.M, c); rig.fly = 1.2; return { head: B, body: B, st: 'glow', iris: '#40f0ff', mouth: 'small', blush: false }; }
-    if (id === 75) { var bd2 = grp(root, 0, .3, 0); rig.body = bd2; var B2 = E(bd2, toon('#ffffff', { map: bodyTex('#101a10', '#b0ff40', 'scale', null, false) }), 0, .5, 0, .4, .36, .38); rig.B = B2; rig.H = B2; for (var t = 0; t < 8; t++) { var a = t / 8 * 6.283, tg = grp(bd2, Math.cos(a) * .3, .25, Math.sin(a) * .3); tg.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); chain(rig, tg, 5, .12, .07, .02, toon('#203020'), 'tent', null); } [-1, 1].forEach(function (s) { horn(bd2, toon('#a040f0', { em: '#6020a0', ei: .4 }), s * .2, .8, 0, .35, .06, s, 1.2); }); rig.fly = 1; return { head: B2, body: B2, st: 'glow', iris: '#b0ff40', mouth: 'roar', blush: false, gap: .4 }; }
+    if (id === 999) { var bd2 = grp(root, 0, .3, 0); rig.body = bd2; var B2 = E(bd2, toon('#ffffff', { map: bodyTex('#101a10', '#b0ff40', 'scale', null, false) }), 0, .5, 0, .4, .36, .38); rig.B = B2; rig.H = B2; for (var t = 0; t < 8; t++) { var a = t / 8 * 6.283, tg = grp(bd2, Math.cos(a) * .3, .25, Math.sin(a) * .3); tg.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); chain(rig, tg, 5, .12, .07, .02, toon('#203020'), 'tent', null); } [-1, 1].forEach(function (s) { horn(bd2, toon('#a040f0', { em: '#6020a0', ei: .4 }), s * .2, .8, 0, .35, .06, s, 1.2); }); rig.fly = 1; return { head: B2, body: B2, st: 'glow', iris: '#b0ff40', mouth: 'roar', blush: false, gap: .4 }; }
     return null; }
 
   // ================================================================== CONSTRUCTION
@@ -2265,8 +2265,9 @@ var MON3D = (function () {
       for (var k = 0; k < FURN; k++) { var mt = furMat(o.material, k, o.isSkinnedMesh, w), sm; if (o.isSkinnedMesh) { sm = new T.SkinnedMesh(o.geometry, mt); sm.bind(o.skeleton, o.bindMatrix); } else sm = new T.Mesh(o.geometry, mt);
         sm.userData.fshell = 1; sm.raycast = function () { }; sm.castShadow = false; sm.frustumCulled = false; sm.renderOrder = 1; mt.depthWrite = false;
         if (o.isSkinnedMesh) { o.parent.add(sm); sm.position.copy(o.position); sm.quaternion.copy(o.quaternion); sm.scale.copy(o.scale); } else o.add(sm); } }); }
+  for (var q = 66; q <= 75; q++) delete CUSB[q]; // n°66-75 = nouveaux monstros (modèles Blender), plus les anciens contaminés
   function build(id, shiny) {
-    var id0 = id; if (window.CONT && CONT[id] && id !== 75) id = CONT[id]; // contaminé : en attendant son modèle, on montre le vrai monstro
+    var id0 = id; if (window.CONT && CONT[id]) id = CONT[id]; // contaminé : en attendant son modèle, on montre le vrai monstro
     var d = (SP[id] && SP[id][7]) || {}, c = pal(id, shiny), f = d.f || [], root = new T.Group(), rig = { id: id, parts: [], eyes: [], mouths: [], hands: [], mats: [], fly: 0, hop: 0, M: null };
     CUR = rig; rig.M = mats(c, d.tx ? f.concat([d.tx]) : f, d.b);
     var stg = stageOf(id), o = { big: (1 + stg * .1) * (has(f, 'big') ? 1.08 : 1) }, fo = null;
@@ -2297,7 +2298,7 @@ var MON3D = (function () {
     // normalisation : pieds au sol, centré, hauteur cible
     root.updateMatrixWorld(true); var bb = new T.Box3(); root.traverse(function (o) { if (o.isMesh && !o.userData.outline && !o.userData.nobb) bb.expandByObject(o); });
     var h = bb.max.y - bb.min.y, target = d.b === 'legend' || d.b === 'ultra' ? 1.25 : (d.draw ? [.62, .8, 1.02][d.st || 0] || .7 : .62 + stg * .14 + (has(f, 'big') ? .06 : 0));
-    if (id === 60) target = .7; if (id === 75) target = 1.3;
+    if (id === 60) target = .7; if (id === 999) target = 1.3;
     var k = target / Math.max(.2, h), cx = (bb.max.x + bb.min.x) / 2, cz = (bb.max.z + bb.min.z) / 2;
     var inner = new T.Group(); while (root.children.length) inner.add(root.children[0]); inner.scale.setScalar(k); inner.position.set(-cx * k, -bb.min.y * k + (rig.fly ? .12 : 0), -cz * k); root.add(inner);
     rig.root = inner; rig.h = target; rig.base = inner.position.clone(); rig.parts.forEach(function (p) { p.r0 = p.o.rotation.clone(); p.p0 = p.o.position.clone(); p.s0 = p.o.scale.clone(); });
@@ -2390,7 +2391,7 @@ var MON3D = (function () {
     if (!LIVE || LIVE.key !== lk) { if (LIVE && !LIVEC[LIVE.key]) { LIVE.rt.dispose(); } var nk = Object.keys(LIVEC); if (nk.length > 3) { LIVEC[nk[0]].rt.dispose(); delete LIVEC[nk[0]]; } var sc = new T.Scene(), cam = new T.PerspectiveCamera(24, 1, .1, 50); sc.add(new T.HemisphereLight(0xffffff, 0x9090b0, .85)); var dl = new T.DirectionalLight(0xffffff, .95); dl.position.set(2, 4, 5); sc.add(dl);
       var g = build(id, shiny), rig = g.userData.rig; sc.add(g); var hh = rig.h; fitCam(cam, g, rig, true); rig.onSculpt = function () { try { fitCam(cam, g, rig, true); } catch (e) { } };
       // légendaires : halo qui respire, anneau de runes et étincelles qui tournent autour
-      var LGC = { 56: 0xffd840, 57: 0x90e8ff, 58: 0xff2848, 59: 0xffa8f0, 60: 0xc890ff, 75: 0x90ff50, 87: 0x40d8ff, 90: 0xffb050, 93: 0x40ffb0 }[id], aur = null;
+      var LGC = { 56: 0xffd840, 57: 0x90e8ff, 58: 0xff2848, 59: 0xffa8f0, 60: 0xc890ff, 103: 0x90ff50, 87: 0x40d8ff, 90: 0xffb050, 93: 0x40ffb0 }[id], aur = null;
       if (LGC) { aur = new T.Group(); var gc = cv(128, 128), gx = gc.getContext('2d'), col = new T.Color(LGC), cs = 'rgba(' + (col.r * 255 | 0) + ',' + (col.g * 255 | 0) + ',' + (col.b * 255 | 0) + ',';
         var rg = gx.createRadialGradient(64, 64, 4, 64, 64, 64); rg.addColorStop(0, cs + '.75)'); rg.addColorStop(.45, cs + '.28)'); rg.addColorStop(1, cs + '0)'); gx.fillStyle = rg; gx.fillRect(0, 0, 128, 128);
         var halo = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(gc), depthWrite: false, transparent: true })); halo.scale.setScalar(hh * 2.4); halo.position.set(0, hh * .5, -hh * .6); aur.add(halo); aur.userData.halo = halo;
