@@ -5,6 +5,11 @@ Fait le 31/12 avant 15h47 :
 - [x] v296 : cheveux qui passaient à travers les casquettes des chibis, bandeau découpé dans la forme des cheveux, bords arrondis pour TOUS les sols (plus de carrés d'herbe), Cendreville : falaises et sol extérieur en cendre/roche (captures regardées, allmaps 20/20, passages 34/34)
 
 ## PRIORITÉ 1 : CARTES VRAIMENT RÉUNIES
+ÉTAT (31/12 ~18h, branche refonte-monde, pas encore publié) :
+- Fait dans gfx.js : `WR` (une fiche par carte extérieure : groupe complet, état isolé `ctx`, position fixe par rapport à la carte courante), `loadMap0G` = générateur (construction en tranches, `TB()`), `recStep` (étapes build → npc → upload (initTexture + rendu 4×4 de chaque maillage) → compile), `wTick` (3 ms max par image, carte la plus proche d'abord, libération en tranches `WFREE`), `switchTo` (décale tout : groupes, persos, caméra ; PNJ renommés `id@carte`), `ghostMap` supprimé, portails une seule fois (carte au plus petit nom), horizon sans montagnes dans les voisines, sol peint PAR MORCEAUX 8×8 (`groundCanvasG` renvoie {TS, ch:[[cx,cy,cw,ch,canvas]]}), normales du relief calculées (pas de couture).
+- main.js : `crossMap` (pas normal, aucun snap) appelé via `SEAMX` dans `enterMap` (garde les ajouts de fin.js / region2.js / secrets.js), `npcSetup`, `prepNpcDef`.
+- MESURES (test /tmp/run.py : le héros court sans s'arrêter, CPU ×4, temps de calcul hors rendu three.js) : avant ville3→route4 393 ms, ville4→route5 364 ms. Après : ville4→route5 max 13,3 ms (0 image > 16 ms), ville1→route1 15,9 ms (0), ville3→route4 28 ms (2, avant le sol par morceaux), route5→ville4 30 ms (2, idem). Saut de caméra au passage : 0,003 (0 = aucun ; lissage normal en course 0,24). Le RENDU three.js seul dépasse 16 ms en swiftshader ×4 (pas mesurable ici sans GPU).
+- RESTE : test en courant sur TOUS les passages dans les 2 sens (long : ~4 min par passage en rendu logiciel) ; vérifier sortie de bâtiment → dehors (cartes gardées cachées), arbres qui cachent le héros au bord des cartes.
 Mesures v294 : ville3→route4 393 ms au 1er passage, 72-79 ensuite ; ville4→route5 364 ms puis 53-57. Saut d'une case (enterMap avec P.moving = 0 puis follow snap). ghostMap = copie décorative 14 cases ; loadMap détruit/reconstruit tout.
 - [ ] Chaque carte extérieure = un THREE.Group complet construit une fois, à sa position fixe dans le monde (m.edge, dx, dy). Supprimer ghostMap.
 - [ ] Passer la limite ne construit ni ne détruit RIEN : seule la carte logique change (MAP, S.map, coordonnées, PNJ actifs, rencontres, musique).
@@ -16,7 +21,10 @@ Mesures v294 : ville3→route4 393 ms au 1er passage, 72-79 ensuite ; ville4→r
 - [ ] Fondu au noir seulement pour grottes, bâtiments, arènes, tour, Ligue.
 - [ ] TEST en courant sans s'arrêter, tous les passages, 2 sens, 1er passage compris : aucune image > 16 ms de calcul, même CPU ralenti ×4, aucun saut de caméra. Donner temps avant/après.
 
-## PRIORITÉ 2 : ASPECT DES 103 MONSTROS (Blender : /opt/bpyenv OK, bpy 5.3.1 ; scripts outils/monstro-blender/)
+## PRIORITÉ 2 : ASPECT DES 103 MONSTROS
+ÉTAT : Spectrouille 30 + forme contaminée 99 corrigés (chapeau d'un bloc, cape aux épaules, plus de cornes à travers le chapeau : contam.py saute les cornes s'il y a une matière 'hat'). NB : Spectrouille = n°30 dans data.js (le n°45 de la capture est l'ordre du Monstrodex) ; sa forme contaminée = 99. Piafou 11 corrigé (plumes collées à la vraie peau `snapS`/`coatS` dans bird.py, ruban dans le dos, paupières) ; Aiglator 12 réexporté (pas de régression). Images avant/après : /tmp/spect_avant.jpg, /tmp/spect_apres2.jpg, /tmp/spect99b.jpg, /tmp/piafou_avant.jpg, /tmp/piafou_apres.jpg.
+OUTILS : /tmp/angles.py <ids> <sortie> [zoom] (8 angles × repos + 3 moments d'attaque), /tmp/sheets.py (planches de 4), site/t_acc.html + /tmp/acc.py (test auto : traversée par la peau + pièce qui flotte, par matière, 4 images d'animation).
+DÉFAUTS VUS (à corriger) : Daymondes 6 = bandeau en anneau qui flotte autour de la tête + bouts du nœud détachés (à refaire collé au crâne, nœud derrière) ; Champimage 41 = le bâton traverse le bord du chapeau-champignon. (Blender : /opt/bpyenv OK, bpy 5.3.1 ; scripts outils/monstro-blender/)
 - [ ] Spectrouille (45) : chapeau d'un seul bloc posé SUR la tête (plus de violet entre bord et haut), cape attachée au cou qui tombe dans le dos (plus de boule rouge/noire). Puis contam.py → 97.
 - [ ] Piafou : plumes du poitrail et de l'aile décollées, regard trop fixe.
 - [ ] Captures des 103 : face, dos, 2 côtés, 3/4, repos + plusieurs moments d'attaque, VRAIE caméra de combat (côté joueur ET ennemi) + fiche.
