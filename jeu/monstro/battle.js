@@ -10,7 +10,8 @@ function hudLayer() {
       if (!BB) return;
       [['foe', BB.F], ['me', BB.P]].forEach(function (e) {
         var side = e[0], b = e[1]; if (!b || !b.shown) return; var m = b.m;
-        b.dhp += (m.hp - b.dhp) * Math.min(1, dt * 6); if (Math.abs(m.hp - b.dhp) < .5) b.dhp = m.hp;
+        var pre = b.dhp; b.dhp += (m.hp - b.dhp) * Math.min(1, dt * 6); if (Math.abs(m.hp - b.dhp) < .5) b.dhp = m.hp;
+        if (Math.abs(b.dhp - pre) > .02) { b._snd = (b._snd || 0) - dt; if (b._snd <= 0) { b._snd = .07; try { SND.hpTick(b.dhp < pre ? -1 : 1, b.dhp / m.s[0]); } catch (e2) { } } } // bruit de la barre de PV qui baisse / remonte
         var bx = side === 'foe' ? -90 : 408, by = side === 'foe' ? 16 : 252, w = 326, h = side === 'foe' ? 78 : 104;
         UI.box(bx, by, w, h, 'light');
         UI.txt(monName(m).toUpperCase(), bx + 18, by + 14, '#2a1a3a', 15);
@@ -246,7 +247,7 @@ async function useMove(A, D, mv, first) {
   }
   if (hits > 1) await bmsg('Touché ' + n + ' fois !');
   if (last.eff > 1) await bmsg('C\'est super efficace !'); else if (last.eff < 1) await bmsg('Ce n\'est pas très efficace…');
-  if (e.drain && total) { A.m.hp = Math.min(A.m.s[0], A.m.hp + Math.max(1, Math.floor(total * e.drain))); await bmsg(nm(D) + ' a perdu de l\'énergie !'); }
+  if (e.drain && total) { A.m.hp = Math.min(A.m.s[0], A.m.hp + Math.max(1, Math.floor(total * e.drain))); try { SND.drainHeal(); } catch (e3) { } try { GFX.heal(A.side); } catch (e4) { } await bmsg(nm(D) + ' a perdu de l\'énergie !'); }
   if (e.heal2 && total) { A.m.hp = Math.min(A.m.s[0], A.m.hp + Math.floor(A.m.s[0] * e.heal2)); await bmsg('Une lumière douce soigne ' + nm(A) + ' !'); }
   if (e.recoil && total) { A.m.hp = Math.max(0, A.m.hp - Math.max(1, Math.floor(total * e.recoil))); await waitHP(A); await bmsg(nm(A) + ' se blesse avec le contrecoup !'); }
   if (D.m.hp > 0) {

@@ -28,7 +28,7 @@ function blocked(x, y, forPlayer) {
   if (BLOCK.indexOf(t) >= 0) return true;
   return !!npcAt(x, y);
 }
-function npcVisible(d) { if (d.id === 'voyageur' && !(S.retour && S.retour[0] === 'ville2')) return false; if (d.id === 'vendeur' && S.retour && MAPS[S.retour[0]] && MAPS[S.retour[0]].hasShop) return false; if (d.hideIf && F(d.hideIf)) return false; if (d.showIf && !F(d.showIf)) return false; if (d.obj === 'ball' && F('item_' + MAP.id + d.id)) return false; if (d.after58 && !F('fin')) return false; return true; }
+function npcVisible(d) { if (F('fled_' + d.id)) return false; if (d.id === 'voyageur' && !(S.retour && S.retour[0] === 'ville2')) return false; if (d.id === 'vendeur' && S.retour && MAPS[S.retour[0]] && MAPS[S.retour[0]].hasShop) return false; if (d.hideIf && F(d.hideIf)) return false; if (d.showIf && !F(d.showIf)) return false; if (d.obj === 'ball' && F('item_' + MAP.id + d.id)) return false; if (d.after58 && !F('fin')) return false; return true; }
 function enterMap(id, x, y, dir) {
   MAP = MAPS[id]; S.map = id; P.x = x; P.y = y; if (dir !== undefined) P.dir = dir; P.moving = 0; P.surf = tileAt(x, y) === '~';
   NPC = {};
@@ -203,6 +203,8 @@ async function trainerBattle(n) {
   var r = await runBattle({ trainer: { name: tr.name, look: d.look, team: team, money: tr.money, win: d.win, boss: tr.boss }, bg: MAP.battleBg || (MAP.inside ? 'gym' : 'route') });
   if (r === 'win') { S.beat[MAP.id + d.id] = 1; if (d.after) await UI.say(d.after, { who: tr.name }); }
   await afterBattle(r);
+  // les Brouilleurs battus s'enfuient et ne reviennent plus (ils ne peuvent pas être à deux endroits)
+  if (r === 'win' && tr.grunt && window.runAway) { await UI.say('Je file prévenir les autres !', { who: tr.name }); await runAway(n, 'fled_' + d.id); }
   return r;
 }
 // ------------------------------------------------------------ interaction (bouton A)
