@@ -535,7 +535,8 @@ var GFX = (function () {
       if (L.mean) { // MÉCHANT : paupière qui coupe l'œil en biais + gros sourcils en V
         var yIn = ey - 3, yOut = ey - 15; x.fillStyle = hexs(L.skin); x.beginPath(); x.moveTo(ex - 17, ey - 26); x.lineTo(ex + 17, ey - 26); x.lineTo(ex + 17, s < 0 ? yIn : yOut); x.lineTo(ex - 17, s < 0 ? yOut : yIn); x.closePath(); x.fill();
         x.strokeStyle = '#1c1020'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(ex - 14, s < 0 ? yOut + 1 : yIn); x.lineTo(ex + 14, s < 0 ? yIn : yOut + 1); x.stroke();
-        x.strokeStyle = hexs(L.brow || shade(L.hair, -.25)); x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(ex - s * 15, ey - 12); x.lineTo(ex + s * 15, ey - 28); x.stroke(); return; }
+        if (L.fem) { x.strokeStyle = '#1c1020'; x.lineWidth = 2.6; for (var lq = 0; lq < 3; lq++) { var lx0 = ex + s * (8 + lq * 4), ly0 = (s < 0 ? yIn : yOut) + (s < 0 ? -lq * 1.2 : lq * 1.2) * 0 - 1; x.beginPath(); x.moveTo(lx0, ly0 - (s < 0 ? (yIn - yOut) * (lq / 3) : 0)); x.lineTo(lx0 + s * 5, ly0 - 8 - (s < 0 ? (yIn - yOut) * (lq / 3) : 0)); x.stroke(); } } // une méchante garde ses cils
+        x.strokeStyle = hexs(L.brow || shade(L.hair, -.25)); x.lineWidth = L.fem ? 5 : 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(ex - s * 15, ey - 12); x.lineTo(ex + s * 15, ey - 28); x.stroke(); return; }
       var ang = L.grumpy || L.boss ? 7 : 0; x.moveTo(ex - 10, ey - 25 + (s < 0 ? -ang : ang)); x.quadraticCurveTo(ex, ey - 30, ex + 10, ey - 25 + (s < 0 ? ang : -ang)); x.stroke(); });
     if (L.old) [-1, 1].forEach(function (s) { x.strokeStyle = '#f2f2f2'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx + s * 18, ey - 22); x.lineTo(cx + s * 40, ey - 26); x.stroke(); });
     if (L.mean) [-1, 1].forEach(function (s) { var ex = cx + s * 30, g3 = x.createRadialGradient(ex, 138, 4, ex, 138, 30); g3.addColorStop(0, 'rgba(60,10,50,.0)'); g3.addColorStop(.55, 'rgba(60,10,50,.18)'); g3.addColorStop(1, 'rgba(60,10,50,0)'); x.fillStyle = g3; x.fillRect(ex - 32, 106, 64, 64); });
@@ -544,6 +545,7 @@ var GFX = (function () {
     if (L.must) { x.fillStyle = hexs(L.must); x.beginPath(); x.ellipse(cx - 11, 172, 13, 6, .25, 0, 7); x.ellipse(cx + 11, 172, 13, 6, -.25, 0, 7); x.fill(); }
     else { x.strokeStyle = '#7a2a30'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); if (L.mean) { // RICTUS MÉCHANT : grand sourire en biais, bouche sombre, dents serrées, un croc
         x.fillStyle = '#3a0c18'; x.beginPath(); x.moveTo(cx - 17, 168); x.quadraticCurveTo(cx - 2, 186, cx + 19, 161); x.quadraticCurveTo(cx + 2, 172, cx - 17, 168); x.fill();
+        if (L.fem) { x.strokeStyle = L.lipC || '#b0206a'; x.lineWidth = 4.5; x.beginPath(); x.moveTo(cx - 17, 168); x.quadraticCurveTo(cx - 2, 188, cx + 19, 161); x.stroke(); x.beginPath(); x.moveTo(cx - 17, 168); x.quadraticCurveTo(cx + 2, 170, cx + 19, 161); x.stroke(); }
         x.fillStyle = '#fff'; x.beginPath(); x.moveTo(cx - 13, 169); x.quadraticCurveTo(cx + 1, 175, cx + 16, 164); x.lineTo(cx + 15, 168); x.quadraticCurveTo(cx + 1, 179, cx - 12, 171.5); x.fill();
         x.strokeStyle = '#3a0c18'; x.lineWidth = 1.2; for (var tq = -8; tq <= 12; tq += 5) { x.beginPath(); x.moveTo(cx + tq, 170 - tq * .32); x.lineTo(cx + tq, 175 - tq * .3); x.stroke(); }
         x.fillStyle = '#fff'; x.beginPath(); x.moveTo(cx + 9, 167); x.lineTo(cx + 14, 165); x.lineTo(cx + 12, 174); x.fill();
@@ -1518,7 +1520,7 @@ var GFX = (function () {
   // pose dynamique, encrage épais, lumière de studio et liseré coloré. vue 'front' (VS, combat) ou 'back' (le joueur de dos au début du combat)
   // recette « perso détaillé » (vrai corps humain, modèles CC0) à partir du look du chibi : mêmes couleurs, coiffure, accessoires
   function hx(c) { return typeof c === 'number' ? '#' + ('000000' + c.toString(16)).slice(-6) : c; }
-  function trainerRec(L, KID) { var fem = !!L.fem, R = { o: 'suit', pat: 6, c1: hx(L.shirt || '#808080'), c2: hx(L.skirt || L.pants || '#404050'), c3: '#202028', c4: hx(L.sock || '#f2f2f2'),
+  function trainerRec(L, KID, NM) { var fem = !!L.fem, R = { o: 'suit', pat: 6, c1: hx(L.shirt || '#808080'), c2: hx(L.skirt || L.pants || '#404050'), c3: '#202028', c4: hx(L.sock || '#f2f2f2'),
       opt: [L.coat || L.zip || L.old ? 1 : 0, L.shorts || L.skirt ? 0 : 1, 0, L.shorts || L.skirt ? 1 : 0], tone: (function () { var c = new T.Color(hx(L.skin || '#f0c098')); var l = c.r * .5 + c.g * .4 + c.b * .1; return Math.max(.7, Math.min(2.6, Math.pow(l, 1.5) * 3.1)); })(), hc: hx(L.hair || '#3a2418'), acc: [], shoes: hx(L.shoe || '#2a2a36'), sole: '#f2f0ea', lace: hx(L.acc || '#ffffff') };
     R.hair = L.bald ? null : L.bun ? 'buns' : (L.long || fem) ? 'long' : L.spiky ? 'buzzed' : 'simpleparted';
     if (L.must || L.beard) R.beard = 1;
@@ -1528,10 +1530,20 @@ var GFX = (function () {
     // vrais vêtements (tenues modulaires recolorées) : veste / pantalon / bottes, ou robe pour les filles en jupe
     if (L.skirt || (fem && !L.shorts)) { R.o = 'peasant'; R.A = hx(L.shirt || '#c06080'); R.B = hx(L.skirt || L.pants || '#404050'); }
     else { R.o = 'ranger'; R.A = hx(L.shirt || '#808080'); R.B = hx(L.pants || '#404050'); R.hide = ['Hood', 'Pauldron', 'Bracer']; }
+    // CHAQUE PERSO SON VISAGE : coiffure, sourcils, maquillage, rousseur, rides, forme de la tête (tirés du nom du look, toujours pareils pour un perso)
+    var nm = NM || '', hh = 0; for (var hi = 0; hi < nm.length; hi++) hh = (hh * 31 + nm.charCodeAt(hi)) >>> 0; function rr(k) { return ((hh >>> (k * 3)) % 97) / 96; }
+    var old = !!L.old || /^(mamie|papi|old|moine)/.test(nm), young = KID || /^kid/.test(nm);
+    if (fem && !L.bald) R.hair = L.bun || /^mamie/.test(nm) ? 'buns' : L.pony || L.long ? 'long' : /sportive|punk|pilote/.test(nm) ? 'buzzedfemale' : ['long', 'simpleparted', 'buns', 'buzzedfemale', 'long'][hh % 5];
+    else if (!fem && !L.bald && !L.spiky && !L.bun) R.hair = ['simpleparted', 'buzzed', 'simpleparted'][hh % 3];
+    var LIPS = ['#c02848', '#d0506a', '#a02848', '#e07088', '#b83a5a', '#c86048'];
+    R.face = [fem ? .7 + rr(1) * .3 : rr(1) * .35, (/sportive|pecheuse|artiste|surfer|fermier|kid/.test(nm) || rr(2) > .8) ? .7 + rr(3) * .3 : 0, old ? .95 : (L.must || /costaud|chef|savant|moine/.test(nm)) ? .3 : 0, rr(4) > .82 ? (rr(5) > .5 ? 1 : -1) : 0];
+    if (fem && !young) R.lip = (function () { var c = new T.Color(LIPS[hh % LIPS.length]); return [c.r, c.g, c.b, old ? .35 : .7 + rr(6) * .25]; })();
+    R.browS = fem ? .6 + rr(7) * .5 : 1.0 + rr(7) * .7; if (L.mean) { R.browS = 1.35; R.browD = -.002; } if (old) { R.browS = fem ? .8 : 1.5; R.browC = '#e4e0d8'; }
+    R.irisC = ['#5a3a1a', '#3a6ab0', '#3a8a4a', '#7a5a2a', '#506070', '#2a1a10', '#4a7aa0', '#6a8a3a'][(hh >>> 5) % 8]; R.hshape = [.88 + rr(8) * .22, .92 + rr(9) * .16, .94 + rr(10) * .12]; R.old = old;
     if (CHEAD || KID) { R.hair = null; R.beard = 0; R.capHair = 0; R.acc = R.acc.filter(function (a) { return a === 'chaine'; }); }
     return { R: R, sex: fem ? 'f' : 'm' }; }
-  var QSOK = false; function qsInit() { if (QSOK || !window.QS) return QSOK; try { QS.load(T); ['buzzed', 'long', 'buns', 'simpleparted'].forEach(function (hs) { ['m', 'f'].forEach(function (sx) { QS.monReady({ o: 'suit', pat: 6, c1: '#888888', c2: '#444444', c3: '#222222', hair: hs, beard: 1 }, sx); }); }); QSOK = true; } catch (e) { console.warn(e); } return QSOK; }
-  function qsReady(name) { if (CBT) return true; if (!qsInit()) return false; var L = ART.LOOK[name]; if (!L) return false; var r = trainerRec(L); return QS.monReady(r.R, r.sex); }
+  var QSOK = false; function qsInit() { if (QSOK || !window.QS) return QSOK; try { QS.load(T); ['buzzed', 'long', 'buns', 'simpleparted', 'buzzedfemale'].forEach(function (hs) { ['m', 'f'].forEach(function (sx) { QS.monReady({ o: 'suit', pat: 6, c1: '#888888', c2: '#444444', c3: '#222222', hair: hs, beard: 1 }, sx); }); }); QSOK = true; } catch (e) { console.warn(e); } return QSOK; }
+  function qsReady(name) { if (CBT) return true; if (!qsInit()) return false; var L = ART.LOOK[name]; if (!L) return false; var r = trainerRec(L, /^kid/.test(name) || L.kid, name); return QS.monReady(r.R, r.sex); }
   // construit le vrai perso 3D (pour l'artwork ou pour la scène de combat)
   // ---- DRESSEURS EN COMBAT = LE CHIBI QUI A GRANDI : même style (toon, visage peint lisible), tête plus petite, jambes et buste plus longs ----
   // animé par de vrais clips (repos, bras croisés, il parle, lancer de Monstro-Ball, course) pour garder tout le système de lancer
@@ -1566,7 +1578,7 @@ var GFX = (function () {
     g.traverse(function (q) { if (q.isMesh) q.castShadow = true; });
     return { g: g, o: ch, mix: mix, A: A, L: L, cb: 1 }; }
   function trainerBody(name) { var L0 = ART.LOOK[name]; if (L0 && CBT && R3) { try { return tallChibi(name, L0); } catch (e) { console.warn('chibi dresseur', e); } }
-    var L = ART.LOOK[name]; if (!L || !qsReady(name)) return null; var kid = /^kid/.test(name) || L.kid, r = trainerRec(L, kid), m = QS.mon(r.R, r.sex); if (!m) return null; m.L = L;
+    var L = ART.LOOK[name]; if (!L || !qsReady(name)) return null; var kid = /^kid/.test(name) || L.kid, r = trainerRec(L, kid, name), m = QS.mon(r.R, r.sex); if (!m) return null; m.L = L;
     if (kid) m.g.scale.multiplyScalar(.72);
     // TÊTE : le visage du chibi (traits lisibles, on reconnaît le perso) en plus petit, posé sur le vrai corps ; la tête d'origine est repliée (cachée)
     var hb0 = handBone(m, 'Head'), ft = handBone(m, 'foot_l'), done = false;
@@ -1578,7 +1590,8 @@ var GFX = (function () {
       var HS = (kid ? .78 : .5) * u, wp = bp.clone().addScaledVector(up, .115 * u).addScaledVector(fw, .02 * u);
       hb0.add(hd); hd.quaternion.copy(bq.clone().invert().multiply(gq)); hd.position.copy(hb0.worldToLocal(wp)); hd.scale.set(HS / bs, HS * 1.06 / bs, HS * .96 / bs);
       hd.traverse(function (q) { if (q.isMesh) q.castShadow = true; }); m.chead = ch.userData.rig; done = true; } catch (e) { console.warn('tête', e); }
-    if (!done) m.o.traverse(function (q) { if (q.isBone && q.name === 'Head') q.scale.setScalar(kid ? 1.36 : 1.22); });
+    if (!done) m.o.traverse(function (q) { if (q.isBone && q.name === 'Head') { q.scale.setScalar(kid ? 1.36 : 1.22); if (r.R.hshape) q.scale.multiply(new T.Vector3().fromArray(r.R.hshape)); } });
+    if (r.R.old && !kid) m.g.scale.multiplyScalar(.95);
     if (L.pack) { var sp = handBone(m, 'spine_03'); if (sp) { var ws = sp.getWorldScale(new T.Vector3()).x || 1, pk = new T.Group(); pk.scale.setScalar(1 / ws); sp.add(pk); var PM = new T.MeshStandardMaterial({ color: new T.Color(hx(L.pack)), roughness: .7 }), PD = new T.MeshStandardMaterial({ color: new T.Color(hx(L.pack)).offsetHSL(0, 0, -.15), roughness: .8 });
       var bag = rbox(pk, .3, .36, .16, PM, 0, 0, 0, .06); bag.position.set(0, .02, -.2); var pocket = rbox(pk, .22, .14, .06, PD, 0, -.08, -.29, .03);
       [-1, 1].forEach(function (sd) { var st = new T.Mesh(new T.TorusGeometry(.13, .016, 6, 16, Math.PI), PD); st.rotation.set(0, Math.PI / 2, 0); st.position.set(sd * .09, .06, -.08); pk.add(st); });
