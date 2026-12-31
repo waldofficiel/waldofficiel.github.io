@@ -12,15 +12,15 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 - Publier : copier dans `jeu/monstro/`, monter `?v=NNN` dans `jeu/monstro.html` et `wald-royale-3d-vNNN` dans `jeu/sw.js`, ligne « - vNNN (Monstro) : … » dans CLAUDE.md, commit (trailers Co-Authored-By + Claude-Session), push sur main.
 
 ## Étapes (consigne de l'utilisateur, dans l'ordre)
-1. MONDE CONTINU — EN COURS
+1. MONDE CONTINU — FAIT (v279-v281 en ligne)
    - [x] v279 : vraie carte voisine au-delà de chaque `m.edge` (gfx.js `neighbors`, `ghostMap`, mode `GHOST`, `NBR`/`inNb`), remplissage inventé seulement hors des voisines.
    - [x] v279 : routes 2× plus longues (fin.js `stretch`), passages vérifiés (edges.py : 0 problème), 20 cartes extérieures sans erreur.
    - [x] Tirages aux coordonnées d'origine dans la bande voisine : `GOX/GOY` (gfx.js, ajoutés dans `hsh3` et dans les 8 formules `(x*a + y*b)` de `loadMap0`, posés par `ghostMap`). allmaps : 20 cartes sans erreur. (branche, pas encore sur main)
    - [x] v280 (en ligne) : lumière/ciel/brume/teinte fondus sur les 5 dernières cases (`lightOf/mixL/applyL/edgeBlend`).
-   - [ ] Sol : fondu du sol à la jonction quand les biomes diffèrent (ex. Terres cendre ↔ Cendreville herbe : ligne nette).
-   - [ ] Préchargement / libération mémoire (les bandes sont reconstruites à chaque entrée de carte : OK pour l'instant).
-   - [ ] Test automatique de tous les bords dans les deux sens avec captures + aller-retour grotte.
-2. MONTAGNES / FALAISES / ROCHERS en maillage continu (remplacer les cubes de `mountainFill`, `cliff` et blocs X ; triplanaire ; 5-6 rochers ; transparence côté caméra).
+   - [x] v281 : sol fondu des deux côtés (`kindAt`, `SEAMS`, `seamPaint`), `CURM` remis sur la vraie carte après les bandes.
+   - [~] Préchargement : non fait (bandes reconstruites à chaque entrée, libérées par `loadMap`) — acceptable.
+   - [x] `outils/monstro-tests/passages.py` : 34 passages aller-retour OK. Grotte : se charge sans erreur (warps inchangés).
+2. MONTAGNES / FALAISES / ROCHERS — EN COURS : en maillage continu (remplacer les cubes de `mountainFill`, `cliff` et blocs X ; triplanaire ; 5-6 rochers ; transparence côté caméra).
 3. RELIEF (sol subdivisé 4×4 par case, `groundY(x,z)` unique, logique 2D inchangée).
 4. PERSOS (tête chibi -10/15 %, détails) + yeux/bouches qui traversent (v279 : `polygonOffset` sur les yeux dans monglb ; test Blender `/tmp/eyechk/chk.py` : suspects 20, 23, 29, 31, 40, 42, 49, 61, 63, 65, 66, 80, 88, 98, 100).
 5. REFONTE GRAPHIQUE (Bourg + Route 1 d'abord).
@@ -30,4 +30,4 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 - Les bandes voisines n'ont pas de PNJ (normal) ni de transparence des bâtiments.
 
 ## Prochaine action exacte
-Étape 1 : fondu du SOL à la jonction (gfx.js `groundCanvas` : sur les ~3 dernières cases côté bord, mélanger les tuiles avec celles de la carte voisine), puis test automatique de tous les bords dans les 2 sens (captures) + aller-retour grotte, puis étape 2.
+Étape 2 : lire gfx.js `mountainFill` / `caveRim` / falaises (`strataTex`) ; remplacer les blocs par un maillage continu (grille de hauteurs lissée autour des cases X/# de montagne, normales, matériau triplanaire à strates + dessus d'herbe), garder `caveMouth`, rochers instanciés (5-6 modèles), transparence si ça cache le héros. Commencer sur route3 (désert) et victoire.
