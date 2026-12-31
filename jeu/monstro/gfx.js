@@ -922,8 +922,8 @@ var GFX = (function () {
     L.sky = new T.Color(toxNow ? 0xd0b0ff : 0xdfeeff); L.gnd = new T.Color(toxNow ? 0x405030 : 0x6a8a50);
     L.sun = new T.Color(m.id === 'ville3' ? 0xffc890 : toxNow ? 0xd8ffb0 : 0xfff1d8);
     L.torchI = dark ? 1.6 : m.wall === 'tower' ? .9 : 0; L.torchC = new T.Color(m.wall === 'tower' || m.tox ? 0xd070ff : 0xffc890); L.torchD = null;
-    var skyC = m.inside ? 0x120c18 : m.id === 'grotte' ? 0x0c0806 : toxNow ? 0x5a4478 : m.tox ? 0xf0b8a0 : m.id === 'ville3' ? (flags.fin ? 0xf8c8a0 : 0xc89070) : 0x9ad4ff;
-    L.bg = new T.Color(skyC); L.fog = m.inside ? null : [new T.Color(skyC), toxNow ? 20 : 16, toxNow ? 42 : 40];
+    var skyC = m.inside ? 0x120c18 : m.id === 'grotte' ? 0x0c0806 : toxNow ? 0x5a4478 : m.tox ? 0xf0b8a0 : m.id === 'ville3' ? (flags.fin ? 0xf8c8a0 : 0xc89070) : 0xb4dcec; // ciel du jour un peu moins bleu (brume plus naturelle au loin)
+    L.bg = new T.Color(skyC); L.fog = m.inside ? null : [new T.Color(skyC), toxNow ? 20 : 19, toxNow ? 42 : 47];
     L.tint = [m.tox ? .95 : 1, m.tox ? .98 : 1, m.tox ? 1.08 : 1]; L.td = null;
     if (!m.inside && !dark && !toxNow && m.id !== 'grotte') { var td = TOD(); L.td = td;
       L.sun.set(m.id === 'ville3' && td.phase === 0 ? 0xffc890 : td.sun); L.sunI *= td.sunI; L.sky.set(td.sky); L.gnd.set(td.gnd); L.hemiI *= td.hemiI;
