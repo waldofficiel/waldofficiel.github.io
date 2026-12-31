@@ -53,9 +53,13 @@ def build(st):
     ey = L(5, 6); ew = L(28, 30)
     M.eye(HC, hr, ew, ey, (L(.1, .07), L(.115, .08), .06), sink=.3, lid=(0 if st == 4 else L(.05, .16)), lidcol=lin('#7a4a2a'))
     M.X(ellN('nose', onE(HC, hr, 0, L(-10, -14), 0)[0], (L(.04, .035), L(.03, .03), .03), onE(HC, hr, 0, -10)[1]), 'nose', lin('#c8907a') if st == 6 else lin('#3a2018'), 'head')
-    M.smile(HC, (hr[0] * 1.01, hr[1] * 1.01, hr[2] * 1.01), w=L(18, 14), pitch=L(-28, -30), curve=L(8, 5), rad=.009)
+    # sourire posé sur la VRAIE peau du visage (avant : sur une sphère théorique, la bouche restait enfouie dans la figure)
+    _w, _p, _c = L(18, 14), L(-28, -30), L(8, 5); _pts = []
+    for _i in range(11):
+        _t = _i / 10; _q, _n = surf(M, HC, -_w + 2 * _w * _t, _p - _c * math.sin(math.pi * _t)); _pts.append(tuple(_q + _n * .006))
+    M.X(skin('mouth', _pts, [.009 * (.6 + .4 * math.sin(math.pi * _i / 10)) for _i in range(11)], sub=1), 'mouth', (.12, .03, .05), 'head')
     if st == 6:  # sourire en coin + sourcils inquiets
-        M.arc('dimple', HC, (hr[0] * 1.01, hr[1] * 1.01, hr[2] * 1.01), 14, 19, -30, -24, .007, 'mouth', (.12, .03, .05))
+        arcS(M, 'dimple', HC, 14, 19, -30, -24, .007, 'mouth', (.12, .03, .05))
     for sd in (-1, 1):
         M.arc('brow%d' % sd, HC, (hr[0] * 1.02, hr[1] * 1.02, hr[2] * 1.02), sd * (ew - 14), sd * (ew + 14), ey + 22 - (6 if st == 6 else 0), ey + 19 + (4 if st == 6 else 0), L(.012, .01), 'brow', lin('#4a2a18'))
     # nageoires bleues : oreilles, avant-bras, dos, bout de queue
