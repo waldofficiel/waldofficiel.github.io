@@ -7,7 +7,7 @@ var GFX = (function () {
   var WIND = { value: 0 }, SWAY = [], PETALS = null, SHAFTS = [], doorArrows = [], slideDoors = [], spinners = [], bldFade = [], wShake = 0, BASEL = null, MYS = 0, FOCUS = null, HFOC = null;
   // QUALITÉ GRAPHIQUE : 0 = minimum, 1 = normal, 2 = max (gardée sur l'appareil)
   var GQ = (function () { try { var v = localStorage.getItem('mm_gfx'); if (v !== null) return +v; } catch (e) { } return /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent) ? 0 : 1; })();
-  function qPR() { var d = window.devicePixelRatio || 1; return GQ === 0 ? Math.min(d, 2) : GQ === 1 ? Math.min(Math.max(d, 1.25), 2) : Math.min(Math.max(d * 1.5, 1.75), 2.5); }
+  function qPR() { var d = window.devicePixelRatio || 1; return GQ === 0 ? Math.min(d, window.MM_MOB ? 1.5 : 2) : GQ === 1 ? Math.min(Math.max(d, 1.25), 2) : Math.min(Math.max(d * 1.5, 1.75), 2.5); }
   function qShadow() { return GQ === 0 ? 2048 : 4096; }
   var mapG = null, chars = {}, sun, hemi, amb, torch, waterMats = [], grassIM = null, clock = 0, mode = 'world', camT = new T.Vector3(), camInit = false;
   var tweens = [];
@@ -2576,8 +2576,13 @@ var GFX = (function () {
   var camShake = 0, POSTON = !/[?&]nopost/.test(location.search);
 
   // ---------------------------------------------------------------- BOUCLE
+  // RÉSOLUTION AUTOMATIQUE : si le téléphone n'arrive pas à suivre (< 40 images/s pendant 2 s), on baisse la résolution par paliers ; s'il a de la marge (> 56), on remonte
+  var DYN = { t: 0, n: 0, s: 0, k: 1 };
+  function dynRes(dt) { if (/[?&]nodyn/.test(location.search) || dt <= 0 || dt > .5) return; DYN.t += dt; DYN.n++; if (DYN.t < 2) return; var fps = DYN.n / DYN.t; DYN.t = 0; DYN.n = 0;
+    var k = DYN.k; if (fps < 40) k = Math.max(.5, k - .15); else if (fps > 56) k = Math.min(1, k + .1); if (Math.abs(k - DYN.k) < .01) return; DYN.k = k;
+    var pr = Math.max(.6, qPR() * k); if (Math.abs(pr - R3.getPixelRatio()) > .02) { R3.setPixelRatio(pr); resize(W, H); } }
   function render(dt) {
-    clock += dt;
+    clock += dt; dynRes(dt);
     for (var i = tweens.length - 1; i >= 0; i--) { var t = tweens[i]; t.t += dt; var k = Math.min(1, t.t / t.d); try { t.f(k); } catch (e) { console.warn('anim', e); k = 1; } if (k >= 1) { tweens.splice(i, 1); if (t.done) t.done(); } }
     waterMats.forEach(function (m) { m.uniforms.t.value = clock; });
     fires.forEach(function (f, i) { var k = 1 + Math.sin(clock * 13 + i * 2.1) * .15 + Math.sin(clock * 7.3 + i) * .1; f.scale.set(k, 1 + (k - 1) * 2, k); });

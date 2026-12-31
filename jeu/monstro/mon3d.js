@@ -108,7 +108,8 @@ var MON3D = (function () {
   function patchTex(col) { var key = 'patch' + col; if (TX[key]) return TX[key]; var c = cv(64), x = c.getContext('2d'); x.fillStyle = col; x.beginPath(); x.ellipse(32, 32, 30, 30, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.ellipse(24, 22, 10, 7, -.4, 0, 7); x.fill(); return (TX[key] = tex(c)); }
   // texture du corps (sphère : devant = u .25) : ventre clair, rayures, taches, écailles, reflets
   // DÉTAIL ×4 : la texture du corps est agrandie en 1024 et recouverte de micro-détails (milliers de poils fins, écailles cernées, grain de roche, métal brossé)
-  function detailUp(c, kind, r) { var UPK = HD ? 2 : 1, NK = HD ? 4 : 2, W = c.width * UPK, H = c.height * UPK, o = cv(W, H), x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, H); var i;
+  var LITE = 0; // le modèle Blender va remplacer l'ancien : on ne calcule pas ses textures détaillées ni sa fourrure (téléphones)
+  function detailUp(c, kind, r) { if (LITE) return c; var UPK = HD ? 2 : 1, NK = HD ? 4 : 2, W = c.width * UPK, H = c.height * UPK, o = cv(W, H), x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, H); var i;
     if (kind === 'fur' || kind === 'spots' || kind === 'stripes' || kind === 'pinata') { x.lineCap = 'round';
       for (i = 0; i < 260 * NK; i++) { var cx = r() * W, cy = r() * H, ca = Math.PI / 2 + (r() - .5) * .6; for (var k = 0; k < 9; k++) { var fx = cx + (r() - .5) * 14, fy = cy + (r() - .5) * 8, fl = 10 + r() * 14; x.strokeStyle = 'rgba(0,0,0,' + (.04 + r() * .05) + ')'; x.lineWidth = 1 + r(); x.beginPath(); x.moveTo(fx, fy); x.quadraticCurveTo(fx + Math.cos(ca) * fl * .5 + 3, fy + Math.sin(ca) * fl * .5, fx + Math.cos(ca) * fl, fy + Math.sin(ca) * fl); x.stroke(); } }
       for (i = 0; i < 5200 * NK; i++) { var gx = r() * W, gy = r() * H, gl = 5 + r() * 11, ga = Math.PI / 2 + (r() - .5) * .7, lt = r() < .55; x.strokeStyle = lt ? 'rgba(255,255,255,' + (.04 + r() * .07) + ')' : 'rgba(0,0,0,' + (.03 + r() * .05) + ')'; x.lineWidth = .7 + r() * .9; x.beginPath(); x.moveTo(gx, gy); x.quadraticCurveTo(gx + Math.cos(ga) * gl * .5 + 1.5, gy + Math.sin(ga) * gl * .5, gx + Math.cos(ga) * gl, gy + Math.sin(ga) * gl); x.stroke(); } }
@@ -2269,6 +2270,7 @@ var MON3D = (function () {
   function build(id, shiny) {
     var id0 = id; if (window.CONT && CONT[id]) id = CONT[id]; // contaminé : en attendant son modèle, on montre le vrai monstro
     var d = (SP[id] && SP[id][7]) || {}, c = pal(id, shiny), f = d.f || [], root = new T.Group(), rig = { id: id, parts: [], eyes: [], mouths: [], hands: [], mats: [], fly: 0, hop: 0, M: null };
+    LITE = window.MONGLB && MONGLB.HAS[id0] && !/[?&]noglb/.test(location.search) ? 1 : 0;
     CUR = rig; rig.M = mats(c, d.tx ? f.concat([d.tx]) : f, d.b);
     var stg = stageOf(id), o = { big: (1 + stg * .1) * (has(f, 'big') ? 1.08 : 1) }, fo = null;
     if (d.draw) fo = starter(rig, root, id, d, c);
@@ -2303,7 +2305,7 @@ var MON3D = (function () {
     var inner = new T.Group(); while (root.children.length) inner.add(root.children[0]); inner.scale.setScalar(k); inner.position.set(-cx * k, -bb.min.y * k + (rig.fly ? .12 : 0), -cz * k); root.add(inner);
     rig.root = inner; rig.h = target; rig.base = inner.position.clone(); rig.parts.forEach(function (p) { p.r0 = p.o.rotation.clone(); p.p0 = p.o.position.clone(); p.s0 = p.o.scale.clone(); });
     if (rig.body) { rig.b0 = rig.body.position.clone(); rig.bs0 = rig.body.scale.clone(); } if (rig.head) rig.h0 = rig.head.rotation.clone();
-    rig.blinkT = 1 + Math.random() * 3; rig.blink = 0; try { furShells(inner, rig); } catch (e) { console.warn('fur', e); } rig.furDone = 1; CUR = null;
+    rig.blinkT = 1 + Math.random() * 3; rig.blink = 0; if (!LITE) try { furShells(inner, rig); } catch (e) { console.warn('fur', e); } rig.furDone = 1; CUR = null; LITE = 0;
     root.userData.rig = rig; if (GLB) { if (window.MONGLB && MONGLB.HAS[id0]) rig.root.visible = false; glbSwap(root, rig, id0, shiny); } return root; // l'ancien modèle n'apparaît plus (même pas une seconde)
   }
   // modèle Blender : remplace le monstro dès qu'il est chargé

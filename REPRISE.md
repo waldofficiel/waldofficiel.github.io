@@ -9,7 +9,8 @@ Fait le 31/12 avant 15h47 :
 - [x] v299 Lance-Flammes / Fournaise / Déflagration : vrai jet de feu 3D + brasier sur la cible ; grand final feu moins blanc (captures /tmp/fire.jpg regardées, aucune erreur)
 - [x] v300 Tonnerre / Fatal-Foudre : ciel qui s'assombrit, nuage d'orage, éclairs épais qui frappent la cible (captures /tmp/thun.jpg regardées)
 - [x] v301 Séisme : faille + dalles qui se soulèvent ; Blizzard : neige + cristaux qui emprisonnent (captures regardées)
-- [ ] Optimisation téléphones faibles (demande 31/12 19h42)
+- [x] v302 Optimisation téléphones : monstros 15× plus rapides à créer (LITE), résolution automatique, ×1,5 max en Minimum (mesuré 3 980 → 267 ms pour 12 monstros)
+- [ ] Optimisation suite : carte (herbe, forêts) sur téléphone faible
 - [ ] Autres familles : beam (rayons), psy, ombre, dragon, plante, poison, combat
 - [ ] Vague plus épaisse avec un vrai creux sous le rouleau
 
