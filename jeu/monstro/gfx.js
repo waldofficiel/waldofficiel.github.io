@@ -2107,6 +2107,38 @@ var GFX = (function () {
         var cg = Math.max(0, Math.min(1, (k - .3) / .45)); cr.scale.setScalar(cg * (shd ? 3.4 : 2.6) * sz * hd * (1 + Math.sin(k * 50) * .1)); cr.material.opacity = cg * .7; if (ob) { ob.scale.setScalar(Math.max(.01, cg * .85 * sz * hd * (1 + Math.sin(k * 37) * .06))); ob.material.opacity = cg * .9; }
         if (!pop && k > .78) { pop = true; bflash(shd ? .12 : .3); camShake = Math.max(camShake || 0, .5); bfxBall(new T.Vector3(db.x, db.y, db.z), col, shd ? 0x200030 : 0xffffff, 1.6 * sz * hd, .7); emit(db.x, db.y, db.z + .3, col, 30, 6, .7, 0, .6, .6); cr.visible = false; if (ob) ob.visible = false; } })
       .then(function () { dimScene(0); if (dua) { dua.oy = d0[0]; dua.rz = d0[1]; } fxGone(L.filter(function (o) { return o.isSprite; })); bfxKill(L.filter(function (o) { return !o.isSprite; })); shotOff(false); }); }
+  // MÉTÉORES : le ciel s'assombrit, des météores enflammés tombent en diagonale avec une traînée, chacun explose au sol autour de la cible, le dernier sur elle
+  function meteorStrike(ab, db, sz, col, side) {
+    var du = sideSpr(side === 'foe' ? 'me' : 'foe'), hd = (du && du.userData.hh) || 1, gy = db.y - .88, L = [], ms = [];
+    var cq = side === 'foe' ? new T.Vector3(db.x + 2.2 + hd, db.y + .6, db.z + 2.4 + hd * .6) : db.clone().add(new T.Vector3(-2.2, 0, 3.4).normalize().multiplyScalar(hd * 2.7 + 4)); cq.y = db.y + 1.9;
+    shot(cq, new T.Vector3(db.x, db.y - .9, db.z), true, 7); if (!B.cin) { B.li0 = B.light.intensity; B.fog0 = battle.fog ? battle.fog.color.clone() : null; }
+    var N = 5 + Math.round(sz * 2), rm = std(0x5a3a2a, { flatShading: true, emissive: new T.Color(col).multiplyScalar(.6) });
+    for (var i = 0; i < N; i++) { var last = i === N - 1, a = R() * 6.28, r = last ? 0 : (1 + R() * 2.2) * hd; var tx = db.x + Math.cos(a) * r, tz = db.z + Math.sin(a) * r * .6;
+      var m = new T.Mesh(new T.DodecahedronGeometry(.28 * sz * (last ? 1.6 : .8 + R() * .5), 0), rm); battle.add(m); L.push(m);
+      var gl = fxSpr('glow', col, 0, 0, 0, (last ? 2.6 : 1.5) * sz); L.push(gl); ms.push({ m: m, gl: gl, t0: .12 + i * (.62 / N), to: new T.Vector3(tx, gy, tz), fr: new T.Vector3(tx - 5 - R() * 2, gy + 11 + R() * 3, tz - 3), done: false, last: last }); }
+    var lk = 0;
+    return tw(1.8, function (k) { var dk = Math.max(0, k - lk); lk = k; var dm = k < .15 ? k / .15 : k > .88 ? (1 - k) / .12 : 1; dimScene(.4 * dm);
+        ms.forEach(function (o) { var t = (k - o.t0) / .28; if (t < 0) { o.m.visible = o.gl.visible = false; return; } if (o.done) return; o.m.visible = o.gl.visible = true; t = Math.min(1, t);
+          o.m.position.lerpVectors(o.fr, o.to, t * t); o.m.rotation.x += dk * 14; o.m.rotation.y += dk * 9; o.gl.position.copy(o.m.position);
+          if (R() < .9) emit(o.m.position.x, o.m.position.y, o.m.position.z, R() < .4 ? 0xffe0a0 : col, 2, .6, .45, -1, .2, o.last ? .9 : .6);
+          if (t >= 1) { o.done = true; o.m.visible = o.gl.visible = false; camShake = Math.max(camShake || 0, o.last ? .7 : .3); bflash(o.last ? .3 : .08); emit(o.to.x, gy + .2, o.to.z, col, o.last ? 40 : 14, o.last ? 7 : 4, .7, 6, .8, o.last ? 1.1 : .7); ring(o.to.x, gy + .05, o.to.z, col, (o.last ? 5 : 2.5) * sz); if (o.last) bfxBall(new T.Vector3(db.x, db.y, db.z), col, 0xfff0c0, 1.7 * sz * hd, .8); } }); })
+      .then(function () { dimScene(0); rm.dispose(); fxGone(L.filter(function (o) { return o.isSprite; })); L.forEach(function (o) { if (o.isMesh) { battle.remove(o); o.geometry.dispose(); } }); shotOff(false); }); }
+  // TORNADE : une colonne de vent qui tourne s'élève autour de la cible, soulève feuilles / sable / débris, la cible tourne dans le tourbillon puis retombe
+  var FS_TWIST = 'void main(){ float y = vU.y, an = vU.x * 6.2832; float sw = an * 3. + y * 9. - uT * 9.; float f = fb(vec3(cos(an) * 2., sin(an) * 2. + y * 3., y * 4. - uT * 3.)); float st = pow(max(0., sin(sw)), 4.);' +
+    ' float fr = abs(dot(normalize(vN), vec3(0., 0., 1.))); float e = smoothstep(0., .08, y) * smoothstep(1., .75, y); float a = (st * .55 + f * .35) * e * (.4 + (1. - fr) * .8) * (1. - uK); gl_FragColor = vec4(mix(uC, uC2, st), a); }';
+  function tornadoStrike(ab, db, sz, col, side) {
+    var du = sideSpr(side === 'foe' ? 'me' : 'foe'), dua = du ? UA(du) : null, d0 = dua ? [dua.oy, dua.ry] : null, hd = (du && du.userData.hh) || 1, gy = db.y - .9, L = [];
+    var cq = side === 'foe' ? new T.Vector3(db.x + 2.2 + hd, db.y + .6, db.z + 2.4 + hd * .6) : db.clone().add(new T.Vector3(-2.2, 0, 3.4).normalize().multiplyScalar(hd * 2.7 + 4)); cq.y = db.y + 1.4;
+    shot(cq, new T.Vector3(db.x, db.y - .4, db.z), true, 7);
+    var g = new T.CylinderGeometry(1.6, .35, 1, 40, 12, true); g.translate(0, .5, 0); var tc = bfxAdd(g, bfxMat(FS_TWIST, col, 0xffffff), db.x, gy, db.z); tc.material.blending = T.NormalBlending; L.push(tc);
+    var tc2 = bfxAdd(g.clone(), bfxMat(FS_TWIST, 0xffffff, col), db.x, gy, db.z); L.push(tc2);
+    var lk = 0;
+    return tw(1.8, function (k) { var dk = Math.max(0, k - lk); lk = k; var rate = Math.min(1, dk * 45), up = Math.min(1, k / .3), out = k > .82 ? (k - .82) / .18 : 0, H = 5.5 * hd * up;
+        [tc, tc2].forEach(function (m, i) { m.scale.set(hd * sz * (i ? .7 : 1), Math.max(.01, H), hd * sz * (i ? .7 : 1)); m.rotation.y -= dk * (i ? 14 : 9); m.material.uniforms.uT.value = k * 2; m.material.uniforms.uK.value = out; });
+        for (var q = 0; q < 4; q++) { if (R() > rate) continue; var a = k * 25 + q * 1.6 + R(), h = R() * H, rr = (.35 + h / Math.max(1, H) * 1.2) * hd * sz; emit(db.x + Math.cos(a) * rr, gy + h, db.z + Math.sin(a) * rr, R() < .5 ? col : 0xffffff, 1, .8, .6, -2, .2, .45); }
+        if (dua) { var lf = Math.sin(Math.min(1, Math.max(0, (k - .2) / .65)) * Math.PI); dua.oy = d0[0] + lf * 1.4 * hd; dua.ry = d0[1] + (k - .2) * 30 * lf; }
+        camShake = Math.max(camShake || 0, .05 * up * (1 - out)); })
+      .then(function () { if (dua) { dua.oy = d0[0]; dua.ry = d0[1]; } camShake = Math.max(camShake || 0, .3); emit(db.x, gy + .2, db.z, col, 20, 4, .6, 5, .8, .7); bfxKill(L); shotOff(false); }); }
   function famFx(f, col, sz, side, ab, db) {
     sz = sz * 1.7; var tg = db, L = [], dir = new T.Vector3().subVectors(db, ab), V = new T.Vector3(), up = 2.2 * sz;
     function ph(d, fn) { return tw(d, fn).then(function () { fxGone(L); L = []; }); }
@@ -2122,6 +2154,7 @@ var GFX = (function () {
     if (f === 'shards' || f === 'leaves' || f === 'stars' || f === 'notes') { var kd = f === 'leaves' ? 'leaf' : f === 'stars' ? 'star' : f === 'notes' ? 'note' : 'shard', S = [];
       for (var i2 = 0; i2 < 9; i2++) { var s = fxSpr(kd, col, ab.x, ab.y, ab.z + .4, .45 * sz); s.userData.o = new T.Vector3((R() - .5) * 1.6, (R() - .5) * 1.4, R() * .5); s.userData.t0 = i2 * .05; S.push(s); L.push(s); }
       return ph(.7, function (k) { S.forEach(function (s) { var t = Math.max(0, Math.min(1, (k - s.userData.t0) * 1.6)); V.lerpVectors(ab, db, t); var o = s.userData.o, w = Math.sin(t * 3.14); s.position.set(V.x + o.x * w, V.y + o.y * w + .1, V.z + .4 + o.z); s.material.rotation = t * 9 * (kd === 'leaf' || kd === 'star' ? 1 : 0) + (kd === 'shard' ? Math.atan2(dir.y, dir.x) - 1.57 : 0); s.material.opacity = t >= 1 ? 0 : 1; if (t >= 1 && !s.userData.hit) { s.userData.hit = 1; emit(db.x + o.x * .3, db.y + o.y * .3, db.z + .4, col, 6, 2.5, .35, 0, .2); } }); }); }
+    if (f === 'meteor' && sz >= 2) return meteorStrike(ab, db, sz / 1.7, col, side);
     if (f === 'boulder' || f === 'meteor') { var Bs = [], mat = f === 'meteor' ? new T.MeshBasicMaterial({ color: col }) : std(col, { flatShading: true });
       for (var i3 = 0; i3 < (f === 'meteor' ? 4 : 5); i3++) { var b = new T.Mesh(G('fxrock', function () { return new T.IcosahedronGeometry(.3, 0); }), mat); b.scale.setScalar(sz * (.7 + R() * .6)); b.userData.o = new T.Vector3((R() - .5) * 1.6, 0, (R() - .5) * .8); b.userData.t0 = i3 * .09; battle.add(b); Bs.push(b); L.push(b); if (f === 'meteor') { var gw = fxSpr('glow', col, 0, 0, 0, 1.6 * sz); b.add(gw); } }
       return ph(.8, function (k) { Bs.forEach(function (b) { var t = Math.max(0, Math.min(1, (k - b.userData.t0) * 2)), o = b.userData.o; b.position.set(db.x + o.x + (f === 'meteor' ? (1 - t) * 3 : 0), db.y + (1 - t * t) * 6, db.z + o.z + .3); b.rotation.x += .2; b.rotation.y += .15; b.visible = t < 1; if (t >= 1 && !b.userData.hit) { b.userData.hit = 1; emit(b.position.x, db.y - .3, b.position.z, f === 'meteor' ? col : 0xb0a080, 14, 3, .6, -4, .3); camShake = .14; } }); }); }
@@ -2137,6 +2170,7 @@ var GFX = (function () {
       return ph(.5, function (k) { var c = k < .45 ? k / .45 : 1, y = (1 - c * c) * .9 + .12; T2.forEach(function (o) { o.position.y = db.y + o.userData.up * y; o.material.opacity = k < .8 ? 1 : (1 - k) * 5; }); if (c >= 1 && !L.hit) { L.hit = 1; emit(db.x, db.y, db.z + .5, col, 30, 4, .4, 0, .3); camShake = .18; } }); }
     if (f === 'punch') { var fs = fxSpr('fist', col, db.x, db.y + .1, db.z + .9, 0), st = fxSpr('star', 0xffffff, db.x, db.y, db.z + .8, 0); L.push(fs, st);
       return ph(.45, function (k) { var c = Math.min(1, k * 4); fs.scale.setScalar(1.3 * sz * (1.6 - c * .6)); fs.material.opacity = k < .6 ? 1 : (1 - k) * 2.5; st.scale.setScalar(k > .2 ? 2.4 * sz * (k - .2) * 2 : 0); st.material.rotation = k * 3; st.material.opacity = 1 - k; if (k > .22 && !L.hit) { L.hit = 1; ring(db.x, db.y, db.z + .6, col, 4 * sz); camShake = .2; } }); }
+    if (f === 'tornado' && sz >= 2) return tornadoStrike(ab, db, sz / 1.7, col, side);
     if (f === 'tornado') return ph(1.2, function (k) { for (var i = 0; i < 10; i++) { var a = k * 34 + i * .63, h = ((k * 2.6 + i * .1) % 1); emit(db.x + Math.cos(a) * (.35 + h * 1.3) * sz, db.y - 1.1 + h * 3.4, db.z + .4 + Math.sin(a) * .6, i % 3 ? col : 0xffffff, 1, .2, .45, 0, 0, .7); } camShake = Math.max(camShake, .04); });
     if (f === 'wave') { if ((col & 0xff) > 0x90) return surfWave(ab, db, sz, col, side); f = 'wave0'; }   /* vague d'eau = vraie vague 3D ; vague de chaleur = l'ancienne */
     if (f === 'wave0') { var wv = new T.Mesh(G('fxwave', function () { var g = new T.PlaneGeometry(1, 1, 16, 4), p = g.attributes.position; for (var i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9) * .04 + (p.getY(i) + .5) * (p.getY(i) + .5) * -.3); return g; }), new T.MeshBasicMaterial({ color: col, map: waveTex(), transparent: true, side: T.DoubleSide, depthWrite: false })); battle.add(wv); L.push(wv);

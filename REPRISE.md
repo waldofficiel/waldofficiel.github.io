@@ -13,7 +13,8 @@ Fait le 31/12 avant 15h47 :
 - [x] v304 Optimisation carte Minimum : 4,22 M → 2,0 M triangles/image, 1 212 → 979 appels (sapins allégés, sol 2×2, ombres 1 image sur 2)
 - [x] v303 Rayons puissants (beamStrike)
 - [x] v305 Psy / Ombre (mindStrike)
-- [ ] Autres familles : dragon, plante, poison, combat, tornade, météores
+- [x] v306 Météores + Tornade
+- [ ] Autres familles : plante (feuilles), poison, combat (poings), rochers, éclats, vol
 - [ ] Vague plus épaisse avec un vrai creux sous le rouleau
 
 ## RÉFÉRENCE VISUELLE (31/12 18h18) : outils/monstro-refs/ref_surf_vague.jpg
