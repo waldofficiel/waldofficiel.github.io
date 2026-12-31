@@ -7,7 +7,7 @@ Fait le 31/12 avant 15h47 :
 ## ATTAQUES (demande 31/12 18h19 : aussi stylées que la référence)
 - [x] v298 Surf / Grosse Vague / Cascade : vague 3D en rouleau, le monstro surfe (captures regardées)
 - [x] v299 Lance-Flammes / Fournaise / Déflagration : vrai jet de feu 3D + brasier sur la cible ; grand final feu moins blanc (captures /tmp/fire.jpg regardées, aucune erreur)
-- [ ] Tonnerre / Fatal-Foudre : ciel qui s'assombrit, éclairs épais qui frappent la cible
+- [x] v300 Tonnerre / Fatal-Foudre : ciel qui s'assombrit, nuage d'orage, éclairs épais qui frappent la cible (captures /tmp/thun.jpg regardées)
 - [ ] Séisme : sol qui se fend, plaques qui se soulèvent
 - [ ] Blizzard / Laser Glace
 - [ ] Vague plus épaisse avec un vrai creux sous le rouleau

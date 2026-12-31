@@ -2004,11 +2004,30 @@ var GFX = (function () {
         if (pyre) { var pk = Math.min(1, (k - .4) * 3); pyre.scale.set(sz * .55 * (.6 + pk * .5), sz * .5 * pk, sz * .55 * (.6 + pk * .5)); pyre.material.uniforms.uT.value = k * 2; pyre.material.uniforms.uK.value = Math.max(0, (k - .85) * 6.6);
           if (R() < .8 * rate) emit(db.x + (R() - .5) * 1.4, db.y - .6, db.z + .3, R() < .4 ? 0xffe080 : 0xff5010, 2, 1.8, .9, -6, .4, .5); } })
       .then(function () { fxGone(L.filter(function (o) { return o.isSprite; })); bfxKill(L.filter(function (o) { return !o.isSprite; })); shotOff(false); }); }
+  // TONNERRE / FOUDRE : le ciel s'assombrit, un nuage d'orage se forme au-dessus de la cible, l'attaquant se charge, puis de gros éclairs tombent
+  var FS_STORM = 'void main(){ vec2 q = vU - .5; float r = length(q) * 2.; float f = fb(vec3(q * 5., uT * .6)); float g = fb(vec3(q * 11. + 4., uT));' +
+    ' float a = smoothstep(.92, .25, r + (f - .5) * .4) * smoothstep(.25, .6, f + .15) * (1. - uK); vec3 c = mix(vec3(.16, .15, .24), vec3(.42, .4, .55), f); c += uC * pow(g, 3.) * uC2.r * 2.5; gl_FragColor = vec4(c, a * .92); }';
+  function thunderStrike(ab, db, sz, col, side) {
+    var at = sideSpr(side === 'foe' ? 'foe' : 'me'), ha = (at && at.userData.hh) || 1, c = new T.Vector3(db.x, db.y + .2, db.z), L = [];
+    var cl = bfxAdd(new T.PlaneGeometry(1, 1), bfxMat(FS_STORM, col, 0x000000), c.x, c.y + 3.1, c.z - .8); cl.material.blending = T.NormalBlending; L.push(cl);
+    var gA = fxSpr('glow', col, ab.x, ab.y + ha * .2, ab.z + .3, 0); L.push(gA);
+    var hd = (sideSpr(side === 'foe' ? 'me' : 'foe').userData.hh) || 1, cq = side === 'foe' ? new T.Vector3(db.x + 2.2 + hd, db.y + .6, db.z + 2.4 + hd * .6) : db.clone().add(new T.Vector3(-2.2, 0, 3.4).normalize().multiplyScalar(hd * 2.7 + 3.2)); cq.y = db.y + 1.7;
+    shot(cq, new T.Vector3(c.x, c.y - 1.5, c.z), true, 7);
+    var n = sz >= 1.6 ? 4 : 3, fired = 0, P = []; if (!B.cin) { B.li0 = B.light.intensity; B.fog0 = battle.fog ? battle.fog.color.clone() : null; }
+    var main = tw(1.6, function (k) { var dm = k < .25 ? k / .25 : k > .85 ? (1 - k) / .15 : 1; dimScene(.42 * dm);
+        cl.quaternion.copy(bcam.quaternion); cl.scale.set(7 * sz * (.3 + Math.min(1, k * 3) * .7), 3.2 * sz, 1); if (0) cl.scale.setScalar(6.5 * sz * (.3 + Math.min(1, k * 3) * .7)); cl.material.uniforms.uT.value = k * 3; cl.material.uniforms.uC2.value.r = Math.max(0, cl.material.uniforms.uC2.value.r - .08); cl.material.uniforms.uK.value = k > .85 ? (k - .85) / .15 : 0;
+        var ch = Math.min(1, k / .3) * (k < .4 ? 1 : Math.max(0, 1 - (k - .4) * 4)); gA.scale.setScalar(2.2 * sz * ch * (1 + Math.sin(k * 70) * .2)); gA.material.opacity = ch;
+        if (ch > .1 && R() < .6) { var a = R() * 6.28; emit(ab.x + Math.cos(a) * .8, ab.y + ha * .2 + Math.sin(a) * .8, ab.z + .3, R() < .5 ? 0xffffff : col, 2, 2.5, .25, 0, .2, .35); }
+        while (fired < n && k > .34 + fired * .13) { fired++; cl.material.uniforms.uC2.value.r = 1; bflash(.38); camShake = Math.max(camShake || 0, .45);
+          P.push(bfxBolt(c, col, .4)); emit(c.x, c.y, c.z + .4, 0xffffa0, 16, 7, .45, 4, .3, .5); P.push(bfxGround(c, col, 4.5, .7));
+          var sc = fxSpr('glow', col, c.x, c.y - .9, c.z + .2, 3 * sz); L.push(sc); } });
+    return main.then(function () { return Promise.all(P); }).then(function () { dimScene(0); fxGone(L.filter(function (o) { return o.isSprite; })); bfxKill(L.filter(function (o) { return !o.isSprite; })); shotOff(false); }); }
   function famFx(f, col, sz, side, ab, db) {
     sz = sz * 1.7; var tg = db, L = [], dir = new T.Vector3().subVectors(db, ab), V = new T.Vector3(), up = 2.2 * sz;
     function ph(d, fn) { return tw(d, fn).then(function () { fxGone(L); L = []; }); }
     if (f === 'beam') { var bm = new T.Mesh(G('fxbeam', function () { var g = new T.CylinderGeometry(1, 1, 1, 14, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, .5); return g; }), new T.MeshBasicMaterial({ color: col, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); bm.position.set(ab.x, ab.y + .2, ab.z); bm.lookAt(db.x, db.y, db.z); battle.add(bm); L.push(bm); var core = fxSpr('glow', col, db.x, db.y, db.z + .4, 2.4 * sz); L.push(core);
       return ph(.6, function (k) { var len = ab.distanceTo(db) * Math.min(1, k * 4); bm.scale.set(.18 * sz * (1 + Math.sin(k * 60) * .15), .18 * sz * (1 + Math.sin(k * 60) * .15), len); bm.material.opacity = k < .8 ? .85 : (1 - k) * 4; core.scale.setScalar((1.5 + Math.sin(k * 40) * .4) * sz * Math.min(1, k * 3)); if (k > .25) emit(db.x, db.y, db.z + .4, col, 4, 3, .4, 0, .4, .8); var t2 = (k * 3) % 1; V.lerpVectors(ab, db, t2); var a2 = k * 40; emit(V.x + Math.cos(a2) * .35 * sz, V.y + Math.sin(a2) * .35 * sz, V.z + .3, 0xffffff, 2, .2, .3, 0, 0, .5); }); }
+    if (f === 'bolt' && sz >= 2.2) return thunderStrike(ab, db, sz / 1.7, col, side);
     if (f === 'bolt') { for (var i = 0; i < 3; i++) { var pts = [], x0 = db.x + (i - 1) * .5, y0 = db.y + 7; for (var j = 0; j <= 8; j++) pts.push(new T.Vector3(x0 + (R() - .5) * .8 * (j % 2 ? 1 : -1) * (1 - j / 8) + (db.x - x0) * j / 8, y0 - (y0 - db.y) * j / 8, db.z + .3)); var ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: col, transparent: true, blending: T.AdditiveBlending })); battle.add(ln); L.push(ln); ln.visible = false; ln.userData.t0 = i * .12; }
       var gl = fxSpr('glow', col, db.x, db.y, db.z + .4, 3 * sz); L.push(gl);
       return ph(.65, function (k) { L.forEach(function (o) { if (o.isLine) { o.visible = k > o.userData.t0 && Math.sin(k * 70 + o.userData.t0 * 9) > -.3; } }); gl.material.opacity = Math.abs(Math.sin(k * 30)); postMat.uniforms.uFlash.value = Math.max(postMat.uniforms.uFlash.value, Math.sin(k * 30) > .8 ? .35 : 0); if (R() < .6) emit(db.x, db.y, db.z + .4, col, 5, 4, .3, 0, .6); }); }
