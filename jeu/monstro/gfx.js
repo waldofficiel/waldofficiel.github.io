@@ -795,6 +795,32 @@ var GFX = (function () {
     for (var y = 0; y < 128; y += 8 + Math.floor(R() * 6)) { x.fillStyle = P[Math.floor(R() * 4)]; x.fillRect(0, y, 128, 16); x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, y, 128, 2); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, y + 2, 128, 1); }
     for (var i = 0; i < 40; i++) { x.strokeStyle = 'rgba(0,0,0,' + (.15 + R() * .2) + ')'; x.lineWidth = 1 + R() * 1.5; x.beginPath(); var xx = R() * 128, yy = R() * 128; x.moveTo(xx, yy); x.lineTo(xx + (R() - .5) * 10, yy + 6 + R() * 14); x.stroke(); }
     var t = tex(c); t.wrapS = t.wrapT = T.RepeatWrapping; return (STRT[kind] = t); }
+  // matériau à projection triplanaire : strates sur les pentes, texture du dessus (herbe / sable / roche) là où c'est plat
+  function triMat(sideTex, topTex, topHex) { var mm = new T.MeshLambertMaterial({ color: 0xffffff, map: sideTex }), topCol = new T.Color(topHex);
+    mm.onBeforeCompile = function (sh) { sh.uniforms.tTop = { value: topTex || sideTex }; sh.uniforms.uTopC = { value: topCol }; sh.uniforms.uHasTop = { value: topTex ? 1 : 0 };
+      sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+      sh.fragmentShader = 'uniform sampler2D tTop; uniform vec3 uTopC; uniform float uHasTop; varying vec3 vWP; varying vec3 vWN;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+        'vec3 nn = normalize(vWN); vec3 bw = pow(abs(nn), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);\n' +
+        ' vec4 sX = texture2D(map, vec2(vWP.z * .5, vWP.y * .42)), sZ = texture2D(map, vec2(vWP.x * .5, vWP.y * .42));\n' +
+        ' vec3 side = (sX.rgb * bw.x + sZ.rgb * bw.z) / max(.001, bw.x + bw.z);\n' +
+        ' vec3 top = uHasTop > .5 ? texture2D(tTop, vWP.xz * .5).rgb * uTopC * 1.25 : uTopC;\n' +
+        ' float k = smoothstep(.55, .78, nn.y);\n' +
+        ' vec3 col = mix(side, top, k); col *= .86 + .14 * smoothstep(0., 7., vWP.y);\n' +
+        ' diffuseColor.rgb *= col;'); };
+    mm.customProgramCacheKey = function () { return 'triMat'; }; return mm; }
+  // falaises DANS la carte (cases X) : un seul maillage arrondi au lieu de cubes
+  function cliffMesh(m, XC, flags) { if (!XC.length) return; var set = {}, HH = {}; XC.forEach(function (c) { set[c[0] + ',' + c[1]] = 1; HH[c[0] + ',' + c[1]] = c[2]; });
+    var x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; XC.forEach(function (c) { x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); z0 = Math.min(z0, c[1]); z1 = Math.max(z1, c[1]); });
+    var SP = .25, r = .36, ox = x0 - 1, oz = z0 - 1, NX = Math.round((x1 - x0 + 3) / SP) + 1, NZ = Math.round((z1 - z0 + 3) / SP) + 1, HV = new Float32Array(NX * NZ), pos = [], idx = [];
+    var OFF = [[-r, -r], [0, -r], [r, -r], [-r, 0], [0, 0], [r, 0], [-r, r], [0, r], [r, r]];
+    for (var j = 0; j < NZ; j++) for (var i = 0; i < NX; i++) { var wx = ox + i * SP, wz = oz + j * SP, n = 0, hs = 0, hn = 0;
+      OFF.forEach(function (o) { var k = Math.max(0, Math.min(m.w - 1, Math.floor(wx + o[0]))) + ',' + Math.max(0, Math.min(m.h - 1, Math.floor(wz + o[1]))); if (set[k]) { n++; hs += HH[k]; hn++; } });
+      var occ = n / 9, f = Math.max(0, Math.min(1, (occ - .45) / .4)); f = f * f * (3 - 2 * f); var hv = hn ? hs / hn : 0; HV[j * NX + i] = f * hv; pos.push(wx, f * hv, wz); }
+    for (j = 0; j < NZ - 1; j++) for (i = 0; i < NX - 1; i++) { var a0 = j * NX + i, a1 = a0 + 1, a2 = a0 + NX, a3 = a2 + 1; if (HV[a0] + HV[a1] + HV[a2] + HV[a3] <= 0) continue; idx.push(a0, a2, a1, a1, a2, a3); }
+    var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    var des = m.biome === 'desert', tox = m.tox && !flags.fin;
+    var mt = triMat(strataTex(des ? 'desert' : tox ? 'ash' : 'soil'), des ? tex(ART.tile('sand', 0), false) : tox ? null : tex(ART.tile('grass', 0), false), des ? 0xe0b070 : tox ? 0x6a6070 : 0x8ad060);
+    var me = new T.Mesh(g, mt); me.castShadow = true; me.receiveShadow = true; mapG.add(me); }
   // vrais rochers (Quaternius CC0, 5 modèles instanciés) : liste [x, y, z, taille, rotation]
   var ROCKG = {};
   function rockInst(list, tint) { var par = mapG, by = [[], [], [], [], []]; list.forEach(function (e, i) { by[Math.floor(hsh3(e[0], e[2], 31) * 5) % 5].push(e); });
@@ -819,18 +845,7 @@ var GFX = (function () {
       if (HV[a0] + HV[a1] + HV[a2] + HV[a3] <= 0) continue; idx.push(a0, a2, a1, a1, a2, a3); }
     if (idx.length) { var mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); mg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); mg.setIndex(idx); mg.computeVertexNormals();
       var topTex = des ? tex(ART.tile('sand', 0), false) : m.tox ? null : vol ? tex(ART.tile('cave', 0), false) : tex(ART.tile('grass', 0), false), sideTex = strataTex(des ? 'desert' : (m.tox || vol) ? 'rock' : 'soil');
-      var mm = new T.MeshLambertMaterial({ color: 0xffffff, map: sideTex });
-      var topCol = new T.Color(des ? 0xd4a070 : m.tox ? 0x7a7078 : vol ? 0x6a5a58 : 0x8ad060);
-      mm.onBeforeCompile = function (sh) { sh.uniforms.tTop = { value: topTex || sideTex }; sh.uniforms.uTopC = { value: topCol }; sh.uniforms.uHasTop = { value: topTex ? 1 : 0 };
-        sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
-        sh.fragmentShader = 'uniform sampler2D tTop; uniform vec3 uTopC; uniform float uHasTop; varying vec3 vWP; varying vec3 vWN;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-          'vec3 nn = normalize(vWN); vec3 bw = pow(abs(nn), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);\n' +
-          ' vec4 sX = texture2D(map, vec2(vWP.z * .5, vWP.y * .42)), sZ = texture2D(map, vec2(vWP.x * .5, vWP.y * .42));\n' +
-          ' vec3 side = (sX.rgb * bw.x + sZ.rgb * bw.z) / max(.001, bw.x + bw.z);\n' +
-          ' vec3 top = uHasTop > .5 ? texture2D(tTop, vWP.xz * .5).rgb * uTopC * 1.25 : uTopC;\n' +
-          ' float k = smoothstep(.55, .78, nn.y);\n' +
-          ' vec3 col = mix(side, top, k); col *= .86 + .14 * smoothstep(0., 7., vWP.y);\n' +
-          ' diffuseColor.rgb *= col;'); };
+      var mm = triMat(sideTex, topTex, des ? 0xd4a070 : m.tox ? 0x7a7078 : vol ? 0x6a5a58 : 0x8ad060);
       var sm = new T.Mesh(mg, mm); sm.castShadow = true; sm.receiveShadow = true; mapG.add(sm); }
     // hauteur des cases (pour les rochers et sapins posés dessus)
     for (var gx = -R0; gx < W + R0; gx++) for (var gz = -R0; gz < H + R0; gz++) { var cx = gx + .5, cz = gz + .5, hc = hM(cx, cz); if (hc > 1.2) L.push([cx, cz, hc]); }
@@ -937,6 +952,7 @@ var GFX = (function () {
     if (!m.inside && !GHOST) { var rk0 = m.id === 'grotte' ? 'cave' : (m.tox && !flags.fin) ? 'ash' : m.biome === 'desert' ? 'sand' : 'grass', rtx = tex(ART.tile(rk0, 0), false); rtx.wrapS = rtx.wrapT = T.RepeatWrapping; rtx.repeat.set(m.w + 60, m.h + 60); var ring = new T.Mesh(new T.PlaneGeometry(m.w + 60, m.h + 60), new T.MeshLambertMaterial({ map: rtx, color: 0xd8d8d8 })); ring.rotation.x = -Math.PI / 2; ring.position.set(m.w / 2, -.02, m.h / 2); mapG.add(ring); }
     var treeCol = m.tox && !flags.fin ? [0x4a4060, 0x3a5040] : (m.id === 'route2' ? [0x2f7a34, 0x23662a, 0x3a8a3a] : [0x3e9a3c, 0x4aa848, 0x358a34]);
     var bushes = [], tufts = [], FOREST = [], tufts2 = [];
+    var XC = [];
     var cliffMat = m.id === 'grotte' ? std(0x6a5a50, { map: tex(ART.tile('cave'), true) }) : new T.MeshLambertMaterial({ map: strataTex(m.biome === 'desert' ? 'desert' : (m.tox && !flags.fin) ? 'ash' : 'soil') });
     var rockMat = std(0x9a9a9a, { flatShading: true });
     var wallTex = m.inside ? tex(ART.wallTex(m.wall)) : null;
@@ -950,6 +966,7 @@ var GFX = (function () {
       else if (t === 'r' && !m.inside) { var rk = new T.Mesh(G('rock', function () { return new T.DodecahedronGeometry(.42, 0); }), m.id === 'grotte' ? std(0x7a6a5e, { flatShading: true }) : rockMat); rk.position.set(px, .28, pz); rk.scale.set(1, .75, 1); rk.rotation.y = x + y; rk.castShadow = rk.receiveShadow = true; mapG.add(rk); }
       else if (t === 'r' && m.inside) { var rk2 = new T.Mesh(G('rock', function () { return new T.DodecahedronGeometry(.42, 0); }), std(0x8a7a6a, { flatShading: true })); rk2.position.set(px, .3, pz); rk2.castShadow = true; mapG.add(rk2); }
       else if (t === 'K' && !flags['smash_' + m.id + key]) { var ck = new T.Mesh(G('rockK', function () { return new T.DodecahedronGeometry(.46, 0); }), std(0xb09a7a, { flatShading: true })); ck.position.set(px, .32, pz); ck.castShadow = true; var crk = new T.Mesh(G('crack', function () { return new T.BoxGeometry(.04, .5, .5); }), std(0x3a2a20)); crk.position.set(px, .4, pz + .02); crk.rotation.z = .5; var gk = new T.Group(); gk.add(ck); gk.add(crk); mapG.add(gk); removable[key] = gk; }
+      else if (t === 'X' && m.id !== 'grotte' && !/[?&]oldcliff/.test(location.search)) { var hX = 1.3 + (((x + GOX) * 7 + (y + GOY) * 3) % 3) * .25; XC.push([x, y, hX]); if (GQ > 0 && !m.tox && m.biome !== 'desert' && hsh3(x, y, 11) < .35) tufts2.push(px + (hsh3(x, y, 12) - .5) * .5, pz + (hsh3(x, y, 13) - .5) * .5, hX + .02); }
       else if (t === 'X' || t === 'c') { var hh = t === 'c' ? 1.6 : 1.3 + (((x + GOX) * 7 + (y + GOY) * 3) % 3) * .25; var cl = addBox(mapG, 1, hh, 1, t === 'c' ? std(0x5a4a40, { map: tex(ART.tile('cave'), true) }) : cliffMat, px, hh / 2, pz); if (t === 'X') { var lipM = m.tox && !flags.fin ? (TREEM.lipA || (TREEM.lipA = std(0x6a6070))) : m.biome === 'desert' ? (TREEM.lipD || (TREEM.lipD = std(0xe0b070, { map: tex(ART.tile('sand', 0), false) }))) : (TREEM.lipG || (TREEM.lipG = std(0x8ad060, { map: tex(ART.tile('grass', 0), false) }))); addBox(mapG, 1.1, .2, 1.1, lipM, px, hh + .02, pz); if (GQ > 0 && !m.tox && m.biome !== 'desert' && hsh3(x, y, 11) < .35) tufts2.push(px + (hsh3(x, y, 12) - .5) * .5, pz + (hsh3(x, y, 13) - .5) * .5, hh + .1); } }
       else if (t === '~') { }
       else if (t === 'Y') { var cg = cactus3d(((x + GOX) * 7 + (y + GOY) * 3) % 3); cg.position.set(px, 0, pz); cg.rotation.y = (x + y * 2) % 6; mapG.add(cg); }
@@ -1149,6 +1166,7 @@ var GFX = (function () {
       var fm = [front, side, roofMat]; fm.forEach(function (mm) { mm.transparent = true; mm.opacity = 1; });
       bldFade.push({ b: b, mats: fm, o: 1 });
     });
+    cliffMesh(m, XC, flags);
     if (GHOST) return;
     // éclairage selon le lieu (calculé par lightOf pour pouvoir le fondre avec la carte voisine près d'un bord)
     var L0 = lightOf(m, flags); LCUR = L0; applyL(L0);
