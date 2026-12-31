@@ -15,7 +15,7 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 1. MONDE CONTINU — EN COURS
    - [x] v279 : vraie carte voisine au-delà de chaque `m.edge` (gfx.js `neighbors`, `ghostMap`, mode `GHOST`, `NBR`/`inNb`), remplissage inventé seulement hors des voisines.
    - [x] v279 : routes 2× plus longues (fin.js `stretch`), passages vérifiés (edges.py : 0 problème), 20 cartes extérieures sans erreur.
-   - [ ] Tirages aux coordonnées d'origine dans la bande voisine (côtés w/n : la bande est recadrée → `hsh3` et formules `(x*13+y*7)` décalés). Faire : globales `GOX/GOY` ajoutées aux coordonnées de tirage dans `loadMap0` quand `GHOST`.
+   - [x] Tirages aux coordonnées d'origine dans la bande voisine : `GOX/GOY` (gfx.js, ajoutés dans `hsh3` et dans les 8 formules `(x*a + y*b)` de `loadMap0`, posés par `ghostMap`). allmaps : 20 cartes sans erreur. (branche, pas encore sur main)
    - [ ] Mélange de biome sur 4-6 cases à la jonction + lumière/brume interpolées en approchant du bord.
    - [ ] Préchargement / libération mémoire (les bandes sont reconstruites à chaque entrée de carte : OK pour l'instant).
    - [ ] Test automatique de tous les bords dans les deux sens avec captures + aller-retour grotte.
@@ -29,4 +29,4 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 - Les bandes voisines n'ont pas de PNJ (normal) ni de transparence des bâtiments.
 
 ## Prochaine action exacte
-Étape 1 : coordonnées d'origine dans la bande voisine (GOX/GOY dans gfx.js `ghostMap` / `loadMap0`), puis captures ville3↔route4 et route1↔bourg avant/après.
+Étape 1 : mélange de biome à la jonction (couleur du sol / brume / lumière interpolées selon la distance au bord, côté carte voisine) dans gfx.js `follow` / `ghostMap`, puis captures ville3↔route4, route1↔bourg, route3↔ville2 à `?tod=12`, puis publier v280 sur main si tout passe.
