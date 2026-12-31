@@ -16,7 +16,8 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
    - [x] v279 : vraie carte voisine au-delà de chaque `m.edge` (gfx.js `neighbors`, `ghostMap`, mode `GHOST`, `NBR`/`inNb`), remplissage inventé seulement hors des voisines.
    - [x] v279 : routes 2× plus longues (fin.js `stretch`), passages vérifiés (edges.py : 0 problème), 20 cartes extérieures sans erreur.
    - [x] Tirages aux coordonnées d'origine dans la bande voisine : `GOX/GOY` (gfx.js, ajoutés dans `hsh3` et dans les 8 formules `(x*a + y*b)` de `loadMap0`, posés par `ghostMap`). allmaps : 20 cartes sans erreur. (branche, pas encore sur main)
-   - [ ] Mélange de biome sur 4-6 cases à la jonction + lumière/brume interpolées en approchant du bord.
+   - [x] v280 (en ligne) : lumière/ciel/brume/teinte fondus sur les 5 dernières cases (`lightOf/mixL/applyL/edgeBlend`).
+   - [ ] Sol : fondu du sol à la jonction quand les biomes diffèrent (ex. Terres cendre ↔ Cendreville herbe : ligne nette).
    - [ ] Préchargement / libération mémoire (les bandes sont reconstruites à chaque entrée de carte : OK pour l'instant).
    - [ ] Test automatique de tous les bords dans les deux sens avec captures + aller-retour grotte.
 2. MONTAGNES / FALAISES / ROCHERS en maillage continu (remplacer les cubes de `mountainFill`, `cliff` et blocs X ; triplanaire ; 5-6 rochers ; transparence côté caméra).
@@ -29,4 +30,4 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 - Les bandes voisines n'ont pas de PNJ (normal) ni de transparence des bâtiments.
 
 ## Prochaine action exacte
-Étape 1 : mélange de biome à la jonction (couleur du sol / brume / lumière interpolées selon la distance au bord, côté carte voisine) dans gfx.js `follow` / `ghostMap`, puis captures ville3↔route4, route1↔bourg, route3↔ville2 à `?tod=12`, puis publier v280 sur main si tout passe.
+Étape 1 : fondu du SOL à la jonction (gfx.js `groundCanvas` : sur les ~3 dernières cases côté bord, mélanger les tuiles avec celles de la carte voisine), puis test automatique de tous les bords dans les 2 sens (captures) + aller-retour grotte, puis étape 2.
