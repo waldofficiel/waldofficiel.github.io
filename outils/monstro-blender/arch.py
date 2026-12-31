@@ -107,6 +107,18 @@ class Mon:
     def smile(s, c, r, w=18, pitch=-18, curve=6, rad=.012, col=(.12, .03, .05), bone='head'):
         return s.arc('mouth', c, r, -w, w, pitch, pitch, rad, 'mouth', col, bone, bulge=-curve)
     # ---------- fin : fusion, couleurs, poids, os, animations, export
+    def _rel(s, a, b):  # deux os liés : le même, ou l'un est l'ancêtre de l'autre (2 niveaux)
+        if a == b: return True
+        P = {n: par for (n, h, t, par) in s.bones}
+        x = a
+        for _ in range(2):
+            x = P.get(x)
+            if x == b: return True
+        x = b
+        for _ in range(2):
+            x = P.get(x)
+            if x == a: return True
+        return False
     def weights_prims(s, o, prims, sig=.035):
         names = sorted(set(p[-1] for p in prims))
         for n in names:
@@ -119,9 +131,10 @@ class Mon:
                 else:
                     _, a, b2, ra, rb, b = pr; d, _t = seg_d(p, a, b2, ra, rb)
                 ds.append((d, b))
-            ds.sort(key=lambda q: q[0]); d0 = ds[0][0]; acc = {}
+            ds.sort(key=lambda q: q[0]); d0 = ds[0][0]; acc = {}; b0 = ds[0][1]
             for d, b in ds:
                 if d - d0 > sig * 4: break
+                if not s._rel(b0, b): continue   # seulement les os du même membre (une main posée sur la tête ne s'étire plus avec la tête)
                 acc[b] = max(acc.get(b, 0), math.exp(-(d - d0) / sig))
             top = sorted(acc.items(), key=lambda q: -q[1])[:4]; tw = sum(w for b, w in top)
             for b, w in top: o.vertex_groups[b].add([v.index], w / tw, 'REPLACE')

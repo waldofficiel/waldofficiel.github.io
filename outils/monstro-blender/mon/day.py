@@ -53,9 +53,13 @@ def build(st):
     ey = L(5, 6); ew = L(28, 30)
     M.eye(HC, hr, ew, ey, (L(.1, .07), L(.115, .08), .06), sink=.3, lid=(0 if st == 4 else L(.05, .16)), lidcol=lin('#7a4a2a'))
     M.X(ellN('nose', onE(HC, hr, 0, L(-10, -14), 0)[0], (L(.04, .035), L(.03, .03), .03), onE(HC, hr, 0, -10)[1]), 'nose', lin('#c8907a') if st == 6 else lin('#3a2018'), 'head')
-    M.smile(HC, (hr[0] * 1.01, hr[1] * 1.01, hr[2] * 1.01), w=L(18, 14), pitch=L(-28, -30), curve=L(8, 5), rad=.009)
+    # sourire posé sur la VRAIE peau du visage (avant : sur une sphère théorique, la bouche restait enfouie dans la figure)
+    _w, _p, _c = L(18, 14), L(-28, -30), L(8, 5); _pts = []
+    for _i in range(11):
+        _t = _i / 10; _q, _n = surf(M, HC, -_w + 2 * _w * _t, _p - _c * math.sin(math.pi * _t)); _pts.append(tuple(_q + _n * .006))
+    M.X(skin('mouth', _pts, [.009 * (.6 + .4 * math.sin(math.pi * _i / 10)) for _i in range(11)], sub=1), 'mouth', (.12, .03, .05), 'head')
     if st == 6:  # sourire en coin + sourcils inquiets
-        M.arc('dimple', HC, (hr[0] * 1.01, hr[1] * 1.01, hr[2] * 1.01), 14, 19, -30, -24, .007, 'mouth', (.12, .03, .05))
+        arcS(M, 'dimple', HC, 14, 19, -30, -24, .007, 'mouth', (.12, .03, .05))
     for sd in (-1, 1):
         M.arc('brow%d' % sd, HC, (hr[0] * 1.02, hr[1] * 1.02, hr[2] * 1.02), sd * (ew - 14), sd * (ew + 14), ey + 22 - (6 if st == 6 else 0), ey + 19 + (4 if st == 6 else 0), L(.012, .01), 'brow', lin('#4a2a18'))
     # nageoires bleues : oreilles, avant-bras, dos, bout de queue
@@ -79,9 +83,26 @@ def build(st):
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < cz.y - .0 and v.co.z < hy + hr[1] * .3 and v.co.z > hy - hr[1] * .6 and abs(v.co.x) < hr[0] * .9], context='VERTS'); bm.to_mesh(hood.data); bm.free()
         M.X(hood, 'hood', lambda x, y, z, v: mix(lin('#7ad0ff'), lin('#2a8ae0'), sstep(hy + .5, hy - .3, y)), 'head')
     if st == 6:  # bandana bleu
-        bd = tor('band', (0, hy + .12, HC[2] - .02), hr[0] * .98, .035, (0, 1, -.15)); M.X(bd, 'cloth', lin('#2a6ad8'), 'head')
-        for q, (dx, dy) in enumerate(((.07, -.12), (-.05, -.16))):
-            o = ellN('knot%d' % q, (dx, hy + .08 + dy * .3, HC[2] - hr[2] - .02 + dy * .1), (.035, .12, .02), V((0, 0, -1)), up=(dx, -1, 0)); M.X(o, 'cloth', lin('#2a6ad8'), 'head')
+        # bandeau COLLÉ au crâne : chaque point est pris sur la vraie surface de la tête (plus d'anneau qui flotte), nœud et deux pans derrière
+        cB = (0, hy + .1, HC[2] - .02); NB = 56; vs = []; fs = []
+        for j in range(NB):
+            yw = j / NB * 360; tilt = 9 * math.cos(math.radians(yw))
+            for pt in (tilt + 7, tilt - 3):
+                p_, n_ = surf(M, cB, yw, pt); vs.append(G(*(p_ + n_ * .013)))
+        for j in range(NB): a0 = j * 2; b0 = ((j + 1) % NB) * 2; fs.append((a0, b0, b0 + 1, a0 + 1))
+        bd = mesh_obj('band', vs, fs); so = bd.modifiers.new('so', 'SOLIDIFY'); so.thickness = .018; so.offset = 1; apply_all(bd)
+        for pg in bd.data.polygons: pg.use_smooth = True
+        M.X(bd, 'cloth', lin('#2a6ad8'), 'head')
+        pk, nk = surf(M, cB, 180, 2); kn = ellN('knot', tuple(pk + nk * .03), (.045, .035, .03), nk); M.X(kn, 'cloth', lin('#2258c0'), 'head')
+        TL = []
+        for sd in (-1, 1):
+            vs2 = []; fs2 = []
+            for i in range(7):
+                t = i / 6; q_ = pk + nk * (.035 + .05 * t) + V((sd * (.02 + .07 * t), -.03 - .2 * t, 0)); w_ = .03 - .012 * t
+                vs2 += [G(*(q_ - V((w_, 0, 0)))), G(*(q_ + V((w_, 0, 0))))]
+                if i: a1 = (i - 1) * 2; fs2.append((a1, a1 + 1, a1 + 3, a1 + 2))
+            o = mesh_obj('tail%d' % sd, vs2, fs2); so = o.modifiers.new('so', 'SOLIDIFY'); so.thickness = .012; apply_all(o); TL.append(o)
+        M.X(join(TL, 'tails'), 'cloth', lin('#2a6ad8'), 'head')
     idle = idle_gen(dict(head=5, tail=12, arm=(10 if st == 4 else 4), ear=10))
     if st == 6:
         base = idle

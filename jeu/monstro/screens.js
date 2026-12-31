@@ -536,7 +536,11 @@ var MMCTL = (function () {
     'html.tm .jc .sm{position:absolute;top:-12%;width:30%;max-width:56px;background:rgba(20,10,30,.55);box-shadow:0 0 0 2px rgba(255,140,220,.6)}',
     'html.tm .jl .sm{left:8%} html.tm .jr .sm{right:8%}',
     'html.tm .cross .k{background:radial-gradient(circle at 40% 30%,rgba(90,80,100,.85),rgba(26,20,32,.85) 75%);box-shadow:0 0 0 2px rgba(255,255,255,.35)}',
-    'html.tm .cross.abxy .ri{background:radial-gradient(circle at 40% 30%,#ff9ad0,#c01860 75%)}'
+    'html.tm .cross.abxy .ri{background:radial-gradient(circle at 40% 30%,#ff9ad0,#c01860 75%)}',
+    /* EN COMBAT (mode tactile) : l'écran se resserre au centre, croix et boutons rangés dans les marges, rien ne cache les attaques ni les PV */
+    'html.tm.bat #scr{width:min(66vw,calc(100vh * 16 / 9))}',
+    'html.tm.bat .jc{width:16.5%;height:58%;opacity:.62}',
+    'html.tm.bat .jl .dp{max-width:150px} html.tm.bat .jr .cross{max-width:140px}'
   ].join('\n');
   document.head.appendChild(st);
   function get() { try { return +localStorage.getItem('mm_ctl') || 0; } catch (e) { return 0; } }

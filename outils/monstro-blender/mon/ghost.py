@@ -45,12 +45,25 @@ def spect():
     arcS(M, 'mouth', c, -28, 28, -22, -22, .014, 'mouth', (.9, .9, .3))
     p, nn = surf(M, c, -28, 6); M.X(tor('mono', p + nn * .02, .12, .012, nn), 'gold', lin('#ffd040'), 'head')
     M.X(skin('chainm', [tuple(p + V((-.1, -.08, .02))), tuple(p + V((-.15, -.3, -.05)))], [.006, .006], sub=1), 'gold', lin('#ffd040'), 'head')
-    hat = lathe('hat', [(.001, .62), (.27, .62), (.27, .6), (.24, .12), (.25, .06), (.44, .04), (.46, .01), (.42, -.01), (.001, -.01)], c=(0, H * .62 + .4, -.02))
-    M.X(hat, 'hat', lambda x, y, z, v: lin('#e02a3a') if abs(y - (H * .62 + .52)) < .05 else lin('#1a141e'), 'head')
+    # HAUT-DE-FORME d'un seul bloc, posé SUR le haut du drap : la calotte (rayon .32) enveloppe tout le sommet (rayon du drap .30 à cette hauteur)
+    HB = 1.73
+    hat = lathe('hat', [(.001, .54), (.29, .54), (.305, .52), (.32, .06), (.33, .03), (.52, .015), (.535, -.005), (.5, -.03), (.001, -.03)], c=(0, HB, -.02))
+    M.X(hat, 'hat', lambda x, y, z, v: lin('#e02a3a') if abs(y - (HB + .12)) < .045 else lin('#1a141e'), 'head')
     bow = [ellN('bw%d' % sd, (sd * .1, H * .42, .48), (.11, .07, .04), V((sd * .3, 0, 1))) for sd in (-1, 1)] + [ellN('bwc', (0, H * .42, .5), (.04, .04, .04), V((0, 0, 1)))]
     M.X(join(bow, 'bow'), 'cloth', lin('#e02a3a'), 'chest')
-    cape = skin('cape', [(0, H * .52, -.42), (0, H * .3, -.6), (0, .15, -.72)], [(.5, .02), (.62, .02), (.7, .02)], sub=2)
-    XW(M, cape, 'cape', lambda x, y, z, v: lin('#c01a2a') if z < -.62 else lin('#1a141e'), ['chest', 'root'])
+    # CAPE en vrai tissu : attachée au cou (derrière le nœud), elle épouse le dos du drap et tombe jusqu'en bas en s'évasant, ourlet ondulé
+    def sheet_r(y):
+        t = (2.02 - y) / H; return .48 * math.sin(min(1, t / .42) * math.pi / 2) ** .7 * (1 + .18 * max(0, t - .42) / .58)
+    rows, cols = 12, 18; vs = []; fs = []
+    for i in range(rows + 1):
+        t = i / rows; y = 1.3 - t * 1.16; half = math.radians(42 + 44 * t ** .8); rr = sheet_r(y) + .03 + .05 * t * t
+        for j in range(cols + 1):
+            u = j / cols; a = -half + 2 * half * u; wv = .03 * math.sin(u * math.pi * 5) * t * t
+            vs.append(G(math.sin(a) * (rr + wv), y - (.03 * math.sin(u * math.pi * 7) * t ** 3), -math.cos(a) * (rr + wv) * .95))
+    for i in range(rows):
+        for j in range(cols): a0 = i * (cols + 1) + j; fs.append((a0, a0 + 1, a0 + cols + 2, a0 + cols + 1))
+    cape = mesh_obj('cape', vs, fs); so = cape.modifiers.new('so', 'SOLIDIFY'); so.thickness = .016; so.offset = 1; apply_all(cape)
+    XW(M, cape, 'cape', lambda x, y, z, v: lin('#1a141e') if y > 1.24 else lin('#b81a2c'), ['head', 'chest', 'root'])
     M.X(skin('wand', [(.68, H * .55 - .05, .4), (.78, H * .55 + .35, .55)], [.02, .02], sub=1), 'wand', lambda x, y, z, v: lin('#ffffff') if y > H * .55 + .25 else lin('#1a141e'), 'arm2R')
     M.finish(idle_gen(dict(head=6, arm=8, bob=.08)), attack_gen('lunge', .8))
 def brum():

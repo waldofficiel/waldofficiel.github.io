@@ -29,13 +29,24 @@ function blocked(x, y, forPlayer) {
   return !!npcAt(x, y);
 }
 function npcVisible(d) { if (F('fled_' + d.id)) return false; if (d.id === 'voyageur' && !(S.retour && S.retour[0] === 'ville2')) return false; if (d.id === 'vendeur' && S.retour && MAPS[S.retour[0]] && MAPS[S.retour[0]].hasShop) return false; if (d.hideIf && F(d.hideIf)) return false; if (d.showIf && !F(d.showIf)) return false; if (d.obj === 'ball' && F('item_' + MAP.id + d.id)) return false; if (d.after58 && !F('fin')) return false; return true; }
+var SEAMX = null;
 function enterMap(id, x, y, dir) {
+  if (SEAMX) { var sx0 = SEAMX; SEAMX = null; if (crossMap(id, sx0.tx, sx0.ty, sx0.d)) return; }
   MAP = MAPS[id]; S.map = id; P.x = x; P.y = y; if (dir !== undefined) P.dir = dir; P.moving = 0; P.surf = tileAt(x, y) === '~';
   NPC = {};
   GFX.loadMap(MAP, S.flags);
   GFX.makeChar('hero', null, false, ART.LOOK.hero);
+  npcSetup();
+  SND.music(MAP.music || 'town');
+  updateChars(0);
+  GFX.follow(P.x, P.y, MAP.inside, MAP.h, MAP.w, 1, true);
+  showName();
+  for (var kk in NPC) { var nn = NPC[kk]; if (nn.vis && nn.def.legend) { GFX.mystic(true); break; } }
+}
+function prepNpcDef(d) { if (d.look && !d.look0 && !/^(c[1-4]|roi|champ\d|rocco|marine|braise|prof|rival|maman|mamie|aide|garde0|palSoin|taxi)$/.test(d.id)) { d.look0 = d.look; d.look = ART.lookFor(d.look, d.id, d.trainer && d.trainer.name); } }
+function npcSetup() {
   (MAP.npcs || []).forEach(function (d) {
-    if (d.look && !d.look0 && !/^(c[1-4]|roi|champ\d|rocco|marine|braise|prof|rival|maman|mamie|aide|garde0|palSoin|taxi)$/.test(d.id)) { d.look0 = d.look; d.look = ART.lookFor(d.look, d.id, d.trainer && d.trainer.name); }
+    prepNpcDef(d);
     var n = { def: d, x: d.x, y: d.y, dir: d.dir || 0, fr: 0, vis: npcVisible(d), t: R() * 3, mv: 0 };
     NPC[d.id] = n;
     if (d.mon) GFX.makeChar(d.id, null, d.mon);
@@ -44,11 +55,17 @@ function enterMap(id, x, y, dir) {
     else GFX.makeChar(d.id, null, false, ART.LOOK[d.look] || ART.LOOK.kid);
   });
   if (MAP.balls && !F('starter')) MAP.balls.forEach(function (b, i) { var id = 'ball' + i; NPC[id] = { def: { id: id, obj: 'deco' }, x: b[0], y: b[1], dir: 0, fr: 0, vis: true, t: 0, mv: 0, deco: 1 }; GFX.makeChar(id, 'BALL', false); });
-  SND.music(MAP.music || 'town');
-  updateChars(0);
-  GFX.follow(P.x, P.y, MAP.inside, MAP.h, MAP.w, 1, true);
-  showName();
+}
+// PASSAGE SANS COUPURE entre deux cartes extérieures voisines : rien n'est reconstruit, le pas continue normalement (même animation, même vitesse)
+function crossMap(id, tx, ty, d) {
+  NPC = {};
+  if (!GFX.switchTo(id)) return false;
+  MAP = MAPS[id]; S.map = id;
+  P.fx = tx - DX[d]; P.fy = ty - DY[d]; P.x = P.fx; P.y = P.fy; P.tx = tx; P.ty = ty; P.k = 0; P.moving = 1; P.dir = d; P.surf = tileAt(tx, ty) === '~';
+  npcSetup();
+  SND.music(MAP.music || 'town'); showName();
   for (var kk in NPC) { var nn = NPC[kk]; if (nn.vis && nn.def.legend) { GFX.mystic(true); break; } }
+  return true;
 }
 var _ib = null;
 function itemBallSheet() { if (_ib) return _ib; var c = ART.cv(64, 96), x = c.getContext('2d'); for (var d = 0; d < 4; d++) for (var f = 0; f < 4; f++) { var ox = f * 16, oy = d * 24; x.fillStyle = '#1a1020'; x.beginPath(); x.arc(ox + 8, oy + 18, 5.5, 0, 7); x.fill(); x.fillStyle = '#2f7ff0'; x.beginPath(); x.arc(ox + 8, oy + 18, 4.5, 3.14, 6.29); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(ox + 8, oy + 18, 4.5, 0, 3.14); x.fill(); x.fillStyle = '#1a1020'; x.fillRect(ox + 3, oy + 17, 10, 1); } return (_ib = c); }
@@ -110,6 +127,7 @@ function tryMove(d) {
     if (d === 1) { tx = nx + (e.dx || 0); ty = T2.h - 1; } else if (d === 0) { tx = nx + (e.dx || 0); ty = 0; } else if (d === 2) { tx = T2.w - 1; ty = ny + (e.dy || 0); } else { tx = 0; ty = ny + (e.dy || 0); }
     var t2 = T2.rows[ty] && T2.rows[ty][tx];
     if (!t2 || BLOCK.indexOf(t2) >= 0) { SND.bump(); return; }
+    if (!MAP.inside && !T2.inside && GFX.switchTo && GFX.hasRec(e.to)) SEAMX = { tx: tx, ty: ty, d: d };
     enterMap(e.to, tx, ty, d); return;
   }
   // passages gardés : impossible de contourner un garde ou un combat obligatoire par une case libre à côté
@@ -260,7 +278,7 @@ async function legendEvent(n) {
 }
 // ------------------------------------------------------------ boucle principale
 var cvGL, cvUI;
-var FERR = 0;
+var FERR = 0, BATCLS = false;
 function frame(now) { try { frame0(now); } catch (e) { if (FERR++ < 5) console.warn('image', e); } requestAnimationFrame(frame); }
 function frame0(now) {
   var dt = Math.min(.05, (now - LASTT) / 1000 || .016); LASTT = now;
@@ -271,7 +289,8 @@ function frame0(now) {
     if (b && !BUSY && !P.moving) { if (b === 'a') interact(); else if (b === 'start') script(startMenu); }
     worldUpdate(dt); updateChars(dt);
   } else UI.input();
-  if (STATE === 'title') drawTitle(dt);
+  if (STATE === 'title') { drawTitle(dt); try { GFX.warm(); } catch (e) { } }
+  var inB = !!window.BB || STATE === 'battle'; if (inB !== BATCLS) { BATCLS = inB; document.documentElement.classList.toggle('bat', inB); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 30); }
   GFX.render(dt);
   UI.draw(dt);
   var fv = GFX.flashV(); if (fv > .01) { var cx = UI.ctx(); cx.fillStyle = 'rgba(255,255,255,' + Math.min(1, fv) + ')'; cx.fillRect(-107, 0, 854, 480); }

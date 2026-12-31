@@ -71,10 +71,11 @@ var GFX = (function () {
   // pendant que le joueur ne bouge pas → passer d'une carte à l'autre se fait sans latence
   var GTC = [];
   function gtKey(m, flags) { return [m.id, m.gk || '', flags && flags.fin ? 1 : 0, GQ, SEAMS.map(function (q) { return q.sd + (q.id || ''); }).join('')].join('|'); }
-  function groundTexC(m, flags) { var k = gtKey(m, flags), hit = k && GTC.find(function (q) { return q.k === k; });
+  function groundTexC(m, flags) { var it = groundTexG(m, flags), r; do { r = it.next(); } while (!r.done); return r.value; }
+  function* groundTexG(m, flags) { var k = gtKey(m, flags), hit = k && GTC.find(function (q) { return q.k === k; });
     if (hit) { GTC.splice(GTC.indexOf(hit), 1); GTC.push(hit); return hit.t; }
-    var gt = tex(groundCanvas(m), false); gt.anisotropy = 4; gt.userData = { gc: 1 };
-    GTC.push({ k: k, t: gt, g: m.ghost ? 1 : 0 }); [0, 1].forEach(function (gg) { var L = GTC.filter(function (q) { return q.g === gg; }); while (L.length > (gg ? 18 : 6)) { var ev = L.shift(); GTC.splice(GTC.indexOf(ev), 1); try { ev.t.dispose(); } catch (e) { } } });
+    var gt = yield* groundCanvasG(m);
+    GTC.push({ k: k, t: gt, g: m.ghost ? 1 : 0 }); [0, 1].forEach(function (gg) { var L = GTC.filter(function (q) { return q.g === gg; }); while (L.length > (gg ? 18 : 6)) { var ev = L.shift(); GTC.splice(GTC.indexOf(ev), 1); try { if (ev.t.dispose) ev.t.dispose(); } catch (e) { } } });
     return gt; }
   function seamsFor(m) { return neighbors(m).map(function (nb) { return { sd: nb.sd, id: nb.N.id, at: function (X, Y) { return kindAt(nb.N, X - nb.ox + nb.c0, Y - nb.oz + nb.r0); } }; }); }
   function ghostSub(nb) { var N = nb.N, sub = Object.create(N);
@@ -82,50 +83,83 @@ var GFX = (function () {
     sub.bld = (N.bld || []).filter(function (b) { return b.x >= nb.c0 && b.x + b.w <= nb.c1 && b.y >= nb.r0 && b.y + b.h <= nb.r1; }).map(function (b) { var c = Object.assign({}, b); c.x -= nb.c0; c.y -= nb.r0; c.mapid = b.mapid || N.id; return c; });
     return sub; }
   var OPPS = { e: 'w', w: 'e', n: 's', s: 'n' };
-  function preGround(id, flags) { var m = window.MAPS && MAPS[id]; if (!m || m.inside || m.dark) return false; var S0 = SEAMS, C0 = CURM, F0 = FL, X0 = GOX, Y0 = GOY;
-    try { FL = flags; SEAMS = seamsFor(m); CURM = m; if (!GTC.some(function (q) { return q.k === gtKey(m, flags); })) { groundTexC(m, flags); return true; }
-      var nbs = neighbors(m); for (var i = 0; i < nbs.length; i++) { var nb = nbs[i], sub = ghostSub(nb);
-        SEAMS = [{ sd: OPPS[nb.sd], id: m.id, at: function (X, Y) { return kindAt(m, X + nb.ox, Y + nb.oz); } }]; GOX = nb.c0; GOY = nb.r0; CURM = sub;
-        if (!GTC.some(function (q) { return q.k === gtKey(sub, flags); })) { groundTexC(sub, flags); return true; } }
-      var mons = (m.npcs || []).filter(function (d) { return d.mon && !WARMED[d.mon]; }); if (mons.length) { WARMED[mons[0].mon] = 1; try { MON3D.build(mons[0].mon, false); } catch (e) { } return true; } // modèles des monstros posés sur la carte préparés à l'avance
-      return false; } catch (e) { return false; } finally { SEAMS = S0; CURM = C0; FL = F0; GOX = X0; GOY = Y0; } }
-  var WARMED = {};
-  var IDLE = { x: 0, y: 0, t: 0, cd: 0 };
-  function idlePrebuild(x, y, dt) { if (Math.abs(x - IDLE.x) + Math.abs(y - IDLE.y) > .01) { IDLE.x = x; IDLE.y = y; IDLE.t = 0; return; } IDLE.t += dt; IDLE.cd -= dt;
-    if (IDLE.t < .35 || IDLE.cd > 0 || !CURM || CURM.inside || !CURM.edge || !FL) return; IDLE.cd = .8;
-    var ids = Object.keys(CURM.edge).map(function (sd) { return CURM.edge[sd] && CURM.edge[sd].to; }).filter(Boolean);
-    for (var i = 0; i < ids.length; i++) if (preGround(ids[i], FL)) return; }
   var SEAMS = []; // fondu du sol avec la carte voisine : [{ sd: côté où elle se trouve, at: function (X, Y) -> sa tuile }]
   var SEAMOK = { grass: 1, flowers: 1, ash: 1, sand: 1, path: 1, snow: 1 };
-  function seamPaint(m, x, KD, TS, pat) { var D = 4, rr = 31; function R() { rr = (rr * 16807) % 2147483647; return rr / 2147483647; }
-    SEAMS.forEach(function (S) { var horiz = S.sd === 'e' || S.sd === 'w', L = horiz ? m.h : m.w;
-      for (var j = 0; j < L; j++) { var oX = S.sd === 'e' ? m.w : S.sd === 'w' ? -1 : j, oY = S.sd === 's' ? m.h : S.sd === 'n' ? -1 : j, ka = S.at(oX, oY); if (!SEAMOK[ka]) continue;
-        for (var d = 0; d < D; d++) { var ti = S.sd === 'e' ? m.w - 1 - d : S.sd === 'w' ? d : j, ty = S.sd === 's' ? m.h - 1 - d : S.sd === 'n' ? d : j, k0 = KD[ty * m.w + ti]; if (!k0 || k0 === ka || !SEAMOK[k0]) continue;
-          var al = .5 * Math.pow(1 - d / D, 1.4); x.fillStyle = pat(ka);
-          for (var q = 0; q < 7; q++) { var bx = (ti + R()) * TS, by = (ty + R()) * TS, rad = TS * (.18 + R() * .3); x.globalAlpha = al * (.6 + R() * .5); x.beginPath(); x.ellipse(bx, by, rad, rad * (.6 + R() * .5), R() * 3, 0, 7); x.fill(); }
-          x.globalAlpha = al * .35; x.fillRect(ti * TS, ty * TS, TS, TS); } }
-      x.globalAlpha = 1; }); }
-  function groundCanvas(m) {
-    var TS = m.inside ? 32 : Math.max(32, Math.min(GQ === 0 ? 64 : 96, Math.floor(4096 / Math.max(m.w, m.h)))); if (m.ghost) TS = Math.max(24, Math.floor(TS * .55)); TS = TS, c = ART.cv(m.w * TS, m.h * TS), x = c.getContext('2d'), KD = [], PATS = {};
-    function pat(k) { if (PATS[k]) return PATS[k]; var src = ART.tile(k, 0), p = x.createPattern(src, 'repeat'); try { p.setTransform(new DOMMatrix().scale(TS * 2 / src.width)); } catch (e) { } return (PATS[k] = p); }
-    for (var y = 0; y < m.h; y++) for (var i = 0; i < m.w; i++) {
-      var t = m.rows[y][i], k;
-      k = kindAt(m, i, y); t = m.rows[y][i];
-      KD.push(k);
-      if (TS > 32 && !m.inside) { x.fillStyle = pat(k); x.fillRect(i * TS, y * TS, TS, TS); }
-      else x.drawImage(ART.tile(k, k === 'gymfloor' ? m.floorV : (i * 7 + y * 13) % 3), i * TS, y * TS, TS, TS);
-      if (t === 'p' && !FL.fin) { var gr = x.createRadialGradient(i * TS + TS / 2, y * TS + TS / 2, 2, i * TS + TS / 2, y * TS + TS / 2, TS / 2); gr.addColorStop(0, '#c0ff50'); gr.addColorStop(.6, '#60b020'); gr.addColorStop(1, 'rgba(60,120,20,0)'); x.fillStyle = gr; x.fillRect(i * TS, y * TS, TS, TS); }
-      if (t === 'O' && m.inside) { x.fillStyle = '#c03860'; x.fillRect(i * TS + 2, y * TS + 4, TS - 4, TS - 8); x.fillStyle = '#f070a0'; x.fillRect(i * TS + 4, y * TS + 6, TS - 8, 2); }
-    }
-    // bords naturels entre deux sols (chemin / herbe…) : morceaux irréguliers du sol voisin qui débordent, plus de quadrillage
-    if (TS > 32 && !m.inside) { var rr = 7; function R2() { rr = (rr * 16807) % 2147483647; return rr / 2147483647; }
-      for (var y2 = 0; y2 < m.h; y2++) for (var i2 = 0; i2 < m.w; i2++) { var k0 = KD[y2 * m.w + i2]; [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d) { var xx = i2 + d[0], yy = y2 + d[1]; if (xx < 0 || yy < 0 || xx >= m.w || yy >= m.h) return; var k1 = KD[yy * m.w + xx]; if (k1 === k0 || !(k0 === 'grass' || k0 === 'flowers' || k0 === 'ash') || !(k1 === 'path' || k1 === 'sand')) return;
-        x.fillStyle = pat(k0); for (var q = 0; q < 3; q++) { var t0 = R2(), bx = (i2 + .5 + d[0] * .5) * TS + (d[1] ? (t0 - .5) * TS : 0), by = (y2 + .5 + d[1] * .5) * TS + (d[0] ? (t0 - .5) * TS : 0), rad = TS * (.04 + R2() * .08); x.beginPath(); x.ellipse(bx + d[0] * rad * .4, by + d[1] * rad * .4, rad, rad * (.6 + R2() * .5), R2() * 3, 0, 7); x.fill(); } }); }
-      softPaths(m, x, KD, TS, pat);
-      if (SEAMS.length) seamPaint(m, x, KD, TS, pat);
-      // ombre douce le long des bords des chemins
-      if (0) for (var y3 = 0; y3 < m.h; y3++) for (var i3 = 0; i3 < m.w; i3++) { var kk = KD[y3 * m.w + i3]; if (kk === 'path' || kk === 'sand') { [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d) { var k1 = KD[(y3 + d[1]) * m.w + i3 + d[0]]; if (k1 && k1 !== kk && i3 + d[0] >= 0 && i3 + d[0] < m.w) { x.fillRect(i3 * TS + (d[0] > 0 ? TS - 3 : 0), y3 * TS + (d[1] > 0 ? TS - 3 : 0), d[0] ? 3 : TS, d[1] ? 3 : TS); } }); } } }
-    return c;
+  // ===== SOL PEINT PAR MORCEAUX DE 8×8 CASES (plus de canevas géant : chaque morceau est petit, peint puis envoyé au GPU séparément) =====
+  // 1) on calcule une fois les types de sol, les masques flous des bords, les taches, les retouches ; 2) chaque morceau se peint avec ces données (coordonnées globales, découpage automatique)
+  var GCK = 8, PATC = null;
+  function groundCanvas(m) { var it = groundCanvasG(m), r; do { r = it.next(); } while (!r.done); return r.value; }
+  function* groundCanvasG(m) {
+    var TS = m.inside ? 32 : Math.max(32, Math.min(GQ === 0 ? 64 : 96, Math.floor(4096 / Math.max(m.w, m.h)))); if (m.ghost) TS = Math.max(24, Math.floor(TS * .55));
+    var Wt = m.w, Ht = m.h, KD = [], PATS = {}; if (!PATC) PATC = document.createElement('canvas').getContext('2d');
+    function pat(k) { if (PATS[k]) return PATS[k]; var src = ART.tile(k, 0), p = PATC.createPattern(src, 'repeat'); try { p.setTransform(new DOMMatrix().scale(TS * 2 / src.width)); } catch (e) { } return (PATS[k] = p); }
+    for (var y = 0; y < Ht; y++) { if (TB()) yield 'sol-types'; for (var i = 0; i < Wt; i++) KD.push(kindAt(m, i, y)); }
+    var OPS = [];   // petites taches posées par-dessus (bords irréguliers, raccords avec la carte voisine) : [sol, x, y, rx, ry, rotation, opacité]
+    var HD = TS > 32 && !m.inside;
+    if (HD) { var rr = 7; function R2() { rr = (rr * 16807) % 2147483647; return rr / 2147483647; }
+      for (var y2 = 0; y2 < Ht; y2++) { if (TB()) yield 'sol-bords'; for (var i2 = 0; i2 < Wt; i2++) { var k0 = KD[y2 * Wt + i2];
+        for (var dd = 0; dd < 4; dd++) { var d = [[1, 0], [0, 1], [-1, 0], [0, -1]][dd], xx = i2 + d[0], yy = y2 + d[1]; if (xx < 0 || yy < 0 || xx >= Wt || yy >= Ht) continue; var k1 = KD[yy * Wt + xx]; if (k1 === k0 || !(k0 === 'grass' || k0 === 'flowers' || k0 === 'ash') || !(k1 === 'path' || k1 === 'sand')) continue;
+          for (var q = 0; q < 3; q++) { var t0 = R2(), bx = (i2 + .5 + d[0] * .5) * TS + (d[1] ? (t0 - .5) * TS : 0), by = (y2 + .5 + d[1] * .5) * TS + (d[0] ? (t0 - .5) * TS : 0), rad = TS * (.04 + R2() * .08); OPS.push([k0, bx + d[0] * rad * .4, by + d[1] * rad * .4, rad, rad * (.6 + R2() * .5), R2() * 3, 1]); } } } } }
+    // bords doux de chaque sol (masque flou + liseré)
+    var LAY = [], S = 16, mw = Wt * S, mh = Ht * S, N1 = vnoise(3), N2 = vnoise(9), base = {}; KD.forEach(function (k) { base[k] = (base[k] || 0) + 1; });
+    function kAt(i, y) { i = Math.max(0, Math.min(Wt - 1, i)); y = Math.max(0, Math.min(Ht - 1, y)); return KD[y * Wt + i]; }
+    if (HD) { var dom = Object.keys(base).sort(function (p1, p2) { return base[p2] - base[p1]; })[0];
+      var KS = Object.keys(base).filter(function (K) { return K !== dom && K !== 'cave' && K !== 'floor'; }).sort(function (p1, p2) { var o1 = (p1 === 'path' || p1 === 'sand') ? 1 : 0, o2 = (p2 === 'path' || p2 === 'sand') ? 1 : 0; return o1 - o2 || base[p2] - base[p1]; });
+      for (var KI = 0; KI < KS.length; KI++) { var K = KS[KI]; if (TB()) yield 'sol-doux';
+        var F = new Float32Array(Wt * Ht); for (var j = 0; j < Wt * Ht; j++) F[j] = KD[j] === K ? 1 : 0;
+        var md = document.createElement('canvas'); md.width = mw; md.height = mh; var mx = md.getContext('2d'), id = mx.createImageData(mw, mh), D = id.data;
+        var rim = document.createElement('canvas'); rim.width = mw; rim.height = mh; var rx = rim.getContext('2d'), id2 = rx.createImageData(mw, mh), D2 = id2.data;
+        var WX = new Float32Array(mw * 4), IX = new Int32Array(mw * 4), SX = new Float32Array(mw);
+        for (var px = 0; px < mw; px++) { var fx0 = (px + .5) / S - .5, sx = 0; for (var ox = -1; ox <= 2; ox++) { var ti = Math.floor(fx0) + ox, w0 = Math.max(0, 1.25 - Math.abs(fx0 - ti)); WX[px * 4 + ox + 1] = w0; IX[px * 4 + ox + 1] = Math.max(0, Math.min(Wt - 1, ti)); sx += w0; } SX[px] = sx; }
+        var HR = new Float32Array(Ht * mw); for (var tj0 = 0; tj0 < Ht; tj0++) { if (TB()) yield 'sol-flou'; for (var px = 0; px < mw; px++) { var hv = 0; for (var q4 = 0; q4 < 4; q4++) hv += WX[px * 4 + q4] * F[tj0 * Wt + IX[px * 4 + q4]]; HR[tj0 * mw + px] = hv / SX[px]; } }
+        var rimA = K === 'path' ? (base.ash > base.grass | 0 ? 40 : 85) : K === 'sand' ? 50 : 18;
+        for (var py = 0; py < mh; py++) { if (TB()) yield 'sol-masque'; var fy = (py + .5) / S - .5, wy = [], ty = [], swy = 0; for (var oy = -1; oy <= 2; oy++) { var tj = Math.floor(fy) + oy, w1 = Math.max(0, 1.25 - Math.abs(fy - tj)); wy.push(w1); ty.push(Math.max(0, Math.min(Ht - 1, tj)) * mw); swy += w1; }
+          for (var px = 0; px < mw; px++) { var v = (wy[0] * HR[ty[0] + px] + wy[1] * HR[ty[1] + px] + wy[2] * HR[ty[2] + px] + wy[3] * HR[ty[3] + px]) / swy;
+            v += (N1(px / S * 1.3, py / S * 1.3) - .5) * .34 + (N2(px / S * 4, py / S * 4) - .5) * .14;
+            var a = Math.max(0, Math.min(1, (v - .44) / .1)), a2 = Math.max(0, Math.min(1, (v - .34) / .1)), o = (py * mw + px) * 4;
+            D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = a * 255; D2[o] = D2[o + 1] = D2[o + 2] = 0; D2[o + 3] = (a2 - a) * rimA; } }
+        mx.putImageData(id, 0, 0); rx.putImageData(id2, 0, 0);
+        var REF = []; for (var y3 = 0; y3 < Ht; y3++) { if (TB()) yield 'sol-dessous'; for (var i3 = 0; i3 < Wt; i3++) { if (KD[y3 * Wt + i3] !== K) continue; var nb = {}, best = null, bc = 0;
+          for (var dy2 = -2; dy2 <= 2; dy2++) for (var dx2 = -2; dx2 <= 2; dx2++) { var kk = kAt(i3 + dx2, y3 + dy2); if (kk !== K) { nb[kk] = (nb[kk] || 0) + 1; if (nb[kk] > bc) { bc = nb[kk]; best = kk; } } }
+          if (best) REF.push([i3, y3, best]); } }
+        LAY.push({ K: K, md: md, rim: rim, ref: REF }); } }
+    // grandes taches de couleur (herbe jaunie, plus sombre, plus fraîche)
+    var TCV = null; if (HD) { var cw = Wt * 4, ch = Ht * 4; TCV = document.createElement('canvas'); TCV.width = cw; TCV.height = ch; var tx2 = TCV.getContext('2d'), id3 = tx2.createImageData(cw, ch), D3 = id3.data, N3 = vnoise(21), N4 = vnoise(33);
+      for (var py2 = 0; py2 < ch; py2++) { if (TB()) yield 'sol-taches'; for (var px2 = 0; px2 < cw; px2++) { var a1 = N3(px2 / 4 * .22, py2 / 4 * .22), a3 = N4(px2 / 4 * .5, py2 / 4 * .5), o2 = (py2 * cw + px2) * 4;
+        var yel = Math.max(0, a1 - .55) * 2.2, drk = Math.max(0, .42 - a3) * 2.2; D3[o2] = 128 + yel * 70 - drk * 60; D3[o2 + 1] = 128 + yel * 40 - drk * 40; D3[o2 + 2] = 128 - yel * 60 - drk * 20; D3[o2 + 3] = 255; } }
+      tx2.putImageData(id3, 0, 0); }
+    // raccords avec les cartes voisines (taches du sol d'en face)
+    var SOPS = []; if (HD && SEAMS.length) { var srr = 31; function R() { srr = (srr * 16807) % 2147483647; return srr / 2147483647; } var SD = 4;
+      SEAMS.forEach(function (SM) { var horiz = SM.sd === 'e' || SM.sd === 'w', L = horiz ? Ht : Wt;
+        for (var j2 = 0; j2 < L; j2++) { var oX = SM.sd === 'e' ? Wt : SM.sd === 'w' ? -1 : j2, oY = SM.sd === 's' ? Ht : SM.sd === 'n' ? -1 : j2, ka = SM.at(oX, oY); if (!SEAMOK[ka]) continue;
+          for (var d3 = 0; d3 < SD; d3++) { var ti2 = SM.sd === 'e' ? Wt - 1 - d3 : SM.sd === 'w' ? d3 : j2, ty2 = SM.sd === 's' ? Ht - 1 - d3 : SM.sd === 'n' ? d3 : j2, k02 = KD[ty2 * Wt + ti2]; if (!k02 || k02 === ka || !SEAMOK[k02]) continue;
+            var al = .5 * Math.pow(1 - d3 / SD, 1.4);
+            for (var q5 = 0; q5 < 7; q5++) { var bx2 = (ti2 + R()) * TS, by2 = (ty2 + R()) * TS, rad2 = TS * (.18 + R() * .3), alp = al * (.6 + R() * .5), ry2 = rad2 * (.6 + R() * .5), rt2 = R() * 3; SOPS.push([ka, bx2, by2, rad2, ry2, rt2, alp]); }
+            SOPS.push([ka, (ti2 + .5) * TS, (ty2 + .5) * TS, -TS, 0, 0, al * .35]); } } }); }
+    // 2) les morceaux
+    var LC = document.createElement('canvas'), CH = [];
+    function ops(x, L, X0, Y0, X1, Y1) { for (var n = 0; n < L.length; n++) { var o = L[n]; if (o[3] < 0) { var hh = -o[3] / 2; if (o[1] + hh < X0 || o[1] - hh > X1 || o[2] + hh < Y0 || o[2] - hh > Y1) continue; x.globalAlpha = o[6]; x.fillStyle = pat(o[0]); x.fillRect(o[1] - hh, o[2] - hh, -o[3], -o[3]); continue; }
+        if (o[1] + o[3] < X0 || o[1] - o[3] > X1 || o[2] + o[3] < Y0 || o[2] - o[3] > Y1) continue; x.globalAlpha = o[6]; x.fillStyle = pat(o[0]); x.beginPath(); x.ellipse(o[1], o[2], o[3], o[4], o[5], 0, 7); x.fill(); } x.globalAlpha = 1; }
+    for (var cy0 = 0; cy0 < Ht; cy0 += GCK) for (var cx0 = 0; cx0 < Wt; cx0 += GCK) { if (TB()) yield 'sol-morceau';
+      var cwT = Math.min(GCK, Wt - cx0), chT = Math.min(GCK, Ht - cy0), X0 = cx0 * TS, Y0 = cy0 * TS, CW = cwT * TS, CHh = chT * TS, c = ART.cv(CW, CHh), x = c.getContext('2d');
+      x.setTransform(1, 0, 0, 1, -X0, -Y0);
+      for (var ty3 = Math.max(0, cy0 - 1); ty3 < Math.min(Ht, cy0 + chT + 1); ty3++) for (var tx3 = Math.max(0, cx0 - 1); tx3 < Math.min(Wt, cx0 + cwT + 1); tx3++) { var k3 = KD[ty3 * Wt + tx3], t3 = m.rows[ty3][tx3];
+        if (HD) { x.fillStyle = pat(k3); x.fillRect(tx3 * TS, ty3 * TS, TS, TS); } else x.drawImage(ART.tile(k3, k3 === 'gymfloor' ? m.floorV : (tx3 * 7 + ty3 * 13) % 3), tx3 * TS, ty3 * TS, TS, TS);
+        if (t3 === 'p' && !FL.fin) { var gr = x.createRadialGradient(tx3 * TS + TS / 2, ty3 * TS + TS / 2, 2, tx3 * TS + TS / 2, ty3 * TS + TS / 2, TS / 2); gr.addColorStop(0, '#c0ff50'); gr.addColorStop(.6, '#60b020'); gr.addColorStop(1, 'rgba(60,120,20,0)'); x.fillStyle = gr; x.fillRect(tx3 * TS, ty3 * TS, TS, TS); }
+        if (t3 === 'O' && m.inside) { x.fillStyle = '#c03860'; x.fillRect(tx3 * TS + 2, ty3 * TS + 4, TS - 4, TS - 8); x.fillStyle = '#f070a0'; x.fillRect(tx3 * TS + 4, ty3 * TS + 6, TS - 8, 2); } }
+      if (HD) { ops(x, OPS, X0 - TS, Y0 - TS, X0 + CW + TS, Y0 + CHh + TS); if (TB()) yield 'sol-morceau-bords';
+        var sx0 = X0 / TS * S, sy0 = Y0 / TS * S, sw0 = CW / TS * S, sh0 = CHh / TS * S;
+        for (var li = 0; li < LAY.length; li++) { var Ly = LAY[li];
+          for (var r2 = 0; r2 < Ly.ref.length; r2++) { var f = Ly.ref[r2]; if (f[0] < cx0 - 1 || f[0] > cx0 + cwT || f[1] < cy0 - 1 || f[1] > cy0 + chT) continue; x.fillStyle = pat(f[2]); x.fillRect(f[0] * TS, f[1] * TS, TS, TS); }
+          if (LC.width !== CW) LC.width = CW; if (LC.height !== CHh) LC.height = CHh; var lx = LC.getContext('2d');
+          lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = 'copy'; lx.fillStyle = pat(Ly.K); lx.setTransform(1, 0, 0, 1, -X0, -Y0); lx.fillRect(X0, Y0, CW, CHh); lx.setTransform(1, 0, 0, 1, 0, 0);
+          lx.globalCompositeOperation = 'destination-in'; lx.imageSmoothingEnabled = true; lx.drawImage(Ly.md, sx0, sy0, sw0, sh0, 0, 0, CW, CHh); lx.globalCompositeOperation = 'source-over';
+          x.imageSmoothingEnabled = true; x.drawImage(Ly.rim, sx0, sy0, sw0, sh0, X0, Y0, CW, CHh); x.drawImage(LC, 0, 0, CW, CHh, X0, Y0, CW, CHh);
+          if (TB()) yield 'sol-morceau-couche'; }
+        if (TCV) { x.save(); x.globalCompositeOperation = 'overlay'; x.globalAlpha = .55; x.imageSmoothingEnabled = true; x.drawImage(TCV, X0 / TS * 4, Y0 / TS * 4, CW / TS * 4, CHh / TS * 4, X0, Y0, CW, CHh); x.restore(); }
+        if (SOPS.length) ops(x, SOPS, X0 - TS, Y0 - TS, X0 + CW + TS, Y0 + CHh + TS); }
+      x.setTransform(1, 0, 0, 1, 0, 0); CH.push([cx0, cy0, cwT, chT, c]); }
+    return { TS: TS, ch: CH, w: Wt, h: Ht };
   }
 
 
@@ -152,46 +186,6 @@ var GFX = (function () {
     function h(ix, iy) { return P[((ix * 57 + iy * 131) % 512 + 512) % 512]; }
     return function (x, y) { var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
       var a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }; }
-  function softPaths(m, x, KD, TS, pat) {
-    var Wt = m.w, Ht = m.h, S = 16, mw = Wt * S, mh = Ht * S, N1 = vnoise(3), N2 = vnoise(9);
-    function kAt(i, y) { i = Math.max(0, Math.min(Wt - 1, i)); y = Math.max(0, Math.min(Ht - 1, y)); return KD[y * Wt + i]; }
-    var base = {}; KD.forEach(function (k) { base[k] = (base[k] || 0) + 1; });
-    /* TOUS les sols ont des bords arrondis et naturels (avant : seulement chemins et sable → carrés d'herbe) : on part du sol le plus courant, puis chaque autre sol est peint par-dessus avec un masque flou */
-    var dom = Object.keys(base).sort(function (p1, p2) { return base[p2] - base[p1]; })[0];
-    var KS = Object.keys(base).filter(function (K) { return K !== dom && K !== 'cave' && K !== 'floor'; }).sort(function (p1, p2) { var o1 = (p1 === 'path' || p1 === 'sand') ? 1 : 0, o2 = (p2 === 'path' || p2 === 'sand') ? 1 : 0; return o1 - o2 || base[p2] - base[p1]; });
-    KS.forEach(function (K) {
-      if (!base[K]) return; var cnt = 0; for (var q in base) if (q !== K) cnt += base[q]; if (!cnt) return;
-      // champ flou : 1 sur les cases K, flou ~0,45 case
-      var F = new Float32Array(Wt * Ht); for (var j = 0; j < Wt * Ht; j++) F[j] = KD[j] === K ? 1 : 0;
-      var md = document.createElement('canvas'); md.width = mw; md.height = mh; var mx = md.getContext('2d'), id = mx.createImageData(mw, mh), D = id.data;
-      var rim = document.createElement('canvas'); rim.width = mw; rim.height = mh; var rx = rim.getContext('2d'), id2 = rx.createImageData(mw, mh), D2 = id2.data;
-      // filtre tente séparable (rayon ~1 case, bords arrondis) : d'abord en x pour chaque rangée de cases, puis en y (4× plus rapide)
-      var WX = new Float32Array(mw * 4), IX = new Int32Array(mw * 4), SX = new Float32Array(mw);
-      for (var px = 0; px < mw; px++) { var fx0 = (px + .5) / S - .5, sx = 0; for (var ox = -1; ox <= 2; ox++) { var ti = Math.floor(fx0) + ox, w0 = Math.max(0, 1.25 - Math.abs(fx0 - ti)); WX[px * 4 + ox + 1] = w0; IX[px * 4 + ox + 1] = Math.max(0, Math.min(Wt - 1, ti)); sx += w0; } SX[px] = sx; }
-      var HR = new Float32Array(Ht * mw); for (var tj0 = 0; tj0 < Ht; tj0++) for (var px = 0; px < mw; px++) { var hv = 0; for (var q4 = 0; q4 < 4; q4++) hv += WX[px * 4 + q4] * F[tj0 * Wt + IX[px * 4 + q4]]; HR[tj0 * mw + px] = hv / SX[px]; }
-      for (var py = 0; py < mh; py++) { var fy = (py + .5) / S - .5, wy = [], ty = [], swy = 0; for (var oy = -1; oy <= 2; oy++) { var tj = Math.floor(fy) + oy, w1 = Math.max(0, 1.25 - Math.abs(fy - tj)); wy.push(w1); ty.push(Math.max(0, Math.min(Ht - 1, tj)) * mw); swy += w1; }
-       for (var px = 0; px < mw; px++) {
-        var v = (wy[0] * HR[ty[0] + px] + wy[1] * HR[ty[1] + px] + wy[2] * HR[ty[2] + px] + wy[3] * HR[ty[3] + px]) / swy;
-        var n = (N1(px / S * 1.3, py / S * 1.3) - .5) * .34 + (N2(px / S * 4, py / S * 4) - .5) * .14; v += n;
-        var a = Math.max(0, Math.min(1, (v - .44) / .1)), a2 = Math.max(0, Math.min(1, (v - .34) / .1)), o = (py * mw + px) * 4;
-        D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = a * 255; D2[o] = D2[o + 1] = D2[o + 2] = 0; D2[o + 3] = (a2 - a) * (K === 'path' ? (base.ash > base.grass|0 ? 40 : 85) : K === 'sand' ? 50 : 18) + a * 0; } }
-      mx.putImageData(id, 0, 0); rx.putImageData(id2, 0, 0);
-      // couche du sol K, découpée par le masque
-      var L = document.createElement('canvas'); L.width = x.canvas.width; L.height = x.canvas.height; var lx = L.getContext('2d');
-      lx.fillStyle = pat(K); lx.fillRect(0, 0, L.width, L.height); lx.globalCompositeOperation = 'destination-in'; lx.imageSmoothingEnabled = true; lx.drawImage(md, 0, 0, L.width, L.height);
-      // sous les cases K : on remet le sol voisin dominant (les coins sortants deviennent de l'herbe)
-      for (var y = 0; y < Ht; y++) for (var i = 0; i < Wt; i++) { if (KD[y * Wt + i] !== K) continue; var nb = {}, best = null, bc = 0;
-        for (var dy2 = -2; dy2 <= 2; dy2++) for (var dx2 = -2; dx2 <= 2; dx2++) { var kk = kAt(i + dx2, y + dy2); if (kk !== K) { nb[kk] = (nb[kk] || 0) + 1; if (nb[kk] > bc) { bc = nb[kk]; best = kk; } } }
-        if (best) { x.fillStyle = pat(best); x.fillRect(i * TS, y * TS, TS, TS); } }
-      x.save(); x.imageSmoothingEnabled = true; x.drawImage(rim, 0, 0, x.canvas.width, x.canvas.height); x.drawImage(L, 0, 0); x.restore();
-    });
-    // grandes taches de couleur (herbe jaunie, plus sombre, plus fraîche)
-    var cw = Wt * 4, ch = Ht * 4, tc = document.createElement('canvas'); tc.width = cw; tc.height = ch; var tx2 = tc.getContext('2d'), id3 = tx2.createImageData(cw, ch), D3 = id3.data, N3 = vnoise(21), N4 = vnoise(33);
-    for (var py2 = 0; py2 < ch; py2++) for (var px2 = 0; px2 < cw; px2++) { var a1 = N3(px2 / 4 * .22, py2 / 4 * .22), a3 = N4(px2 / 4 * .5, py2 / 4 * .5), o2 = (py2 * cw + px2) * 4;
-      var yel = Math.max(0, a1 - .55) * 2.2, drk = Math.max(0, .42 - a3) * 2.2;
-      D3[o2] = 128 + yel * 70 - drk * 60; D3[o2 + 1] = 128 + yel * 40 - drk * 40; D3[o2 + 2] = 128 - yel * 60 - drk * 20; D3[o2 + 3] = 255; }
-    tx2.putImageData(id3, 0, 0); x.save(); x.globalCompositeOperation = 'overlay'; x.globalAlpha = .55; x.imageSmoothingEnabled = true; x.drawImage(tc, 0, 0, x.canvas.width, x.canvas.height); x.restore();
-  }
   // meuble arrondi (bords biseautés)
   function rbox(g, w, h, d, mat, x, y, z, r) { r = r || Math.min(.05, w * .2, d * .2); var geo = G('rb' + w + '|' + h + '|' + d + '|' + r, function () { var sh = new T.Shape(), a = w / 2 - r, b = d / 2 - r; sh.moveTo(-a, -d / 2); sh.lineTo(a, -d / 2); sh.quadraticCurveTo(w / 2, -d / 2, w / 2, -b); sh.lineTo(w / 2, b); sh.quadraticCurveTo(w / 2, d / 2, a, d / 2); sh.lineTo(-a, d / 2); sh.quadraticCurveTo(-w / 2, d / 2, -w / 2, b); sh.lineTo(-w / 2, -b); sh.quadraticCurveTo(-w / 2, -d / 2, -a, -d / 2);
       var bv = Math.min(r * .6, h * .3), eg = new T.ExtrudeGeometry(sh, { depth: Math.max(.001, h - bv * 2), bevelEnabled: true, bevelThickness: bv, bevelSize: bv * .8, bevelSegments: 2, curveSegments: 4 }); eg.rotateX(-Math.PI / 2); eg.translate(0, bv - h / 2 + 0, 0); eg.computeVertexNormals(); return eg; });
@@ -420,11 +414,12 @@ var GFX = (function () {
   // PORTAIL d'entrée de route / forêt (arche arrondie + panneau avec le nom de la destination)
   function gateTex(txt, sub) { var c = ART.cv(512, 160), x = c.getContext('2d'); x.fillStyle = '#7a4f2a'; x.fillRect(0, 0, 512, 160); x.fillStyle = '#9a6a3c'; for (var i = 0; i < 5; i++) x.fillRect(0, i * 32 + 2, 512, 26); x.strokeStyle = '#4a2e16'; x.lineWidth = 10; x.strokeRect(5, 5, 502, 150);
     x.fillStyle = '#fff6dc'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 46px "Arial Black", sans-serif'; x.fillText(txt, 256, sub ? 62 : 82); if (sub) { x.font = 'bold 28px Arial, sans-serif'; x.fillStyle = '#ffd98a'; x.fillText(sub, 256, 118); } return tex(c); }
-  function gates(m) {
+  function gates(m) { var it = gatesG(m), r; do { r = it.next(); } while (!r.done); }
+  function* gatesG(m) {
     if (m.inside || !m.edge) return;
     var walk = function (c) { return c && '#~FrKkXcHTBbPMwVSYLWRZJQ'.indexOf(c) < 0; };
-    Object.keys(m.edge).forEach(function (side) {
-      var e = m.edge[side], dst = MAPS[e.to]; if (!dst) return; var cells = [];
+    var GTF = Object.keys(m.edge).map(function (side) { return function () {
+      var e = m.edge[side], dst = MAPS[e.to]; if (!dst) return; if (!dst.inside && !dst.dark && dst.id !== 'grotte' && dst.id < m.id) return; var cells = [];
       if (side === 'n' || side === 's') { var yy = side === 'n' ? 0 : m.h - 1; for (var x = 0; x < m.w; x++) if (walk(m.rows[yy][x])) cells.push(x); }
       else { var xx = side === 'w' ? 0 : m.w - 1; for (var y = 0; y < m.h; y++) if (walk(m.rows[y][xx])) cells.push(y); }
       if (!cells.length) return;
@@ -438,18 +433,20 @@ var GFX = (function () {
         [-R, R].forEach(function (px) { for (var q = 0; q < 3; q++) { var vb = new T.Mesh(G('gleaf', null), q % 2 ? lf : lf2); vb.position.set(px + (q - 1) * .1, .5 + q * .6, .12); vb.scale.setScalar(.45); gg.add(vb); } }); }
       else { var fl = [0xff5a8a, 0xffd040, 0x5ad0ff]; for (var k2 = 1; k2 < 10; k2++) { var an2 = k2 / 10 * Math.PI, fb = new T.Mesh(G('gflag', function () { return new T.ConeGeometry(.1, .22, 3); }), std(fl[k2 % 3])); fb.position.set(Math.cos(an2) * R, H + Math.sin(an2) * R - .2, .05); fb.rotation.z = Math.PI; gg.add(fb); } }
       var sign = new T.Mesh(new T.PlaneGeometry(2.7, .84), new T.MeshLambertMaterial({ map: gateTex(dst.name.split(' · ')[0].toUpperCase(), dst.name.split(' · ')[1] || '') }));
-      sign.position.set(0, H + R * .55, .16); gg.add(sign); var back = sign.clone(); back.rotation.y = Math.PI; back.position.z = -.16; gg.add(back);
+      sign.position.set(0, H + R * .55, .16); gg.add(sign); var back = new T.Mesh(sign.geometry, new T.MeshLambertMaterial({ map: gateTex(m.name.split(' · ')[0].toUpperCase(), m.name.split(' · ')[1] || '') })); back.rotation.y = Math.PI; back.position.set(0, H + R * .55, -.16); gg.add(back);
       if (side === 'n') { gg.position.set(mid, 0, .5); }
       else if (side === 's') { gg.position.set(mid, 0, m.h - .5); }
       else { gg.position.set(side === 'w' ? .5 : m.w - .5, 0, mid); gg.rotation.y = Math.PI / 2; }
       mapG.add(gg);
-    });
+    }; });
+    for (var GQi = 0; GQi < GTF.length; GQi++) { if (TB()) yield 'portail'; GTF[GQi](); }
   }
   // décor lointain autour des cartes : montagnes de sapins, collines tropicales, mesas du désert
-  function horizon(m) { var b = m.biome || (m.tox ? 'tox' : null); if (!b || m.inside) return; var hg = new T.Group(), cx = m.w / 2, cz = m.h / 2, R = Math.max(m.w, m.h) * .5 + 7;
+  function horizon(m) { var it = horizonG(m), r; do { r = it.next(); } while (!r.done); }
+  function* horizonG(m) { var b = m.biome || (m.tox ? 'tox' : null); if (!b || m.inside) return; var hg = new T.Group(), cx = m.w / 2, cz = m.h / 2, R = Math.max(m.w, m.h) * .5 + 7;
     var col = { tropical: [0x3a9a48, 0x2f8a3c], jungle: [0x2a7a34, 0x1f6a2a], pine: [0x4a7a5a, 0x5a8a6a], desert: [0xc8784a, 0xb0603a], volcan: [0x7a5a4a, 0x6a4a40], tox: [0x5a4a62, 0x4a3c56] }[b] || [0x3a9a48, 0x2f8a3c];
-    for (var i = 0; i < 26; i++) { var a = i / 26 * 6.283 + (i % 3) * .07, r = R + (i % 4) * 2.5, x = cx + Math.cos(a) * r * (m.w / Math.max(m.w, m.h) * .7 + .55), z = cz + Math.sin(a) * r * (m.h / Math.max(m.w, m.h) * .7 + .55);
-      var hh = b === 'pine' ? 7 + (i * 37 % 5) * 1.6 : b === 'desert' ? 3 + (i * 13 % 3) : 3.5 + (i * 29 % 4);
+    for (var i = 0; i < 26; i++) { if (TB()) yield 'horizon-m'; var a = i / 26 * 6.283 + (i % 3) * .07, r = R + (i % 4) * 2.5, x = cx + Math.cos(a) * r * (m.w / Math.max(m.w, m.h) * .7 + .55), z = cz + Math.sin(a) * r * (m.h / Math.max(m.w, m.h) * .7 + .55);
+      if (inNb(x, z)) continue; var hh = b === 'pine' ? 7 + (i * 37 % 5) * 1.6 : b === 'desert' ? 3 + (i * 13 % 3) : 3.5 + (i * 29 % 4);
       var mesh; if (b === 'desert') { mesh = new T.Mesh(G('mesa', function () { return new T.CylinderGeometry(2.4, 3.2, 1, 9); }), std(col[i % 2], { flatShading: true })); mesh.scale.set(1 + (i % 3) * .3, hh, 1 + (i % 2) * .4); mesh.position.set(x, hh / 2, z); }
       else { mesh = new T.Mesh(G('mount', function () { var gg = new T.ConeGeometry(4, 1, 10, 4); var p = gg.attributes.position; for (var k = 0; k < p.count; k++) { var y = p.getY(k); p.setX(k, p.getX(k) * (1 + Math.sin(k * 1.7) * .08)); p.setZ(k, p.getZ(k) * (1 + Math.cos(k * 2.3) * .08)); } gg.computeVertexNormals(); return gg; }), std(col[i % 2], { flatShading: true })); mesh.scale.set(1 + (i % 3) * .35, hh, 1 + (i % 2) * .3); mesh.position.set(x, hh / 2 - .3, z); mesh.rotation.y = i;
         if (b === 'pine' && hh > 9) { var snow = new T.Mesh(G('snowc', function () { var gg = new T.ConeGeometry(1.2, .3, 10); return gg; }), std(0xf4f8fc, { flatShading: true })); snow.scale.set(mesh.scale.x * .98, hh, mesh.scale.z * .98); snow.position.set(x, hh * .85 - .3, z); snow.rotation.y = i; hg.add(snow); }
@@ -680,6 +677,7 @@ var GFX = (function () {
   function ball3d(r) { r = r || .17; var bg = new T.Group(), top = new T.Mesh(G('bTop', function () { return new T.SphereGeometry(1, 32, 16, 0, 6.29, 0, 1.57); }), new T.MeshPhongMaterial({ color: 0x2f7ff0, shininess: 90, specular: 0x6688aa })), bot = new T.Mesh(G('bBot', function () { return new T.SphereGeometry(1, 32, 16, 0, 6.29, 1.57, 1.57); }), new T.MeshPhongMaterial({ color: 0xf6f8fc, shininess: 90, specular: 0x667788 })), band = new T.Mesh(G('bBand', function () { return new T.TorusGeometry(1, .07, 10, 40); }), new T.MeshPhongMaterial({ color: 0x1a1a24 })), btn = new T.Mesh(G('bBtn', function () { return new T.CylinderGeometry(.24, .24, .12, 24); }), new T.MeshPhongMaterial({ color: 0xffffff, shininess: 120 })), ring = new T.Mesh(G('bBtnR', function () { return new T.TorusGeometry(.26, .06, 8, 24); }), new T.MeshPhongMaterial({ color: 0x1a1a24 }));
     band.rotation.x = Math.PI / 2; btn.rotation.x = Math.PI / 2; btn.position.z = .98; ring.position.z = .99; [top, bot, band, btn, ring].forEach(function (o) { o.castShadow = true; bg.add(o); }); bg.scale.setScalar(r); return bg; }
   function makeChar(id, sheet, isMon, look) {
+    if (chars[id] && chars[id].userData.keepNb) { chars[id].userData.keepNb = false; return chars[id]; }
     var g = new T.Group(), mat, sp;
     if (look && !isMon) { var ch = chibi(look); g.add(ch); g.add(blob()); g.userData = { chibi: ch, rig: ch.userData.rig }; world.add(g); chars[id] = g; return g; }
     if (isMon) { // monstro posé sur la carte (légendaires) : vrai modèle 3D animé + aura
@@ -718,7 +716,7 @@ var GFX = (function () {
     g.visible = true;
   }
   function hideChar(id) { if (chars[id]) chars[id].visible = false; }
-  function clearChars() { for (var k in chars) { world.remove(chars[k]); } chars = {}; }
+  function clearChars() { for (var k in chars) { if (chars[k].userData.nb) continue; world.remove(chars[k]); delete chars[k]; } }   /* les PNJ des cartes voisines (gardées en mémoire) restent */
   // EAU comme dans les remakes : une seule surface lisse, bords arrondis (champ de distance flouté), couleur profonde au milieu,
   // turquoise vers le bord (on voit le sable), écume qui bouge sur la berge, vaguelettes, reflet du ciel et éclats de soleil.
   function waterSurf(m) {
@@ -805,7 +803,8 @@ var GFX = (function () {
     proto.traverse(function (o) { if (!o.isMesh) return; var im = new T.InstancedMesh(o.geometry, o.material, list.length); im.castShadow = false; im.receiveShadow = true;
       list.forEach(function (p, i) { q.setFromAxisAngle(up, p[3]); sc.set(p[2], p[2] * (p[4] || 1), p[2]); P.compose(new T.Vector3(p[0], 0, p[1]), q, sc); M.multiplyMatrices(P, o.matrixWorld); im.setMatrixAt(i, M); }); im.userData.shared = true; out.push(im); });
     return out; }
-  function outsideFill(m, flags, treeCol) { if (m.inside) return; if (m.dark || m.id === 'grotte') { caveRim(m); return; } var W = m.w, H = m.h, bl = typeof BLOCK === 'string' ? BLOCK : '#~X';
+  function outsideFill(m, flags, treeCol) { var it = outsideFillG(m, flags, treeCol), r; do { r = it.next(); } while (!r.done); }
+  function* outsideFillG(m, flags, treeCol) { if (m.inside) return; if (m.dark || m.id === 'grotte') { caveRim(m); return; } var W = m.w, H = m.h, bl = typeof BLOCK === 'string' ? BLOCK : '#~X';
     function op(x, y) { var r = m.rows[y]; return r && r[x] && bl.indexOf(r[x]) < 0; }
     var oN = [], oS = [], oW = [], oE = []; for (var x = 0; x < W; x++) { oN[x] = op(x, 0); oS[x] = op(x, H - 1); } for (var y = 0; y < H; y++) { oW[y] = op(0, y); oE[y] = op(W - 1, y); }
     (m.warps || []).forEach(function (w) { if (w.y === 0) oN[w.x] = 1; if (w.y === H - 1) oS[w.x] = 1; if (w.x === 0) oW[w.y] = 1; if (w.x === W - 1) oE[w.y] = 1; });
@@ -820,7 +819,7 @@ var GFX = (function () {
       (m.warps || []).forEach(function (w) { var sd = w.x === 0 ? 'w' : w.x === W - 1 ? 'e' : w.y === 0 ? 'n' : w.y === H - 1 ? 's' : null; if (sd && !nb[sd]) nb[sd] = w.to; });
       for (var sd in nb) { var o = sty(window.MAPS && MAPS[nb[sd]]); if (!o) continue; if (me.mt || o.mt) MS[sd] = 1; else { delete MS[sd]; SKD[sd] = RK[o.k] > RK[me.k] ? o.k : me.k; } } })();
     var Mt = [], A = [], Bk = [], Rk = [], hs = 7, kind0 = kind;
-    for (var gx = -9; gx < W + 9; gx += 1.25) for (var gz = -9; gz < H + 9; gz += 1.25) { hs = (hs * 16807) % 2147483647; var r1 = hs / 2147483647; hs = (hs * 16807) % 2147483647; var r2 = hs / 2147483647;
+    for (var gx = -9; gx < W + 9; gx += 1.25) for (var gz = -9; gz < H + 9; gz += 1.25) { if (TB()) yield 'autour-pts'; hs = (hs * 16807) % 2147483647; var r1 = hs / 2147483647; hs = (hs * 16807) % 2147483647; var r2 = hs / 2147483647;
       var px = gx + (r1 - .5) * .9, pz = gz + (r2 - .5) * .9; if (px > -.4 && px < W + .4 && pz > -.4 && pz < H + .4) continue; if (inNb(px, pz)) continue;
       var d = Math.max(-px, px - W, -pz, pz - H, 0); if (GQ === 0 && d > 5) continue; if (r1 * r2 > Math.max(.3, .97 - d * .04)) continue;
       if (pz < 0 && px > 0 && px < W && near(oN, px)) continue; if (pz > H && px > 0 && px < W && near(oS, px)) continue; if (px < 0 && pz > 0 && pz < H && near(oW, pz)) continue; if (px > W && pz > 0 && pz < H && near(oE, pz)) continue;
@@ -830,9 +829,9 @@ var GFX = (function () {
       var sc = .85 + r2 * .6 + Math.min(.6, d * .05), ry = r1 * 6.28;
       if (kind === 'desert' || kind === 'cave') { if (r2 < .7) Rk.push([px, pz, sc * (kind === 'cave' ? 1.3 : .9), ry, .7 + r1 * .9]); }
       else if (kind === 'dead') { if (r2 < .45) A.push([px, pz, sc * .9, ry, 0]); else if (r2 < .75) Rk.push([px, pz, sc, ry, .8 + r1]); } else if (kind === 'pine' || r2 < .8) A.push([px, pz, sc, ry, 0]); else Bk.push([px, pz, sc, ry, 0]); }
-    kind = kind0; if (Object.keys(MS).length) mountainFill(m, MS, kind);
+    if (TB()) yield 'autour'; kind = kind0; if (Object.keys(MS).length) yield* mountainFillG(m, MS, kind); if (TB()) yield 'montagne';
     var tc = kind === 'dead' ? 0x4a3e58 : treeCol[0];
-    A.forEach(function (e, i) { e[4] = i % 3; }); Bk.forEach(function (e, i) { e[4] = i % 3; }); forestInst(A, 'pine', tc); forestInst(Bk, 'round', treeCol[1] || tc);
+    A.forEach(function (e, i) { e[4] = i % 3; }); Bk.forEach(function (e, i) { e[4] = i % 3; }); forestInst(A, 'pine', tc); if (TB()) yield 'autour-sapins'; forestInst(Bk, 'round', treeCol[1] || tc); if (TB()) yield 'autour-arbres';
     if (Rk.length) { var rp = new T.Mesh(G('ofr', function () { return new T.DodecahedronGeometry(.55, 0); }), std(kind === 'desert' ? 0xc8925a : 0x4e4448, { flatShading: true })); rp.position.y = .3; var g0 = new T.Group(); g0.add(rp); instOf(g0, Rk).forEach(function (q) { mapG.add(q); }); }
   }
 
@@ -863,15 +862,16 @@ var GFX = (function () {
         ' diffuseColor.rgb *= col;'); };
     mm.customProgramCacheKey = function () { return 'triMat'; }; return mm; }
   // falaises DANS la carte (cases X) : un seul maillage arrondi au lieu de cubes
-  function cliffMesh(m, XC, flags) { if (!XC.length) return; var set = {}, HH = {}; XC.forEach(function (c) { set[c[0] + ',' + c[1]] = 1; HH[c[0] + ',' + c[1]] = c[2]; });
+  function cliffMesh(m, XC, flags) { var it = cliffMeshG(m, XC, flags), r; do { r = it.next(); } while (!r.done); }
+  function* cliffMeshG(m, XC, flags) { if (!XC.length) return; var set = {}, HH = {}; XC.forEach(function (c) { set[c[0] + ',' + c[1]] = 1; HH[c[0] + ',' + c[1]] = c[2]; });
     var x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; XC.forEach(function (c) { x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); z0 = Math.min(z0, c[1]); z1 = Math.max(z1, c[1]); });
     var SP = .25, r = .36, ox = x0 - 1, oz = z0 - 1, NX = Math.round((x1 - x0 + 3) / SP) + 1, NZ = Math.round((z1 - z0 + 3) / SP) + 1, HV = new Float32Array(NX * NZ), pos = [], idx = [];
     var OFF = [[-r, -r], [0, -r], [r, -r], [-r, 0], [0, 0], [r, 0], [-r, r], [0, r], [r, r]];
-    for (var j = 0; j < NZ; j++) for (var i = 0; i < NX; i++) { var wx = ox + i * SP, wz = oz + j * SP, n = 0, hs = 0, hn = 0;
+    for (var j = 0; j < NZ; j++) for (var i = 0; i < NX; i++) { if (i === 0 && TB()) yield 'falaise-grille'; var wx = ox + i * SP, wz = oz + j * SP, n = 0, hs = 0, hn = 0;
       OFF.forEach(function (o) { var k = Math.max(0, Math.min(m.w - 1, Math.floor(wx + o[0]))) + ',' + Math.max(0, Math.min(m.h - 1, Math.floor(wz + o[1]))); if (set[k]) { n++; hs += HH[k]; hn++; } });
       var occ = n / 9, f = Math.max(0, Math.min(1, (occ - .45) / .4)); f = f * f * (3 - 2 * f); var hv = hn ? hs / hn : 0; HV[j * NX + i] = f * hv; pos.push(wx, f * hv, wz); }
     for (j = 0; j < NZ - 1; j++) for (i = 0; i < NX - 1; i++) { var a0 = j * NX + i, a1 = a0 + 1, a2 = a0 + NX, a3 = a2 + 1; if (HV[a0] + HV[a1] + HV[a2] + HV[a3] <= 0) continue; idx.push(a0, a2, a1, a1, a2, a3); }
-    var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    if (TB()) yield 'falaise-index'; var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); if (TB()) yield 'falaise-normales';
     var des = m.biome === 'desert', tox = m.tox && !flags.fin, vol = m.biome === 'volcan';
     var mt = triMat(strataTex(des ? 'desert' : tox ? 'ash' : vol ? 'rock' : 'soil'), des ? tex(ART.tile('sand', 0), false) : tox ? null : vol ? tex(ART.tile('ash', 0), false) : tex(ART.tile('grass', 0), false), des ? 0xc8a070 : tox ? 0x6a6070 : vol ? 0x8a7c78 : 0x78b050);
     var me = new T.Mesh(g, mt); me.castShadow = true; me.receiveShadow = true; mapG.add(me); }
@@ -883,7 +883,8 @@ var GFX = (function () {
       var mt = mesh.material.clone(); mt.color = new T.Color(tint); var im = new T.InstancedMesh(g, mt, L.length), M = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
       L.forEach(function (e, i) { q.setFromAxisAngle(up, e[4]); M.compose(new T.Vector3(e[0], e[1], e[2]), q, new T.Vector3(e[3], e[3] * .85, e[3])); im.setMatrixAt(i, M); });
       im.castShadow = true; im.receiveShadow = true; im.userData.shared = true; par.add(im); }); }); }
-  function mountainFill(m, MS, kind) { var W = m.w, H = m.h, des = m.biome === 'desert', sk = des ? 'desert' : 'rock';
+  function mountainFill(m, MS, kind) { var it = mountainFillG(m, MS, kind), r; do { r = it.next(); } while (!r.done); }
+  function* mountainFillG(m, MS, kind) { var W = m.w, H = m.h, des = m.biome === 'desert', sk = des ? 'desert' : 'rock';
     var vol = m.biome === 'volcan', sideM = new T.MeshLambertMaterial({ map: strataTex(des ? 'desert' : (m.tox || vol) ? 'rock' : 'soil') }), topM = des ? std(0xd4a070, { map: tex(ART.tile('sand', 0), false) }) : m.tox ? std(0x7a7078) : vol ? std(0x6a5a58, { map: tex(ART.tile('cave', 0), false) }) : std(0x8ad060, { map: tex(ART.tile('grass', 0), false) }), rockM = std(des ? 0xc89060 : 0x8a7e76, { flatShading: true }), box = new T.BoxGeometry(1, 1, 1), L = [];
     // MAILLAGE CONTINU (plus de cubes) : champ de hauteur en terrasses arrondies autour de la carte, falaises verticales au bord
     var nz = vnoise(m.w * 7 + m.h * 13), R0 = 12;
@@ -896,20 +897,20 @@ var GFX = (function () {
       var hh = 1.5 + st * 1.15 + (nz(x * 1.1 + 40, z * 1.1) - .5) * .14; hh = Math.min(hh, 7.5 + nz(x * .2, z * .2) * 1.5); if (sd === 's') hh = Math.min(hh, 1.2 + Math.max(0, d - .8) * .45); // côté caméra : jamais assez haut pour cacher le héros
       return hh * Math.min(1, d / .45); }
     var SP = .5, NX = Math.round((W + 2 * R0) / SP) + 1, NZ = Math.round((H + 2 * R0) / SP) + 1, HV = new Float32Array(NX * NZ), pos = [], idx = [], nrm, uv = [];
-    for (var j = 0; j < NZ; j++) for (var i = 0; i < NX; i++) { var wx = -R0 + i * SP, wz = -R0 + j * SP; HV[j * NX + i] = hM(wx, wz); pos.push(wx, HV[j * NX + i], wz); uv.push(wx, wz); }
-    for (j = 0; j < NZ - 1; j++) for (i = 0; i < NX - 1; i++) { var a0 = j * NX + i, a1 = a0 + 1, a2 = a0 + NX, a3 = a2 + 1;
+    for (var j = 0; j < NZ; j++) for (var i = 0; i < NX; i++) { if (i === 0 && TB()) yield 'montagne-grille'; var wx = -R0 + i * SP, wz = -R0 + j * SP; HV[j * NX + i] = hM(wx, wz); pos.push(wx, HV[j * NX + i], wz); uv.push(wx, wz); }
+    for (j = 0; j < NZ - 1; j++) for (i = 0; i < NX - 1; i++) { if (i === 0 && TB()) yield 'montagne-index'; var a0 = j * NX + i, a1 = a0 + 1, a2 = a0 + NX, a3 = a2 + 1;
       if (HV[a0] + HV[a1] + HV[a2] + HV[a3] <= 0) continue; idx.push(a0, a2, a1, a1, a2, a3); }
-    if (idx.length) { var mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); mg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); mg.setIndex(idx); mg.computeVertexNormals();
-      var topTex = des ? tex(ART.tile('sand', 0), false) : m.tox ? null : vol ? tex(ART.tile('cave', 0), false) : tex(ART.tile('grass', 0), false), sideTex = strataTex(des ? 'desert' : (m.tox || vol) ? 'rock' : 'soil');
+    if (TB()) yield 'montagne-maille'; if (idx.length) { var mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); mg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); mg.setIndex(idx); mg.computeVertexNormals();
+      if (TB()) yield 'montagne-normales'; var topTex = des ? tex(ART.tile('sand', 0), false) : m.tox ? null : vol ? tex(ART.tile('cave', 0), false) : tex(ART.tile('grass', 0), false), sideTex = strataTex(des ? 'desert' : (m.tox || vol) ? 'rock' : 'soil');
       var mm = triMat(sideTex, topTex, des ? 0xc8a070 : m.tox ? 0x7a7078 : vol ? 0x6a5a58 : 0x78b050);
       var sm = new T.Mesh(mg, mm); sm.castShadow = true; sm.receiveShadow = true; mapG.add(sm); }
     // hauteur des cases (pour les rochers et sapins posés dessus)
-    for (var gx = -R0; gx < W + R0; gx++) for (var gz = -R0; gz < H + R0; gz++) { var cx = gx + .5, cz = gz + .5, hc = hM(cx, cz); if (hc > 1.2) L.push([cx, cz, hc]); }
-    var M = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3();
+    for (var gx = -R0; gx < W + R0; gx++) for (var gz = -R0; gz < H + R0; gz++) { if (gz === -R0 && TB()) yield 'montagne-rochers'; var cx = gx + .5, cz = gz + .5, hc = hM(cx, cz); if (hc > 1.2) L.push([cx, cz, hc]); }
+    if (TB()) yield 'montagne-pose'; var M = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3();
     // gros blocs et rochers posés sur le dessus
     var Bl = []; L.forEach(function (e, i) { if (hsh3(e[0], e[1], 7) < .22) Bl.push([e[0] + (hsh3(e[0], e[1], 8) - .5) * .4, e[1], .7 + hsh3(e[0], e[1], 9) * .8, i, e[2]]); });
     if (Bl.length) rockInst(Bl.map(function (e) { return [e[0], e[4] - .1, e[1], e[2] * .9, e[3] * 6.28]; }), des ? 0xe0a070 : m.tox ? 0x8a8090 : 0xb0a8a0);
-    if (!des && !m.tox && !vol) { var Pn = []; L.forEach(function (e) { if (hsh3(e[0], e[1], 21) < .3) Pn.push([e[0] + (hsh3(e[0], e[1], 22) - .5) * .5, e[1], .7 + hsh3(e[0], e[1], 23) * .4, e[0], Math.floor(hsh3(e[0], e[1], 24) * 3), e[2]]); }); if (Pn.length) { forestInst(Pn.map(function (e) { var q = [e[0], e[1], e[2], e[3], e[4]]; q.y = e[5] - .05; return q; }), 'pine', 0x3e9a3c); var ims = mapG.children.slice(-2 * 3); } Pn.length && mapG.children.forEach(function (o) { }); } }
+    if (TB()) yield 'montagne-blocs'; if (!des && !m.tox && !vol) { var Pn = []; L.forEach(function (e) { if (hsh3(e[0], e[1], 21) < .3) Pn.push([e[0] + (hsh3(e[0], e[1], 22) - .5) * .5, e[1], .7 + hsh3(e[0], e[1], 23) * .4, e[0], Math.floor(hsh3(e[0], e[1], 24) * 3), e[2]]); }); if (Pn.length) { forestInst(Pn.map(function (e) { var q = [e[0], e[1], e[2], e[3], e[4]]; q.y = e[5] - .05; return q; }), 'pine', 0x3e9a3c); var ims = mapG.children.slice(-2 * 3); } Pn.length && mapG.children.forEach(function (o) { }); } }
   // entrée de grotte : arche de rochers sombre autour de l'ouverture (on comprend qu'on sort / entre dans une grotte)
   function caveMouth(x, z, ry, inside, open) { var dz = CURM && CURM.biome === 'desert', g = new T.Group(), rm = std(dz ? 0xb07a4a : 0x6a5e66, { flatShading: true }), rm2 = std(dz ? 0x9a6a40 : 0x55494f, { flatShading: true });
     // grosse porte arrondie, toute noire dedans (avec un peu de profondeur)
@@ -927,9 +928,9 @@ var GFX = (function () {
 
   // VRAIE CARTE VOISINE AU-DELÀ DU BORD (comme les jeux récents) : derrière un passage, on voit le vrai début de la route / de la ville d'à côté,
   // construit avec le même moteur (bande de 14 cases), au lieu d'un décor inventé ; le décor autour ne remplit plus cette zone
-  var GHOST = false, NBR = [], GHOSTG = [];
+  var GHOST = false, NBR = [];
   function inNb(x, z) { for (var i = 0; i < NBR.length; i++) { var r = NBR[i]; if (x > r[0] - .3 && x < r[1] + .3 && z > r[2] - .3 && z < r[3] + .3) return true; } return false; }
-  function neighbors(m) { var out = [], D = 14; if (m.inside || m.dark || m.id === 'grotte' || !m.edge) return out;
+  function neighbors(m, D0) { var out = [], D = D0 || 14; if (m.inside || m.dark || m.id === 'grotte' || !m.edge) return out;
     Object.keys(m.edge).forEach(function (sd) { var e = m.edge[sd], N = e && window.MAPS && MAPS[e.to]; if (!N || N.inside || N.dark || N.id === 'grotte') return;
       var ox, oz, c0, c1, r0, r1; // zone de N gardée (colonnes c0..c1, rangées r0..r1) et décalage : case N (bx,by) -> (bx+ox, by+oz)
       if (sd === 'e') { ox = m.w; oz = -(e.dy || 0); c0 = 0; c1 = Math.min(N.w, D); r0 = 0; r1 = N.h; }
@@ -940,26 +941,129 @@ var GFX = (function () {
       (N.bld || []).forEach(function (b) { if (b.x < c1 && b.x + b.w > c0 && b.y < r1 && b.y + b.h > r0) { if (sd === 'e') c1 = Math.max(c1, b.x + b.w); if (sd === 'w') c0 = Math.min(c0, b.x); if (sd === 's') r1 = Math.max(r1, b.y + b.h); if (sd === 'n') r0 = Math.min(r0, b.y); } });
       out.push({ sd: sd, N: N, ox: ox + c0, oz: oz + r0, c0: c0, c1: c1, r0: r0, r1: r1 }); });
     return out; }
-  function ghostMap(nb, flags) { var N = nb.N, sub = ghostSub(nb);
-    sub.npcs = []; sub.warps = []; sub.edge = null; sub.signs = {}; sub.ghost = 1;
-    var keep = { mapG: mapG, removable: removable, waterMats: waterMats, fires: fires, doorArrows: doorArrows, slideDoors: slideDoors, PEN: PEN, SWAY: SWAY, PETALS: PETALS, SHAFTS: SHAFTS, spinners: spinners, bldFade: bldFade, flags3: flags3, NIGHTM: NIGHTM, TODS: TODS, CURM: CURM, FL: FL };
-    GHOST = true; GOX = nb.c0; GOY = nb.r0; var g = null, OPP = { e: 'w', w: 'e', n: 's', s: 'n' }, M0 = CURM;
-    SEAMS = [{ sd: OPP[nb.sd], id: M0.id, at: function (X, Y) { return kindAt(M0, X + nb.ox, Y + nb.oz); } }];
-    try { loadMap0(sub, flags); g = mapG; } catch (e) { console.warn('carte voisine', N.id, e); if (mapG !== keep.mapG) { world.remove(mapG); } }
-    GHOST = false; GOX = 0; GOY = 0; SEAMS = []; CURM = M0;
-    var gw = waterMats, gf = fires, gs = SWAY, gsp = spinners, gfl = flags3, gn = NIGHTM, gsh = SHAFTS;
-    mapG = keep.mapG; removable = keep.removable; waterMats = keep.waterMats.concat(gw); fires = keep.fires.concat(gf); doorArrows = keep.doorArrows; slideDoors = keep.slideDoors; PEN = keep.PEN; SWAY = keep.SWAY.concat(gs); PETALS = keep.PETALS; SHAFTS = keep.SHAFTS.concat(gsh); spinners = keep.spinners.concat(gsp); bldFade = keep.bldFade; flags3 = keep.flags3.concat(gfl); NIGHTM = keep.NIGHTM.concat(gn); TODS = keep.TODS; CURM = keep.CURM; FL = keep.FL;
-    if (g) { g.position.set(nb.ox, 0, nb.oz); GHOSTG.push(g); } }
+  /* ===== MONDE CONTINU : chaque carte extérieure est un groupe complet, construit UNE fois, à sa place fixe par rapport à la carte courante.
+     Passer la limite ne construit et ne détruit rien : on décale tout le monde (et la caméra) pour que la nouvelle carte soit à l'origine.
+     Les voisines se construisent en tranches de 4 ms pendant qu'on marche, puis leurs textures / formes partent au GPU morceau par morceau. ===== */
+  var WLAST = [], WR = {}, WCUR = null, BG = false, BGPOS = new T.Vector3(), WFREE = [], WSTAT = { maxSlice: 0, sync: 0 };
+  function outOK(m) { return !!m && !m.inside && !m.dark && m.id !== 'grotte'; }
+  function fkey(flags) { return (flags && flags.fin ? 1 : 0) + '|' + GQ; }
+  function nbFull(m) { return neighbors(m, 9999); }
+  function ctxGet() { return { mapG: mapG, removable: removable, waterMats: waterMats, fires: fires, doorArrows: doorArrows, slideDoors: slideDoors, PEN: PEN, SWAY: SWAY, PETALS: PETALS, SHAFTS: SHAFTS, spinners: spinners, bldFade: bldFade, flags3: flags3, NIGHTM: NIGHTM, TODS: TODS, CURM: CURM, FL: FL, GHM: GHM, BFLY: BFLY, GOX: GOX, GOY: GOY, SEAMS: SEAMS, NBR: NBR }; }
+  function ctxSet(c) { mapG = c.mapG; removable = c.removable; waterMats = c.waterMats; fires = c.fires; doorArrows = c.doorArrows; slideDoors = c.slideDoors; PEN = c.PEN; SWAY = c.SWAY; PETALS = c.PETALS; SHAFTS = c.SHAFTS; spinners = c.spinners; bldFade = c.bldFade; flags3 = c.flags3; NIGHTM = c.NIGHTM; TODS = c.TODS; CURM = c.CURM; FL = c.FL; GHM = c.GHM; BFLY = c.BFLY; GOX = c.GOX; GOY = c.GOY; SEAMS = c.SEAMS; NBR = c.NBR; }
+  function newRec(m, flags, pos) { var nbs = nbFull(m);
+    return { id: m.id, m: m, flags: flags, fk: fkey(flags), pos: pos.clone(), stage: 'build', it: null, g: null,
+      ctx: { mapG: null, removable: {}, waterMats: [], fires: [], doorArrows: [], slideDoors: [], PEN: [], SWAY: [], PETALS: null, SHAFTS: [], spinners: [], bldFade: [], flags3: [], NIGHTM: [], TODS: null, CURM: m, FL: flags, GHM: null, BFLY: [], GOX: 0, GOY: 0,
+        SEAMS: nbs.map(function (nb) { return { sd: nb.sd, id: nb.N.id, at: function (X, Y) { return kindAt(nb.N, X - nb.ox + nb.c0, Y - nb.oz + nb.r0); } }; }),
+        NBR: nbs.map(function (n) { return [n.ox, n.ox + (n.c1 - n.c0), n.oz, n.oz + (n.r1 - n.r0)]; }) } }; }
+  // une tranche de travail sur une carte (jusqu'à l'heure « until ») ; renvoie vrai quand la carte est prête
+  var PRXS = null, PRXC = null, PRXT = null, PRXM = null;
+  function recStep(rec, until) {
+    if (rec.stage === 'build') {
+      if (!rec.it) rec.it = loadMap0G(rec.m, rec.flags);
+      var act = ctxGet(), bg0 = BG, gh0 = GHOST, r = { done: false }; ctxSet(rec.ctx); BG = true; GHOST = false; BGPOS.copy(rec.pos); TBD = until;
+      try { do { r = rec.it.next(); WLAST = [rec.id, 'build', r.value]; } while (!r.done && performance.now() < until); }
+      catch (e) { console.warn('construction de carte', rec.id, e); r = { done: true }; }
+      finally { rec.ctx = ctxGet(); ctxSet(act); BG = bg0; GHOST = gh0; TBD = 0; }
+      if (r.done) { rec.g = rec.ctx.mapG; if (rec.g) rec.g.position.copy(rec.pos); rec.stage = 'npc'; rec.ni = 0; }
+      return false; }
+    if (rec.stage !== 'build') WLAST = [rec.id, rec.stage];
+    if (rec.stage === 'npc') { var L = rec === WCUR ? [] : (rec.m.npcs || []);   /* la carte courante : ses PNJ sont gérés par le jeu (sinon doublons) */
+      while (rec.ni < L.length && performance.now() < until) { var d = L[rec.ni++], key = d.id + '@' + rec.id;
+        try { if (window.prepNpcDef) prepNpcDef(d); if (chars[key] || d.obj === 'pc' || d.obj === 'note') continue;
+          if (d.mon) makeChar(key, null, d.mon); else if (d.obj === 'ball') makeChar(key, 'BALL', false); else makeChar(key, null, false, ART.LOOK[d.look] || ART.LOOK.kid);
+          var c = chars[key]; c.userData.nb = { rec: rec.id, x: d.x, y: d.y, dir: d.dir || 0, def: d }; nbPlace(key); } catch (e) { console.warn('pnj voisin', key, e); } }
+      if (rec.ni >= L.length) { rec.stage = 'upload'; rec.up = null; }
+      return false; }
+    if (rec.stage === 'upload') {
+      if (!rec.up) { var tx = [], ms = [], seen = {}; if (rec.g) rec.g.traverse(function (o) { if (o.isMesh || o.isPoints) { ms.push(o); (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (mt) { if (!mt) return; ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap'].forEach(function (k) { var t = mt[k]; if (t && !seen[t.uuid]) { seen[t.uuid] = 1; tx.push(t); } }); }); } }); rec.up = { tx: tx, ms: ms, i: 0, j: 0 }; }
+      var U = rec.up;
+      if (!PRXS) { PRXS = new T.Scene(); PRXC = new T.OrthographicCamera(-1, 1, 1, -1, .1, 10); PRXT = new T.WebGLRenderTarget(4, 4); PRXM = new T.MeshBasicMaterial(); }
+      while (U.i < U.tx.length && performance.now() < until) { try { R3.initTexture(U.tx[U.i]); } catch (e) { } U.i++; }
+      while (U.i >= U.tx.length && U.j < U.ms.length && performance.now() < until) { var o = U.ms[U.j++], px2;
+        try { if (o.isInstancedMesh) { px2 = new T.InstancedMesh(o.geometry, PRXM, o.count); px2.instanceMatrix = o.instanceMatrix; if (o.instanceColor) px2.instanceColor = o.instanceColor; } else if (o.isPoints) px2 = new T.Points(o.geometry, new T.PointsMaterial()); else px2 = new T.Mesh(o.geometry, PRXM);
+          px2.frustumCulled = false; PRXS.add(px2); var ot = R3.getRenderTarget(); R3.setRenderTarget(PRXT); R3.render(PRXS, PRXC); R3.setRenderTarget(ot); PRXS.remove(px2); } catch (e) { } }
+      if (U.i >= U.tx.length && U.j >= U.ms.length) rec.stage = 'compile';
+      return false; }
+    if (rec.stage === 'compile') { // programmes des matériaux compilés avec les vraies lumières (seul ce groupe est visible pendant la compilation)
+      var hid = []; world.children.forEach(function (c) { if (c.isLight || c === rec.g) return; if (c.visible) { hid.push(c); c.visible = false; } });
+      if (rec.g) rec.g.visible = true; try { R3.compile(world, camera); } catch (e) { } hid.forEach(function (c) { c.visible = true; });
+      rec.stage = 'ready'; rec.g && (rec.g.visible = !!WCUR && !WCUR.hidden); for (var k in chars) if (chars[k].userData.nb && chars[k].userData.nb.rec === rec.id) nbPlace(k);
+      if (WCUR && WCUR !== rec) animLists();
+      return true; }
+    return rec.stage === 'ready'; }
+  function recFinish(rec) { if (rec.stage === 'ready') return; var t0 = performance.now(); while (rec.stage !== 'ready') recStep(rec, Infinity); WSTAT.sync++; WSTAT.lastSync = [rec.id, Math.round(performance.now() - t0)]; }
+  // PNJ d'une carte voisine : visibles (immobiles) avant même d'y entrer
+  function nbPlace(key) { var c = chars[key], u = c && c.userData.nb; if (!u) return; var rec = WR[u.rec]; if (!rec) return;
+    var vis = rec.stage === 'ready' && !rec.hidden && (!window.npcVisible || npcVisible(u.def)); if (!vis) { c.visible = false; return; }
+    setChar(key, u.x + rec.pos.x, u.y + rec.pos.z, u.dir, 0, u.def.mon ? 0 : 0); c.visible = true; }
+  // listes animées (eau, feux, arbres qui se balancent…) : la carte courante + les voisines prêtes
+  function animLists() { if (!WCUR) return; var c = WCUR.ctx, L = [WCUR].concat(Object.keys(WR).map(function (k) { return WR[k]; }).filter(function (r) { return r !== WCUR && r.stage === 'ready' && !r.hidden; }));
+    function cat(k) { var o = []; L.forEach(function (r) { o = o.concat(r.ctx[k] || []); }); return o; }
+    ctxSet(c); waterMats = cat('waterMats'); fires = cat('fires'); SWAY = cat('SWAY'); spinners = cat('spinners'); flags3 = cat('flags3'); NIGHTM = cat('NIGHTM'); SHAFTS = cat('SHAFTS');
+    L.forEach(function (r) { if (r !== WCUR && r.ctx.PETALS) r.ctx.PETALS.visible = false; }); if (c.PETALS) c.PETALS.visible = true;
+    if (TODS) NIGHTM.forEach(function (mm) { mm.emissive.setRGB(TODS.win, TODS.win * .9, TODS.win * .8); }); }
+  function freeRec(rec, until) { if (!rec) return true; if (until !== undefined) { // libération par petits morceaux
+      if (!rec.fq) { rec.fq = []; if (rec.g) { world.remove(rec.g); rec.g.traverse(function (o) { if (o.geometry && !o.userData.shared) rec.fq.push(o.geometry); }); } }
+      while (rec.fq.length && performance.now() < until) rec.fq.pop().dispose(); if (rec.fq.length) return false; rec.g = null; }
+    if (rec.g) { world.remove(rec.g); rec.g.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
+    for (var k in chars) if (chars[k].userData.nb && chars[k].userData.nb.rec === rec.id) { world.remove(chars[k]); delete chars[k]; }
+    delete WR[rec.id]; }
+  // place les cartes gardées par rapport à la carte courante ; prépare les voisines manquantes ; libère (plus tard) les autres
+  function worldAround(m, flags) { var keep = {}; keep[m.id] = 1;
+    nbFull(m).forEach(function (nb) { var N = nb.N; keep[N.id] = 1; var pos = new T.Vector3(nb.ox - nb.c0, 0, nb.oz - nb.r0), r = WR[N.id];
+      if (r && r.fk !== fkey(flags)) { freeRec(r); r = null; }
+      if (!r) WR[N.id] = newRec(N, flags, pos); else { r.pos.copy(pos); if (r.g) r.g.position.copy(pos); r.hidden = false; } });
+    Object.keys(WR).forEach(function (k) { if (!keep[k] && WFREE.indexOf(k) < 0) WFREE.push(k); });
+    WFREE = WFREE.filter(function (k) { return !keep[k]; }); }
+  // travail de fond, appelé à chaque image : 4 ms maximum
+  // textures de sol préparées une par une dès le début (la 1re fabrication d'une texture est longue)
+  var TWARM = ['grass', 'flowers', 'path', 'sand', 'ash', 'snow', 'cave'], TWI = 0;
+  function wTick() { if (!WCUR || WCUR.hidden) return; var t0 = performance.now(), until = t0 + 3;
+    if (TWI < TWARM.length) { try { ART.tile(TWARM[TWI], 0); } catch (e) { } TWI++; WLAST = ['texture', TWARM[TWI - 1]]; return; }
+    if (WFREE.length && !(window.P && P.moving && P.k < .15)) { var k = WFREE[0]; WLAST = [k, 'libere']; if (!WR[k] || WR[k] === WCUR || freeRec(WR[k], until)) WFREE.shift(); }
+    else { var todo = Object.keys(WR).map(function (k) { return WR[k]; }).filter(function (r) { return r.stage !== 'ready' && !r.hidden; });
+      if (todo.length) { // la plus proche du joueur d'abord
+        var px = camT.x, pz = camT.z; todo.sort(function (a, b) { function d(r) { var cx = r.pos.x + r.m.w / 2, cz = r.pos.z + r.m.h / 2; return Math.hypot(cx - px, cz - pz); } return d(a) - d(b); });
+        recStep(todo[0], until); } }
+    var dt = performance.now() - t0; if (dt > WSTAT.maxSlice) { WSTAT.maxSlice = dt; WSTAT.worst = WLAST.slice(); } }
+  // PASSAGE SANS COUPURE vers une carte voisine (déjà construite à sa place)
+  function switchTo(id) { var rec = WR[id]; if (!rec || !WCUR) return false; recFinish(rec);
+    var ox = rec.pos.x, oz = rec.pos.z, old = WCUR;
+    Object.keys(WR).forEach(function (k) { var r = WR[k]; r.pos.x -= ox; r.pos.z -= oz; if (r.g) r.g.position.copy(r.pos); });
+    for (var k in chars) { chars[k].position.x -= ox; chars[k].position.z -= oz; }
+    camT.x -= ox; camT.z -= oz; tweens.forEach(function (tw) { if (tw.shift) tw.shift(ox, oz); }); WSTAT.shifts = (WSTAT.shifts || 0) + 1; WSTAT.lastShift = [ox, oz];
+    // les PNJ de l'ancienne carte deviennent des PNJ « voisins » ; ceux de la nouvelle carte sont repris tels quels par le jeu
+    var ren = {}; for (var k2 in chars) { if (k2 === 'hero') continue; if (k2.indexOf('@') < 0) { var c = chars[k2]; ren[k2 + '@' + old.id] = c; var d = (old.m.npcs || []).find(function (q) { return q.id === k2; }); c.userData.nb = d ? { rec: old.id, x: Math.round(c.position.x - .5 - old.pos.x), y: Math.round(c.position.z - .5 - old.pos.z), dir: 0, def: d } : null; if (!d) { world.remove(c); continue; } delete chars[k2]; } }
+    for (var k3 in ren) chars[k3] = ren[k3];
+    var suf = '@' + id; for (var k4 in chars) if (k4.slice(-suf.length) === suf) { var c4 = chars[k4]; delete chars[k4]; var k5 = k4.slice(0, -suf.length); c4.userData.nb = null; c4.userData.keepNb = true; chars[k5] = c4; }
+    WCUR = rec; activate(rec, true); worldAround(rec.m, rec.flags);
+    for (var k6 in chars) if (chars[k6].userData.nb) nbPlace(k6);
+    return true; }
+  function activate(rec, seamless) { ctxSet(rec.ctx); animLists(); var m = rec.m, flags = rec.flags;
+    var L0 = lightOf(m, flags); LCUR = L0; LNB = neighbors(m).map(function (nb) { return { nb: nb, L: lightOf(nb.N, flags) }; }); GHOSTNB = [];
+    if (!seamless) { applyL(L0); camInit = false; BASEL = [hemi.intensity, sun.intensity, world.fog ? world.fog.near : 0, world.fog ? world.fog.far : 0]; }
+    else LBLEND = -1;
+    window.MM_BFLY = BFLY; }
+  function hideWorld(on) { Object.keys(WR).forEach(function (k) { var r = WR[k]; r.hidden = on; if (r.g) r.g.visible = !on && r.stage === 'ready'; });
+    for (var k in chars) if (chars[k].userData.nb) { if (on) chars[k].visible = false; else nbPlace(k); } }
   function loadMap(m, flags) {
-    GHOSTG.forEach(function (g) { world.remove(g); g.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }); GHOSTG = [];
-    var nbs = /[?&]noghost/.test(location.search) ? [] : neighbors(m);
-    NBR = nbs.map(function (n) { return [n.ox, n.ox + (n.c1 - n.c0), n.oz, n.oz + (n.r1 - n.r0)]; });
-    GHOSTNB = nbs; LBLEND = 0;
-    SEAMS = nbs.map(function (nb) { return { sd: nb.sd, id: nb.N.id, at: function (X, Y) { return kindAt(nb.N, X - nb.ox + nb.c0, Y - nb.oz + nb.r0); } }; });
-    try { loadMap0(m, flags); } finally { SEAMS = []; }
-    nbs.forEach(function (nb) { try { ghostMap(nb, flags); } catch (e) { console.warn('voisin', e); } });
-    // l'heure du jour / les fenêtres : on relance l'éclairage pour inclure les maisons voisines
-    try { if (TODS) NIGHTM.forEach(function (mm) { mm.emissive.setRGB(TODS.win, TODS.win * .9, TODS.win * .8); }); } catch (e) { }
+    NBR = []; GHOSTNB = []; LBLEND = 0;
+    if (!outOK(m) || /[?&]noghost/.test(location.search)) { // intérieurs, grotte : comme avant (on garde le monde dehors caché pour y revenir vite)
+      if (WCUR) { hideWorld(true); WCUR.hidden = true; for (var k in chars) if (!chars[k].userData.nb) { world.remove(chars[k]); delete chars[k]; } mapG = null; }
+      WCUR = null; SEAMS = []; loadMap0(m, flags); return; }
+    // dehors (après un fondu, ou au début) : la carte est reprise si elle est déjà construite, sinon construite tout de suite (l'écran est noir)
+    if (mapG && !(mapG.userData && mapG.userData.rec)) { world.remove(mapG); mapG.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); mapG = null; }
+    for (var k2 in chars) if (!chars[k2].userData.nb) { world.remove(chars[k2]); delete chars[k2]; }
+    var suf = '@' + m.id; for (var k3 in chars) if (k3.slice(-suf.length) === suf) { world.remove(chars[k3]); delete chars[k3]; }
+    mats.length = 0;
+    var rec = WR[m.id]; if (rec && rec.fk !== fkey(flags)) { freeRec(rec); rec = null; }
+    var o = new T.Vector3();
+    if (rec) { var ox = rec.pos.x, oz = rec.pos.z; Object.keys(WR).forEach(function (kk) { var r = WR[kk]; r.pos.x -= ox; r.pos.z -= oz; if (r.g) r.g.position.copy(r.pos); }); }
+    else { rec = WR[m.id] = newRec(m, flags, o); }
+    rec.hidden = false; WCUR = rec; worldAround(m, flags); recFinish(rec);
+    Object.keys(WR).forEach(function (kk) { var r = WR[kk]; r.hidden = false; if (r.g) r.g.visible = r.stage === 'ready'; });
+    activate(rec, false);
+    for (var k4 in chars) if (chars[k4].userData.nb) nbPlace(k4);
   }
   // ===== lumière d'une carte (pour la fondre entre deux cartes voisines) =====
   var LCUR = null, LNB = [], GHOSTNB = [], LBLEND = 0;
@@ -1008,17 +1112,28 @@ var GFX = (function () {
   function reliefAt(R, x, z) { if (!R) return 0; if (x <= 0 || z <= 0 || x >= R.W || z >= R.H) return 0; var ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz; fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
     var W1 = R.W + 1, a = R.C[iz * W1 + ix], b = R.C[iz * W1 + ix + 1], c = R.C[(iz + 1) * W1 + ix], d = R.C[(iz + 1) * W1 + ix + 1]; return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz; }
   function groundY(x, z) { return reliefAt(GHM, x, z); }
-  function loadMap0(m, flags) { CURM = m;
-    if (!GHOST) { mats.length = 0;
-    if (mapG) { world.remove(mapG); mapG.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
+  /* ===== CONSTRUCTION D'UNE CARTE EN TRANCHES ===== TB() = le temps de la tranche est écoulé (TBD = heure limite, 0 = tout d'un coup) */
+  var TBD = 0; function TB() { return TBD > 0 && performance.now() > TBD; }
+  function loadMap0(m, flags) { var it = loadMap0G(m, flags), r; do { r = it.next(); } while (!r.done); }
+  /* test : construit la carte en cédant à chaque point d'arrêt, renvoie les étapes les plus longues */
+  function profBuild(id, flags) { var m = MAPS[id], it = loadMap0G(m, flags || FL || {}), r, last = 'debut', gaps = {}, t0 = performance.now(), tt = t0; TBD = 1;
+    try { do { r = it.next(); var now = performance.now(), d = now - tt; if (!gaps[last] || d > gaps[last][0]) gaps[last] = [Math.round(d * 10) / 10, r.value]; last = r.value || 'fin'; tt = now; } while (!r.done); } finally { TBD = 0; }
+    return { total: Math.round(performance.now() - t0), gaps: Object.keys(gaps).map(function (k) { return [gaps[k][0], k + '→' + gaps[k][1]]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 12) }; }
+  function* loadMap0G(m, flags) { CURM = m;
+    if (!GHOST && !BG) { mats.length = 0;
+    if (mapG && !(mapG.userData && mapG.userData.rec)) { world.remove(mapG); mapG.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
     clearChars(); } removable = {}; waterMats = []; fires = []; doorArrows = []; slideDoors = []; PEN = []; SWAY = []; PETALS = null; SHAFTS = []; spinners = []; bldFade = []; flags3 = []; NIGHTM = []; TODS = null;
-    mapG = new T.Group(); world.add(mapG);
-    FL = flags; var gt = groundTexC(m, flags);
+    mapG = new T.Group(); world.add(mapG); if (BG) { mapG.position.copy(BGPOS); mapG.visible = false; mapG.userData.rec = m.id; }
+    FL = flags; var gt = yield* groundTexG(m, flags); if (TB()) yield 'sol';
     var REL = reliefOf(m); if (!GHOST) GHM = REL; var gyL = function (x, z) { return reliefAt(REL, x, z); };
-    var gpg = REL ? new T.PlaneGeometry(m.w, m.h, m.w * 4, m.h * 4) : new T.PlaneGeometry(m.w, m.h);
-    if (REL) { var gpa = gpg.attributes.position; for (var gi = 0; gi < gpa.count; gi++) gpa.setZ(gi, gyL(gpa.getX(gi) + m.w / 2, m.h / 2 - gpa.getY(gi))); gpg.computeVertexNormals(); }
-    var ground = new T.Mesh(gpg, new T.MeshLambertMaterial({ map: gt }));
-    ground.rotation.x = -Math.PI / 2; ground.position.set(m.w / 2, 0, m.h / 2); ground.receiveShadow = true; mapG.add(ground);
+    // SOL EN MORCEAUX de 16 cases (chaque morceau a sa texture : envoi au GPU petit à petit) ; normales calculées depuis le relief (pas de couture de lumière)
+    var GCH = gt.ch;
+    for (var gq = 0; gq < GCH.length; gq++) { if (TB()) yield 'sol-morceau'; var cx0 = GCH[gq][0], cy0 = GCH[gq][1], cw0 = GCH[gq][2], ch0 = GCH[gq][3];
+      var gtx = tex(GCH[gq][4], false); gtx.anisotropy = 4; var sg = REL ? 4 : 1, gpg = new T.PlaneGeometry(cw0, ch0, cw0 * sg, ch0 * sg);
+      if (REL) { var gpa = gpg.attributes.position, gnm = gpg.attributes.normal, ee = .06;
+        for (var gi = 0; gi < gpa.count; gi++) { var wx0 = gpa.getX(gi) + cx0 + cw0 / 2, wz0 = cy0 + ch0 / 2 - gpa.getY(gi), hx0 = (gyL(wx0 + ee, wz0) - gyL(wx0 - ee, wz0)) / (2 * ee), hz0 = (gyL(wx0, wz0 + ee) - gyL(wx0, wz0 - ee)) / (2 * ee), ln0 = Math.hypot(hx0, hz0, 1);
+          gpa.setZ(gi, gyL(wx0, wz0)); gnm.setXYZ(gi, -hx0 / ln0, hz0 / ln0, 1 / ln0); } }
+      var ground = new T.Mesh(gpg, new T.MeshLambertMaterial({ map: gtx })); ground.rotation.x = -Math.PI / 2; ground.position.set(cx0 + cw0 / 2, 0, cy0 + ch0 / 2); ground.receiveShadow = true; mapG.add(ground); }
     // bordure autour de la carte (pas de vide noir)
     if (!m.inside && !GHOST) { var rk0 = m.id === 'grotte' ? 'cave' : (m.tox && !flags.fin) ? 'ash' : m.biome === 'desert' ? 'sand' : m.biome === 'volcan' ? 'ash' : 'grass', rtx = tex(ART.tile(rk0, 0), false); rtx.wrapS = rtx.wrapT = T.RepeatWrapping; rtx.repeat.set(m.w + 60, m.h + 60); var ring = new T.Mesh(new T.PlaneGeometry(m.w + 60, m.h + 60), new T.MeshLambertMaterial({ map: rtx, color: 0xd8d8d8 })); ring.rotation.x = -Math.PI / 2; ring.position.set(m.w / 2, -.02, m.h / 2); mapG.add(ring); }
     var treeCol = m.tox && !flags.fin ? [0x4a4060, 0x3a5040] : (m.id === 'route2' ? [0x2f7a34, 0x23662a, 0x3a8a3a] : [0x3e9a3c, 0x4aa848, 0x358a34]);
@@ -1028,7 +1143,7 @@ var GFX = (function () {
     var rockMat = std(0x9a9a9a, { flatShading: true });
     var wallTex = m.inside ? tex(ART.wallTex(m.wall)) : null;
     for (var y = 0; y < m.h; y++) for (var x = 0; x < m.w; x++) {
-      var t = m.rows[y][x], px = x + .5, pz = y + .5, key = x + ',' + y;
+      if (TB()) yield 'tuiles'; var t = m.rows[y][x], px = x + .5, pz = y + .5, key = x + ',' + y;
       if (t === '#' && m.biome === 'desert' && !m.inside) { var hz = hsh3(x, y, 5); if (hz < .62) { var rk2 = new T.Mesh(G('cliff', function () { return new T.DodecahedronGeometry(1, 0); }), std([0xc8884a, 0xb8763e, 0xd8a060][(x + y) % 3], { flatShading: true })); var rh = .7 + hsh3(x, y, 6) * .8; rk2.scale.set(.62 + hsh3(x, y, 7) * .2, rh, .62 + hsh3(x, y, 8) * .2); rk2.position.set(px + (hsh3(x, y, 1) - .5) * .3, rh * .5, pz + (hsh3(x, y, 2) - .5) * .3); rk2.rotation.y = hz * 9; rk2.castShadow = true; rk2.receiveShadow = true; mapG.add(rk2); } else { var cg2 = cactus3d(Math.floor(hz * 30) % 3); cg2.scale.setScalar(1.25 + hsh3(x, y, 9) * .4); cg2.position.set(px, 0, pz); cg2.rotation.y = hz * 7; mapG.add(cg2); } }
       else if (t === '#') { var tk = (m.id === 'route3' || m.biome === 'pine' || m.tox || ((x + GOX) * 13 + (y + GOY) * 7) % 5 !== 0) ? 'pine' : 'round', ti = ((x + GOX) * 3 + (y + GOY) * 5) % treeCol.length, s = .9 + (((x + GOX) * 31 + (y + GOY) * 17) % 7) * .05; FOREST.push([px + (hsh3(x, y, 1) - .5) * .2, pz + (hsh3(x, y, 2) - .5) * .2, s, (x * 7 + y) % 6, (x + y) % 3, tk, ti]);
         if (m.biome === 'pine' && (x === 0 || y === 0 || x === m.w - 1 || y === m.h - 1) && ((x + GOX) * 7 + (y + GOY) * 13) % 3 === 0) { var cl = new T.Mesh(G('cliff', function () { return new T.DodecahedronGeometry(1, 0); }), std((x + y) % 2 ? 0x8a8a90 : 0x9a968c, { flatShading: true })); var ch = 1.4 + (((x + GOX) * 5 + (y + GOY) * 3) % 4) * .5; cl.scale.set(.95, ch, .95); cl.position.set(px + (x === 0 ? -.4 : x === m.w - 1 ? .4 : 0), ch * .55, pz + (y === 0 ? -.4 : y === m.h - 1 ? .4 : 0)); cl.rotation.y = x + y; cl.castShadow = true; mapG.add(cl); if (ch > 2.4) { var sn = new T.Mesh(G('cliffs', function () { return new T.DodecahedronGeometry(.62, 0); }), std(0xf4f6fa, { flatShading: true })); sn.position.set(cl.position.x, ch * 1.08, cl.position.z); sn.scale.set(1.1, .45, 1.1); mapG.add(sn); } } }
@@ -1132,15 +1247,15 @@ var GFX = (function () {
     }
     if (m.inside && (m.wall === 'house' || m.wall === 'center' || m.wall === 'shop')) { var rugC = { house: [0xc85a4a, 0xf0c880], center: [0xf07aa8, 0xffe0ec], shop: [0x3a7ae0, 0xd8e8ff] }[m.wall]; var rg3 = new T.Mesh(new T.PlaneGeometry(Math.min(4, m.w - 4), 2.4), std(rugC[0])); rg3.rotation.x = -Math.PI / 2; rg3.position.set(m.w / 2, .012, m.h - 3); rg3.receiveShadow = true; mapG.add(rg3); var rg4 = new T.Mesh(new T.PlaneGeometry(Math.min(4, m.w - 4) - .3, 2.1), std(rugC[1])); rg4.rotation.x = -Math.PI / 2; rg4.position.set(m.w / 2, .014, m.h - 3); mapG.add(rg4); var rg5 = new T.Mesh(new T.PlaneGeometry(Math.min(4, m.w - 4) - .5, 1.9), std(rugC[0])); rg5.rotation.x = -Math.PI / 2; rg5.position.set(m.w / 2, .016, m.h - 3); mapG.add(rg5); }
     if (m.inside) { var il = new T.PointLight(0xffe2b8, .55, Math.max(m.w, m.h) * 1.3); il.position.set(m.w / 2, 3.2, m.h / 2); mapG.add(il); }
-    if (!GHOST) { horizon(m); gates(m); }
+    if (TB()) yield 'tuiles-fin'; if (!GHOST) { yield* horizonG(m); if (TB()) yield 'portails'; yield* gatesG(m); } if (TB()) yield 'horizon';
     // eau (une seule surface animée)
     var hasW = false; for (var yy = 0; yy < m.h; yy++) if (m.rows[yy].indexOf('~') >= 0) hasW = true;
     if (hasW) { try { mapG.add(waterSurf(m)); } catch (e) { console.warn('eau', e); for (var y2 = 0; y2 < m.h; y2++) for (var x2 = 0; x2 < m.w; x2++) if (m.rows[y2][x2] === '~') { var wm = new T.Mesh(G('wq', function () { return new T.PlaneGeometry(1, 1); }), waterMats[0] || waterMat(m.tox)); wm.rotation.x = -Math.PI / 2; wm.position.set(x2 + .5, .04, y2 + .5); mapG.add(wm); } } }
     var CMD = {}; try { (m.warps || []).forEach(function (w) { if (m.id === 'grotte' && (w.x === 0 || w.x === m.w - 1)) caveMouth(w.x === 0 ? .9 : m.w - .9, w.y + .2, 0, true).scale.setScalar(1.15); if (w.to === 'grotte' && m.id !== 'grotte' && w.x > 0 && w.x < m.w - 1 && !CMD[w.y]) { CMD[w.y] = 1; var ws = (m.warps || []).filter(function (q) { return q.to === 'grotte' && q.y === w.y; }), mx = ws.reduce(function (a, q) { return a + q.x; }, 0) / ws.length + .5; caveMouth(mx, w.y + .85, 0).scale.setScalar(1.25); } if (w.to === 'grotte' && m.id !== 'grotte' && (w.x === 0 || w.x === m.w - 1)) caveMouth(w.x === 0 ? -1.15 : m.w + 1.15, w.y + .5, w.x === 0 ? Math.PI / 2 - .5 : -Math.PI / 2 + .5, false, w.x === 0 ? 1 : -1).scale.setScalar(1.3); }); } catch (e) { }
-    if (!GHOST) try { outsideFill(m, flags, treeCol); } catch (e) { console.warn('décor autour', e); }
+    if (TB()) yield 'eau'; if (!GHOST) try { yield* outsideFillG(m, flags, treeCol); } catch (e) { console.warn('décor autour', e); } if (TB()) yield 'autour';
     // forêt (instanciée) puis hautes herbes en touffes de feuilles
-    try { [0, 1, 2].forEach(function (ci) { ['pine', 'round'].forEach(function (kk) { forestInst(FOREST.filter(function (e) { return e[5] === kk && e[6] === ci; }), kk, treeCol[ci] || treeCol[0]); }); }); } catch (e) { console.warn('forêt', e); }
-    if (tufts.length) tallGrass(tufts, m);
+    for (var FCI = 0; FCI < 6; FCI++) { if (TB()) yield 'foret'; try { (function (ci, kk) { forestInst(FOREST.filter(function (e) { return e[5] === kk && e[6] === ci; }), kk, treeCol[ci] || treeCol[0]); })(FCI >> 1, FCI % 2 ? 'round' : 'pine'); } catch (e) { console.warn('forêt', e); } }
+    if (TB()) yield 'forets'; if (tufts.length) tallGrass(tufts, m); if (TB()) yield 'hautes-herbes';
     if (tufts2.length) { var gq = grassClumpGeo([0x2a7a2a, 0x48b040, 0xa0e860], 8, 5), tim = new T.InstancedMesh(gq, grassMat(), tufts2.length / 3), M2 = new T.Matrix4(); for (var t2 = 0; t2 < tufts2.length; t2 += 3) { M2.compose(new T.Vector3(tufts2[t2], tufts2[t2 + 2], tufts2[t2 + 1]), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), t2), new T.Vector3(.6, .5, .6)); tim.setMatrixAt(t2 / 3, M2); } tim.userData.shared = true; mapG.add(tim); }
     // FLEURS 3D dans l'herbe (beaucoup sur les tuiles fleuries) + pétales et feuilles qui volent dans le vent
     if (!m.inside && !m.tox) { var fp = []; for (var fy = 0; fy < m.h; fy++) for (var fx = 0; fx < m.w; fx++) { var ft = m.rows[fy][fx], hsh = (fx * 73 + fy * 151) % 17;
@@ -1151,6 +1266,7 @@ var GFX = (function () {
         var pim = new T.InstancedMesh(pg, windify(new T.MeshLambertMaterial({ color: 0xffffff }), .5), nf), sim = new T.InstancedMesh(stg, windify(new T.MeshLambertMaterial({ color: 0x3a8a3a }), .5), nf), mm2 = new T.Matrix4(), cc = new T.Color();
         for (var fi = 0; fi < nf; fi++) { var fs = .8 + (fi % 4) * .15; mm2.makeScale(fs, fs, fs); mm2.setPosition(fp[fi * 3], gyL(fp[fi * 3], fp[fi * 3 + 1]), fp[fi * 3 + 1]); pim.setMatrixAt(fi, mm2); sim.setMatrixAt(fi, mm2); cc.setHex(FC[fp[fi * 3 + 2] % 6]); pim.setColorAt(fi, cc); }
         pim.instanceColor.needsUpdate = true; mapG.add(pim); mapG.add(sim); }
+      if (TB()) yield 'fleurs';
       // TAPIS D'HERBE COURTE (comme dans les remakes : l'herbe a du volume partout, pas seulement dans les hautes herbes) + bords de chemin adoucis + cailloux
       try { if (m.biome !== 'desert' && m.biome !== 'snow' && !/nocarpet/.test(location.search)) { var per2 = GQ === 0 ? 2 : GQ === 1 ? 5 : 9, gl2 = [], pb = [], G2 = function (x, y) { return y >= 0 && y < m.h && x >= 0 && x < m.w ? m.rows[y][x] : '#'; };
         for (var gy = 0; gy < m.h; gy++) for (var gx = 0; gx < m.w; gx++) { var gt = m.rows[gy][gx];
@@ -1182,9 +1298,9 @@ var GFX = (function () {
         var wg = G('bwing', function () { var q = new T.PlaneGeometry(.16, .13); q.translate(.08, 0, 0); q.rotateX(-Math.PI / 2); return q; }), wl = new T.Mesh(wg, wm), wr = new T.Mesh(wg, wm); wr.scale.x = -1;
         var body = new T.Mesh(G('bbody', function () { return new T.CylinderGeometry(.012, .012, .1, 5).rotateX(Math.PI / 2); }), std(0x302020)); g.add(wl); g.add(wr); g.add(body);
         g.position.set(c0[0], .5, c0[1]); mapG.add(g); BFLY.push({ g: g, wl: wl, wr: wr, hx: c0[0], hz: c0[1], tx: c0[0], tz: c0[1], ph: bi * 1.7, t: 0 }); } }
-    try { penGarden(m); } catch (e) { console.warn(e); }
+    if (TB()) yield 'papillons'; try { penGarden(m); } catch (e) { console.warn(e); }
     // bâtiments
-    (m.bld || []).forEach(function (b) {
+    var BLDF = (m.bld || []).map(function (b) { return function () {
       b.mapid = m.id; if (b.kind === 'house' && !b.wallc) b.wallc = ['#f8b8c8', '#a8e0d8', '#f8e08a', '#f8b880', '#d0b8f0', '#f4ecd8'][(b.x * 7 + b.y * 3) % 6];
       var hW = b.kind === 'lab' ? 3.1 : b.kind === 'gym' || b.kind === 'base' ? 2.3 : b.kind === 'center' || b.kind === 'shop' ? 2.1 : 1.8;
       var wallC = b.wallc ? new T.Color(b.wallc) : { house: 0xf0e2c6, lab: 0xe8eef6, shop: 0xf4f8ff, center: 0xfff0f6, gym: 0xded4ec, base: 0x2a2238 }[b.kind];
@@ -1244,16 +1360,17 @@ var GFX = (function () {
       // pour l'effet « transparent » quand le bâtiment cache le héros
       var fm = [front, side, roofMat]; fm.forEach(function (mm) { mm.transparent = true; mm.opacity = 1; });
       bldFade.push({ b: b, mats: fm, o: 1 });
-    });
-    cliffMesh(m, XC, flags);
-    if (GHOST) return;
+    }; });
+    for (var BQ = 0; BQ < BLDF.length; BQ++) { if (TB()) yield 'batiment'; BLDF[BQ](); }
+    if (TB()) yield 'batiments'; yield* cliffMeshG(m, XC, flags); if (TB()) yield 'falaises';
+    if (GHOST || BG) return;
     // éclairage selon le lieu (calculé par lightOf pour pouvoir le fondre avec la carte voisine près d'un bord)
     var L0 = lightOf(m, flags); LCUR = L0; applyL(L0);
     LNB = GHOSTNB.map(function (nb) { return { nb: nb, L: lightOf(nb.N, flags) }; });
     camInit = false; BASEL = [hemi.intensity, sun.intensity, world.fog ? world.fog.near : 0, world.fog ? world.fog.far : 0];
   }
   function removeAt(key) { var o = removable[key]; if (!o) return; tweens.push({ t: 0, d: .45, f: function (k) { o.scale.setScalar((1 - k) * (o.userData.s0 || .6)); o.rotation.y += .3; }, done: function () { mapG.remove(o); } }); o.userData.s0 = o.scale.x; delete removable[key]; }
-  function follow(x, y, inside, mh, mw, dt, snap) { try { if (!inside && !snap) idlePrebuild(x, y, dt || 0); } catch (e) { }
+  function follow(x, y, inside, mh, mw, dt, snap) { try { if (!inside) wTick(); } catch (e) { console.warn('monde', e); }
     var tx = x + .5, tz = y + .5;
     if (inside) { tx = Math.max(Math.min(tx, mw - 3.6), 3.6); if (mw <= 9) tx = mw / 2; if (mh <= 11) tz = Math.min(tz, mh / 2 + .6); else tz = Math.max(Math.min(tz, mh - 3), 3); }
     camT.lerp(new T.Vector3(tx, 0, tz), snap || !camInit ? 1 : Math.min(1, dt * 7)); camInit = true;
@@ -1289,12 +1406,12 @@ var GFX = (function () {
   // sol de combat peint : brins d'herbe, taches de couleur, petits cailloux (ou sable, neige, roche selon la zone)
   var GTX = {};
   function groundTex(kind) { if (GTX[kind]) return GTX[kind]; var c = ART.cv(512, 512), x = c.getContext('2d'), r = 11, R = function () { r = (r * 16807) % 2147483647; return r / 2147483647; };
-    var P = { route: ['#5aa84a', '#4a9a3e', '#78c060', '#3a8030'], forest: ['#3a7a38', '#2f6a30', '#5a9a48', '#244f24'], desert: ['#d8b070', '#c89a5a', '#ecca8a', '#b08048'], beach: ['#e8d8a0', '#d8c488', '#f8ecc0', '#c0a870'], snow: ['#eef4fa', '#dce8f4', '#ffffff', '#c4d4e8'], cave: ['#5a4a40', '#4a3e36', '#6e5e50', '#3a302a'], ash: ['#6a5a54', '#5a4a44', '#8a766a', '#3a2e2a'], nox: ['#4a3a58', '#3a2e48', '#5e4a70', '#2a2034'], water: ['#4a90d8', '#3a80c8', '#6aaae8', '#2a6ab0'], tower: ['#3a2a58', '#2e2248', '#4a3a6a', '#201838'], legend: ['#2a1a30', '#22142a', '#3a2440', '#140a18'], gym: ['#8a7a64', '#7a6a56', '#9a8a74', '#5a4a3a'], palais: ['#a08a50', '#8a7444', '#b89e60', '#6a5430'] }[kind] || ['#5aa84a', '#4a9a3e', '#78c060', '#3a8030'];
+    var P = { route: ['#5aa84a', '#4a9a3e', '#78c060', '#3a8030'], forest: ['#3a7a38', '#2f6a30', '#5a9a48', '#244f24'], desert: ['#c0925c', '#a87c4a', '#d0a46c', '#8a6038'], beach: ['#cdb47e', '#b89c68', '#dcc48c', '#9c8052'], snow: ['#eef4fa', '#dce8f4', '#ffffff', '#c4d4e8'], cave: ['#5a4a40', '#4a3e36', '#6e5e50', '#3a302a'], ash: ['#6a5a54', '#5a4a44', '#8a766a', '#3a2e2a'], nox: ['#4a3a58', '#3a2e48', '#5e4a70', '#2a2034'], water: ['#4a90d8', '#3a80c8', '#6aaae8', '#2a6ab0'], tower: ['#3a2a58', '#2e2248', '#4a3a6a', '#201838'], legend: ['#2a1a30', '#22142a', '#3a2440', '#140a18'], gym: ['#8a7a64', '#7a6a56', '#9a8a74', '#5a4a3a'], palais: ['#a08a50', '#8a7444', '#b89e60', '#6a5430'] }[kind] || ['#5aa84a', '#4a9a3e', '#78c060', '#3a8030'];
     x.fillStyle = P[0]; x.fillRect(0, 0, 512, 512);
     for (var i = 0; i < 70; i++) { var g = x.createRadialGradient(R() * 512, R() * 512, 0, 0, 0, 1); var cx = R() * 512, cy = R() * 512, rr = 30 + R() * 70; var gr = x.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, (i % 2 ? P[1] : P[2]) + '99'); gr.addColorStop(1, P[0] + '00'); x.fillStyle = gr; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
     var grass = /route|forest|nox/.test(kind);
     if (grass) for (var b = 0; b < 2600; b++) { var bx = R() * 512, by = R() * 512, h = 5 + R() * 9, lean = (R() - .5) * 5; x.strokeStyle = R() < .5 ? P[2] : P[3]; x.globalAlpha = .55 + R() * .4; x.lineWidth = 1.4; x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(bx + lean * .3, by - h * .6, bx + lean, by - h); x.stroke(); }
-    else for (var d2 = 0; d2 < 1800; d2++) { x.fillStyle = R() < .5 ? P[2] : P[3]; x.globalAlpha = .25 + R() * .4; var ds = 1 + R() * 2.5; x.fillRect(R() * 512, R() * 512, ds, ds); }
+    else { for (var d2 = 0; d2 < 3200; d2++) { x.fillStyle = R() < .5 ? P[2] : P[3]; x.globalAlpha = .25 + R() * .45; var ds = 1 + R() * 2.5; x.fillRect(R() * 512, R() * 512, ds, ds); } /* matière du sable : rides et petites ombres */ if (/desert|beach/.test(kind)) for (var rd = 0; rd < 60; rd++) { var ry0 = R() * 512, rx0 = R() * 512; x.strokeStyle = 'rgba(70,40,10,.18)'; x.lineWidth = 2; x.globalAlpha = 1; x.beginPath(); x.moveTo(rx0, ry0); x.quadraticCurveTo(rx0 + 30, ry0 - 6 + R() * 12, rx0 + 60 + R() * 40, ry0 + (R() - .5) * 8); x.stroke(); } }
     x.globalAlpha = 1; for (var s2 = 0; s2 < 40; s2++) { var sx = R() * 512, sy = R() * 512, ss = 2 + R() * 4; x.fillStyle = 'rgba(0,0,0,.18)'; x.beginPath(); x.ellipse(sx + 1, sy + 1.5, ss, ss * .7, 0, 0, 7); x.fill(); x.fillStyle = grass ? '#b8b0a0' : P[2]; x.beginPath(); x.ellipse(sx, sy, ss, ss * .7, 0, 0, 7); x.fill(); }
     var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(9, 6); t.anisotropy = 4; t.encoding = T.sRGBEncoding; return (GTX[kind] = t); }
   // terrain de combat : butte de terre à bord de cailloux, dessus d'herbe peinte
@@ -1445,7 +1562,7 @@ var GFX = (function () {
     var gc = { route: 0x6cc058, forest: 0x3f8a40, cave: 0x5a4a40, nox: 0x4a3a58, tower: 0x4a3070, ash: 0x8a7a74, water: 0x4a90d8, gym: 0x6a6050, legend: 0x2a1a30, desert: 0xd8b070, beach: 0xe8d8a0, snow: 0xeef4fa, palais: 0x8a7040 }[kind] || 0x6cc058;
     BV = (BV + 1 + Math.floor(Math.random() * 2)) % 3; try { battleScen(kind, BV); } catch (e) { console.warn(e); }
     if (kind === 'gym' && GYMTH[MAP && MAP.id]) gc = new T.Color(GYMTH[MAP.id][0]).lerp(new T.Color(0x6a6050), .65).getHex();
-    B.ground.material.map = groundTex(kind === 'gym' && !GYMTH[MAP && MAP.id] ? 'gym' : kind); B.ground.material.needsUpdate = true; B.ground.material.color.set(kind === 'gym' && GYMTH[MAP && MAP.id] ? new T.Color(gc).lerp(new T.Color(0xffffff), .5).getHex() : 0xffffff);
+    B.ground.material.map = groundTex(kind === 'gym' && !GYMTH[MAP && MAP.id] ? 'gym' : kind); B.ground.material.needsUpdate = true; B.ground.material.color.set(kind === 'gym' && GYMTH[MAP && MAP.id] ? new T.Color(gc).lerp(new T.Color(0xffffff), .5).getHex() : /desert|beach|sand/.test(kind) ? 0xd8d0c4 : 0xffffff);   /* sable moins éblouissant */
     var pc = new T.Color(gc).offsetHSL(0, -.18, .02);
     [B.pFoe, B.pMe, B.pFoe2, B.pMe2].forEach(function (p) { var d = p.children[0]; if (d.userData.top) d.userData.top.material.color.copy(pc); else d.material.color.copy(pc); });
     B.light.intensity = kind === 'cave' || kind === 'tower' || kind === 'legend' ? .6 : .95;
@@ -2364,8 +2481,8 @@ var GFX = (function () {
   function flashV() { return postMat.uniforms.uFlash.value; }
   function setQ(q) { GQ = q; try { localStorage.setItem('mm_gfx', q); } catch (e) { } R3.setPixelRatio(qPR()); resize(W, H); postMat.uniforms.uQ.value = q;
     [[sun, qShadow()], [B.sun, q === 0 ? 512 : q === 1 ? 1024 : 2048]].forEach(function (a) { if (!a[0]) return; a[0].shadow.mapSize.set(a[1], a[1]); if (a[0].shadow.map) { a[0].shadow.map.dispose(); a[0].shadow.map = null; } }); }
-  return { _tfx: function (ty) { var b = B.foe.userData.base; return typeFx(ty, b.clone().add(new T.Vector3(0, .8, 0)), true); }, _bfx: function (mv) { var b = B.foe.userData.base; shot(new T.Vector3(b.x - 3.2, b.y + 1.2, b.z + 5.5), b.clone().add(new T.Vector3(0, .6, 0)), true); return bigFx(mv, B.foe); }, setQ: setQ, getQ: function () { return GQ; }, flashV: flashV, init: init, resize: resize, loadMap: loadMap, makeChar: makeChar, setChar: setChar, hideChar: hideChar, follow: follow, render: render, removeAt: removeAt, setMode: setMode,
+  return { warm: function () { if (TWI < TWARM.length) { try { ART.tile(TWARM[TWI], 0); } catch (e) { } TWI++; } }, _last: function () { return WLAST; }, _prof: profBuild, switchTo: switchTo, hasRec: function (id) { return !!WR[id] && !!WCUR; }, mapReady: function (id) { var r = WR[id]; return !!r && r.stage === 'ready'; }, _world: function () { return { cur: WCUR && WCUR.id, recs: Object.keys(WR).map(function (k) { var r = WR[k]; return [k, r.stage, Math.round(r.pos.x), Math.round(r.pos.z)]; }), stat: WSTAT, chars: Object.keys(chars).length, ck: Object.keys(chars).join(','), cam: [cam.position.x, cam.position.z], hero: chars.hero ? [chars.hero.position.x, chars.hero.position.z] : null }; }, _tfx: function (ty) { var b = B.foe.userData.base; return typeFx(ty, b.clone().add(new T.Vector3(0, .8, 0)), true); }, _bfx: function (mv) { var b = B.foe.userData.base; shot(new T.Vector3(b.x - 3.2, b.y + 1.2, b.z + 5.5), b.clone().add(new T.Vector3(0, .6, 0)), true); return bigFx(mv, B.foe); }, setQ: setQ, getQ: function () { return GQ; }, flashV: flashV, init: init, resize: resize, loadMap: loadMap, makeChar: makeChar, setChar: setChar, hideChar: hideChar, follow: follow, render: render, removeAt: removeAt, setMode: setMode,
     _focus: function () { return FOCUS ? FOCUS.t : -1; },
     roar: function (cid) { var c = chars[cid]; if (c) { c.userData.roarT = 2.6; FOCUS = { c: c, t: 5.5 }; } wShake = .35; }, mystic: function () { },
-    preGround: function (id) { return preGround(id, FL); }, attackQuick: function (side, mv) { return attack0(side, mv); }, chibi: chibi, portrait3d: portrait3d, trainerArt: trainerArt, bustArt: bustArt, healAnim: healAnim, trainerWait: trainerWait, trainerPreload: trainerPreload, qsReady: qsReady, qsInit: qsInit, trainerBody: trainerBody, monPic: monPic, monLive: monLive, monSil: monSil, battleSetup: battleSetup, legendFx: legendFx, dslot: dslot, duo: duo,  arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, playerThrow: playerThrow, trainerIntro: trainerIntro, stageEnd: stageEnd, trainerShow: trainerShow, monClose: monClose, wildIntro: wildIntro, shot: shot, shotOff: shotOff, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, trainerBack: trainerBack, trainerGone: trainerGone, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
+    attackQuick: function (side, mv) { return attack0(side, mv); }, chibi: chibi, portrait3d: portrait3d, trainerArt: trainerArt, bustArt: bustArt, healAnim: healAnim, trainerWait: trainerWait, trainerPreload: trainerPreload, qsReady: qsReady, qsInit: qsInit, trainerBody: trainerBody, monPic: monPic, monLive: monLive, monSil: monSil, battleSetup: battleSetup, legendFx: legendFx, dslot: dslot, duo: duo,  arrive: arrive, levelFx: levelFx, setMon: setMon, hideMon: hideMon, setTrainer: setTrainer, playerThrow: playerThrow, trainerIntro: trainerIntro, stageEnd: stageEnd, trainerShow: trainerShow, monClose: monClose, wildIntro: wildIntro, shot: shot, shotOff: shotOff, attack: attack, hitStatus: hitStatus, statFx: statFx, faint: faint, enter: enter, heal: heal, throwBall: throwBall, ballHide: ballHide, battleIntro: battleIntro, trainerOut: trainerOut, trainerBack: trainerBack, trainerGone: trainerGone, flash: flash, shake: shake, tw: tw, chars: function () { return chars; } };
 })();
