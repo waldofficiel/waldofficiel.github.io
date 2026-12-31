@@ -231,6 +231,11 @@ var GFX = (function () {
       if (K === 'house') { [-1, 1].forEach(function (sd) { var sh = addBox(g, .22, wh + .06, .04, shM, wx + sd * (ww / 2 + .14), wy, fz + .04, false); for (var sl = 0; sl < 4; sl++) addBox(g, .18, .015, .02, std(shC.clone().offsetHSL(0, 0, -.1).getHex()), wx + sd * (ww / 2 + .14), wy - wh / 2 + .08 + sl * (wh - .1) / 3, fz + .065, false); });
         addBox(g, ww + .04, .14, .18, boxM, wx, wy - wh / 2 - .13, fz + .1);
         for (var f = 0; f < 6; f++) { var fl = new T.Mesh(G('wfl', function () { return new T.IcosahedronGeometry(.055, 0); }), std(FL[(f + j + b.x) % 5])); fl.position.set(wx - .24 + f * .096, wy - wh / 2 - .02 + (f % 2) * .03, fz + .12 + (f % 2) * .04); g.add(fl); var lf = new T.Mesh(G('wlf', function () { return new T.IcosahedronGeometry(.06, 0); }), std(0x3e9a3e, { flatShading: true })); lf.position.set(wx - .2 + f * .08, wy - wh / 2 - .06, fz + .14); g.add(lf); } } }
+    if (K === 'house') { // boîte aux lettres au coin de la maison (poteau, boîte arrondie, petit drapeau rouge)
+      var mx = b.x + b.w - .12, mz = fz + .42, mb = new T.Group(); mb.position.set(mx, groundY(mx, mz), mz); g.add(mb);
+      addBox(mb, .06, .62, .06, wood, 0, .31, 0); var bxm = std([0x3a6ad0, 0xd04040, 0x40a060, 0xe0a030][(b.x * 3 + b.y) % 4]);
+      addBox(mb, .17, .14, .26, bxm, 0, .69, 0); var top = new T.Mesh(G('mbtop', function () { return new T.CylinderGeometry(.085, .085, .26, 12, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2); }), bxm); top.position.y = .76; mb.add(top);
+      addBox(mb, .015, .14, .05, std(0xe02020), .095, .8, -.06); addBox(mb, .015, .05, .08, std(0xe02020), .095, .86, -.02); }
     if (K === 'house') for (var k = 0; k < b.w; k++) { if (k === b.doorX || Math.abs(k - b.doorX) === 0) continue; var bx = b.x + k + .5; var bu = new T.Mesh(G('hbush', function () { return new T.IcosahedronGeometry(.26, 1); }), std(k % 2 ? 0x3f9a44 : 0x4aa84a)); bu.scale.set(1.3, .8, .7); bu.position.set(bx, .2, fz + .16); bu.castShadow = true; g.add(bu); if ((k + b.y) % 2) { var fl2 = new T.Mesh(G('hfl', function () { return new T.IcosahedronGeometry(.06, 0); }), std(FL[(k + b.x) % 5])); fl2.position.set(bx + .1, .38, fz + .25); g.add(fl2); } }
     return g; }
   function buildingFront(b) {
