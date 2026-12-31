@@ -4,6 +4,10 @@ Branche de travail : `refonte-monde`. Sauvegarde avant refonte : branche `sauveg
 Revenir à la version d'avant : `git checkout main && git reset --hard sauvegarde-v279 && git push -f github main` (seulement si main est cassé).
 Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegarde.
 
+## ⚠ PRIORITÉ N°1 (demande du 31/12 15h18)
+- [ ] DRESSEURS ADVERSES EN 3D (sbires, champions, Conseil, Roi, rival, dresseurs des routes) : les refaire DANS BLENDER (bpy dans /opt/bpyenv), chacun UNIQUE (silhouette, tenue, coiffure, accessoires, visage), pour le gros plan du début, le lancer de ball et quand ils restent derrière leur monstro. Remplacer le corps Quaternius commun recoloré.
+- [x] Launcher : plus de « mise à jour de Wald Royal » quand ce sont des fichiers communs qui changent (fait 15h20, commit 98cd7b3).
+
 ## Où se trouve le code
 - Le jeu : `jeu/monstro.html` + `jeu/monstro/*.js` (gfx.js = rendu du monde et des combats, maps.js, region2.js, main.js, fin.js…).
 - Session d'origine : sources de travail dans `/home/claude/mm/src/*.js` (copies identiques de `jeu/monstro/`), site de test `/home/claude/mm/site` (port 8790).
