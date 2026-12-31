@@ -21,8 +21,8 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
    - [~] Préchargement : non fait (bandes reconstruites à chaque entrée, libérées par `loadMap`) — acceptable.
    - [x] `outils/monstro-tests/passages.py` : 34 passages aller-retour OK. Grotte : se charge sans erreur (warps inchangés).
 2. MONTAGNES / FALAISES / ROCHERS — v282 en ligne (montagnes autour des cartes en maillage + vrais rochers). v283 : falaises DANS les cartes en maillage arrondi (`cliffMesh`, `triMat`). Grotte gardée en blocs (voulu). Étape 2 FAITE. en maillage continu (remplacer les cubes de `mountainFill`, `cliff` et blocs X ; triplanaire ; 5-6 rochers ; transparence côté caméra).
-3. RELIEF — EN COURS : (sol subdivisé 4×4 par case, `groundY(x,z)` unique, logique 2D inchangée).
-4. PERSOS (tête chibi -10/15 %, détails) + yeux/bouches qui traversent (v279 : `polygonOffset` sur les yeux dans monglb ; test Blender `/tmp/eyechk/chk.py` : suspects 20, 23, 29, 31, 40, 42, 49, 61, 63, 65, 66, 80, 88, 98, 100).
+3. RELIEF — v284 en ligne (collines douces sur l'herbe libre, `groundY`). FAIT. (sol subdivisé 4×4 par case, `groundY(x,z)` unique, logique 2D inchangée).
+4. PERSOS — EN COURS : (tête chibi -10/15 %, détails) + yeux/bouches qui traversent (v279 : `polygonOffset` sur les yeux dans monglb ; test Blender `/tmp/eyechk/chk.py` : suspects 20, 23, 29, 31, 40, 42, 49, 61, 63, 65, 66, 80, 88, 98, 100).
 5. REFONTE GRAPHIQUE (Bourg + Route 1 d'abord).
 
 ## Bugs connus / pas testé
@@ -30,4 +30,4 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 - Les bandes voisines n'ont pas de PNJ (normal) ni de transparence des bâtiments.
 
 ## Prochaine action exacte
-Étape 3 : relief doux du sol dehors. Le sol est un plan (chercher dans loadMap0 où le plan du sol est créé avec `groundCanvas`). Faire `groundY(x,z)` = petites collines (bruit, ±0,35 max) mises à 0 sur/près des bâtiments, portes, eau, chemins de passage (bords de carte) et sous les PNJ ; subdiviser le plan ; poser persos/arbres/herbe/décor à groundY (chercher les `position.set(px, 0, pz)`). Prudence : beaucoup d'objets posés à y=0 → commencer par des ondulations très faibles là où il n'y a rien (herbe libre seulement).
+Étape 4 : (a) yeux/bouches qui traversent : relancer le test Blender `/tmp/eyechk/chk.py` s'il existe (sinon le refaire : pour chaque glb 1..103, poser idle + attack, tester si les sommets des matières eye/mouth sont à l'intérieur du corps par lancer de rayon) et corriger à la source dans `outils/monstro-blender/mon/*.py` (décaler/réduire les yeux) ; (b) persos du monde : tête chibi -10/15 % dans gfx.js `chibi()` (échelle du groupe head) + détails.
