@@ -156,7 +156,10 @@ var GFX = (function () {
     var Wt = m.w, Ht = m.h, S = 16, mw = Wt * S, mh = Ht * S, N1 = vnoise(3), N2 = vnoise(9);
     function kAt(i, y) { i = Math.max(0, Math.min(Wt - 1, i)); y = Math.max(0, Math.min(Ht - 1, y)); return KD[y * Wt + i]; }
     var base = {}; KD.forEach(function (k) { base[k] = (base[k] || 0) + 1; });
-    ['path', 'sand'].forEach(function (K) {
+    /* TOUS les sols ont des bords arrondis et naturels (avant : seulement chemins et sable → carrés d'herbe) : on part du sol le plus courant, puis chaque autre sol est peint par-dessus avec un masque flou */
+    var dom = Object.keys(base).sort(function (p1, p2) { return base[p2] - base[p1]; })[0];
+    var KS = Object.keys(base).filter(function (K) { return K !== dom && K !== 'cave' && K !== 'floor'; }).sort(function (p1, p2) { var o1 = (p1 === 'path' || p1 === 'sand') ? 1 : 0, o2 = (p2 === 'path' || p2 === 'sand') ? 1 : 0; return o1 - o2 || base[p2] - base[p1]; });
+    KS.forEach(function (K) {
       if (!base[K]) return; var cnt = 0; for (var q in base) if (q !== K) cnt += base[q]; if (!cnt) return;
       // champ flou : 1 sur les cases K, flou ~0,45 case
       var F = new Float32Array(Wt * Ht); for (var j = 0; j < Wt * Ht; j++) F[j] = KD[j] === K ? 1 : 0;
@@ -171,7 +174,7 @@ var GFX = (function () {
         var v = (wy[0] * HR[ty[0] + px] + wy[1] * HR[ty[1] + px] + wy[2] * HR[ty[2] + px] + wy[3] * HR[ty[3] + px]) / swy;
         var n = (N1(px / S * 1.3, py / S * 1.3) - .5) * .34 + (N2(px / S * 4, py / S * 4) - .5) * .14; v += n;
         var a = Math.max(0, Math.min(1, (v - .44) / .1)), a2 = Math.max(0, Math.min(1, (v - .34) / .1)), o = (py * mw + px) * 4;
-        D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = a * 255; D2[o] = D2[o + 1] = D2[o + 2] = 0; D2[o + 3] = (a2 - a) * (K === 'path' ? (base.ash > base.grass|0 ? 40 : 85) : 50) + a * 0; } }
+        D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = a * 255; D2[o] = D2[o + 1] = D2[o + 2] = 0; D2[o + 3] = (a2 - a) * (K === 'path' ? (base.ash > base.grass|0 ? 40 : 85) : K === 'sand' ? 50 : 18) + a * 0; } }
       mx.putImageData(id, 0, 0); rx.putImageData(id2, 0, 0);
       // couche du sol K, découpée par le masque
       var L = document.createElement('canvas'); L.width = x.canvas.width; L.height = x.canvas.height; var lx = L.getContext('2d');
@@ -613,7 +616,12 @@ var GFX = (function () {
     if (hk === 'beret') { var br = lat('hBeret', [[0, .14], [.3, .13], [.42, .07], [.36, .0], [0, .0]], hc, .26); br.rotation.z = .25; br.position.x = .05; }
     if (hk === 'helmet') { lat('hHelm', [[0, .42], [.2, .4], [.34, .28], [.38, .1], [.46, .05], [.47, .02], [0, .02]], hc, .05); var lamp = M(cyl, toon(0xfff2a0), 0, .32, .33, .1, .06, .1, 0); lamp.rotation.x = 1.4; head.add(lamp); }
     if (hk === 'crown') { var cr = lat('hCrown', [[.22, 0], [.23, .16], [.21, .16], [.2, .02]], new T.MeshStandardMaterial({ color: 0xffd040, metalness: .7, roughness: .3, side: T.DoubleSide }), .3, 0); for (var c2 = 0; c2 < 6; c2++) { var a = c2 / 6 * 6.283, pt = M(G('cpt', function () { return new T.ConeGeometry(.04, .12, 6); }), cr.material, Math.sin(a) * .22, .52, Math.cos(a) * .22, 1, 1, 1, 0); head.add(pt); head.add(M(sph, toon(c2 % 2 ? 0xe02050 : 0x30a0f0), Math.sin(a) * .225, .38, Math.cos(a) * .225, .05, .05, .05, 0)); } }
-    if (hk === 'band') { lat('hBandd', [[.385, .1], [.395, .15], [.385, .2]], hc, .0, 0); }
+    if (hk === 'band') { var bg = G('hBandH' + hairGeo(L).uuid, function () {   /* serre-tête = bande découpée dans la forme des cheveux (il épouse la coiffure) */
+        var src = hairGeo(L), P = src.attributes.position, I = src.index.array, out = [], t = .3, ny = Math.sin(t), nz = Math.cos(t), d = .06;
+        function ok(i) { var x = P.getX(i), y = P.getY(i), z = P.getZ(i); return Math.abs(y * ny + z * nz - d) < .07 && y > -.04; }
+        for (var i = 0; i < I.length; i += 3) if (ok(I[i]) && ok(I[i + 1]) && ok(I[i + 2])) for (var j = 0; j < 3; j++) { var q = I[i + j]; out.push(P.getX(q) * 1.05, P.getY(q) * 1.05, P.getZ(q) * 1.05); }
+        var g2 = new T.BufferGeometry(); g2.setAttribute('position', new T.Float32BufferAttribute(out, 3)); g2.computeVertexNormals(); return g2; });
+      var bnd = new T.Mesh(bg, hc); bnd.scale.copy(hr.scale); bnd.castShadow = true; head.add(bnd); outlineOf(bnd, .01); }
     if (hk === 'chef') { lat('hChef', [[0, .62], [.22, .6], [.32, .5], [.3, .32], [.26, .22], [.3, .1], [.3, .02], [0, .02]], toon(0xffffff), .22); }
     if (L.flower) { var fl = new T.Group(); fl.position.set(.25, .26, .14); head.add(fl); for (var p = 0; p < 5; p++) { var a2 = p / 5 * 6.283; fl.add(M(sph, toon(L.flower), Math.cos(a2) * .05, Math.sin(a2) * .05, 0, .06, .06, .03, 0)); } fl.add(M(sph, toon(0xffe040), 0, 0, .01, .04, .04, .03, 0)); }
     if (L.pony) { var pn = M(sph, hairM, 0, .08, -.4, .14, .32, .14); pn.rotation.x = .5; head.add(pn); }
@@ -654,7 +662,7 @@ var GFX = (function () {
     var fm = toon(0xffffff, faceTex(L, false)), hm = new T.Mesh(G('thead', function () { return new T.SphereGeometry(.34, 48, 32); }), fm); hm.scale.set(1.04, .97, 1); hm.castShadow = true; head.add(hm); outlineOf(hm, .016);
     var open = faceTex(L, false), shut = faceTex(L, true);
     [-1, 1].forEach(function (s) { var e = M(sph, skin, s * .345, -.02, -.02, .07, .1, .06); head.add(e); });
-    var hr = new T.Mesh(hairGeo(L), hairM); hr.scale.set(1.04, .97, 1); hr.castShadow = true; head.add(hr); outlineOf(hr, .014);
+    var hr = new T.Mesh(hairGeo(L), hairM); hr.scale.set(1.04, .97, 1); if (L.cap || /^(beanie|sailor|helmet|straw|sombrero)$/.test(L.hatK || '')) hr.scale.set(1.0, .84, 1.0);   /* sous un chapeau : cheveux tassés, ils ne passent plus à travers */ hr.castShadow = true; head.add(hr); outlineOf(hr, .014);
     if (L.bun) [-1, 1].forEach(function (s) { head.add(M(sph, hairM, s * .27, .22, -.08, .2, .2, .2)); });
     if (L.cap) { var cg = new T.Group(); cg.position.set(0, .05, 0); cg.rotation.x = -.12; cg.scale.set(.93, .84, .93); head.add(cg); // casquette plus petite (demande)
       var dome = new T.Mesh(G('tdome', function () { return new T.SphereGeometry(.375, 40, 16, 0, Math.PI * 2, 0, 1.45); }), toon(0xffffff, capTex(L))); dome.scale.set(1.03, .92, 1.03); dome.castShadow = true; cg.add(dome); outlineOf(dome, .014);
@@ -864,8 +872,8 @@ var GFX = (function () {
       var occ = n / 9, f = Math.max(0, Math.min(1, (occ - .45) / .4)); f = f * f * (3 - 2 * f); var hv = hn ? hs / hn : 0; HV[j * NX + i] = f * hv; pos.push(wx, f * hv, wz); }
     for (j = 0; j < NZ - 1; j++) for (i = 0; i < NX - 1; i++) { var a0 = j * NX + i, a1 = a0 + 1, a2 = a0 + NX, a3 = a2 + 1; if (HV[a0] + HV[a1] + HV[a2] + HV[a3] <= 0) continue; idx.push(a0, a2, a1, a1, a2, a3); }
     var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    var des = m.biome === 'desert', tox = m.tox && !flags.fin;
-    var mt = triMat(strataTex(des ? 'desert' : tox ? 'ash' : 'soil'), des ? tex(ART.tile('sand', 0), false) : tox ? null : tex(ART.tile('grass', 0), false), des ? 0xe0b070 : tox ? 0x6a6070 : 0x8ad060);
+    var des = m.biome === 'desert', tox = m.tox && !flags.fin, vol = m.biome === 'volcan';
+    var mt = triMat(strataTex(des ? 'desert' : tox ? 'ash' : vol ? 'rock' : 'soil'), des ? tex(ART.tile('sand', 0), false) : tox ? null : vol ? tex(ART.tile('ash', 0), false) : tex(ART.tile('grass', 0), false), des ? 0xc8a070 : tox ? 0x6a6070 : vol ? 0x8a7c78 : 0x78b050);
     var me = new T.Mesh(g, mt); me.castShadow = true; me.receiveShadow = true; mapG.add(me); }
   // vrais rochers (Quaternius CC0, 5 modèles instanciés) : liste [x, y, z, taille, rotation]
   var ROCKG = {};
@@ -893,7 +901,7 @@ var GFX = (function () {
       if (HV[a0] + HV[a1] + HV[a2] + HV[a3] <= 0) continue; idx.push(a0, a2, a1, a1, a2, a3); }
     if (idx.length) { var mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); mg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); mg.setIndex(idx); mg.computeVertexNormals();
       var topTex = des ? tex(ART.tile('sand', 0), false) : m.tox ? null : vol ? tex(ART.tile('cave', 0), false) : tex(ART.tile('grass', 0), false), sideTex = strataTex(des ? 'desert' : (m.tox || vol) ? 'rock' : 'soil');
-      var mm = triMat(sideTex, topTex, des ? 0xd4a070 : m.tox ? 0x7a7078 : vol ? 0x6a5a58 : 0x8ad060);
+      var mm = triMat(sideTex, topTex, des ? 0xc8a070 : m.tox ? 0x7a7078 : vol ? 0x6a5a58 : 0x78b050);
       var sm = new T.Mesh(mg, mm); sm.castShadow = true; sm.receiveShadow = true; mapG.add(sm); }
     // hauteur des cases (pour les rochers et sapins posés dessus)
     for (var gx = -R0; gx < W + R0; gx++) for (var gz = -R0; gz < H + R0; gz++) { var cx = gx + .5, cz = gz + .5, hc = hM(cx, cz); if (hc > 1.2) L.push([cx, cz, hc]); }
@@ -1012,7 +1020,7 @@ var GFX = (function () {
     var ground = new T.Mesh(gpg, new T.MeshLambertMaterial({ map: gt }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(m.w / 2, 0, m.h / 2); ground.receiveShadow = true; mapG.add(ground);
     // bordure autour de la carte (pas de vide noir)
-    if (!m.inside && !GHOST) { var rk0 = m.id === 'grotte' ? 'cave' : (m.tox && !flags.fin) ? 'ash' : m.biome === 'desert' ? 'sand' : 'grass', rtx = tex(ART.tile(rk0, 0), false); rtx.wrapS = rtx.wrapT = T.RepeatWrapping; rtx.repeat.set(m.w + 60, m.h + 60); var ring = new T.Mesh(new T.PlaneGeometry(m.w + 60, m.h + 60), new T.MeshLambertMaterial({ map: rtx, color: 0xd8d8d8 })); ring.rotation.x = -Math.PI / 2; ring.position.set(m.w / 2, -.02, m.h / 2); mapG.add(ring); }
+    if (!m.inside && !GHOST) { var rk0 = m.id === 'grotte' ? 'cave' : (m.tox && !flags.fin) ? 'ash' : m.biome === 'desert' ? 'sand' : m.biome === 'volcan' ? 'ash' : 'grass', rtx = tex(ART.tile(rk0, 0), false); rtx.wrapS = rtx.wrapT = T.RepeatWrapping; rtx.repeat.set(m.w + 60, m.h + 60); var ring = new T.Mesh(new T.PlaneGeometry(m.w + 60, m.h + 60), new T.MeshLambertMaterial({ map: rtx, color: 0xd8d8d8 })); ring.rotation.x = -Math.PI / 2; ring.position.set(m.w / 2, -.02, m.h / 2); mapG.add(ring); }
     var treeCol = m.tox && !flags.fin ? [0x4a4060, 0x3a5040] : (m.id === 'route2' ? [0x2f7a34, 0x23662a, 0x3a8a3a] : [0x3e9a3c, 0x4aa848, 0x358a34]);
     var bushes = [], tufts = [], FOREST = [], tufts2 = [];
     var XC = [];
