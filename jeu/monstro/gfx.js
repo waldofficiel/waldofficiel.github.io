@@ -1918,6 +1918,61 @@ var GFX = (function () {
   var WAVT = null; function waveTex() { if (WAVT) return WAVT; var c = ART.cv(256, 128), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.12, 'rgba(230,245,255,.95)'); g.addColorStop(.3, 'rgba(200,230,255,.85)'); g.addColorStop(1, 'rgba(120,180,255,.35)'); x.fillStyle = g; x.fillRect(0, 0, 256, 128); x.fillStyle = '#fff'; for (var i = 0; i < 26; i++) { x.beginPath(); x.arc(i * 10 + 5, 8 + Math.sin(i) * 4, 7 + (i % 3) * 2, 0, 7); x.fill(); } x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 3; for (var j = 0; j < 6; j++) { x.beginPath(); for (var k = 0; k <= 256; k += 8) x.lineTo(k, 40 + j * 15 + Math.sin(k * .05 + j) * 5); x.stroke(); } return (WAVT = tex(c)); }
   function fxSpr(kind, col, x, y, z, s) { var m = new T.Sprite(new T.SpriteMaterial({ map: sprTex(kind), color: col, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(s || 1); battle.add(m); return m; }
   function fxGone(list) { list.forEach(function (m) { battle.remove(m); if (m.material) m.material.dispose(); }); }
+  // VAGUE DE SURF en vrai 3D : une nappe d'eau qui monte, s'enroule (rouleau), écume au sommet, traînées qui défilent, gouttes et embruns, puis s'écrase sur la cible
+  var SWG = null, SWM = null;
+  function surfWaveGeo() { if (SWG) return SWG; var NU = 48, NV = 36, P = [], UV = [], I = [];
+    // profil (avancée s, hauteur y) : eau à plat derrière → face qui monte → crête → rouleau qui retombe vers l'avant
+    var prof = new T.CatmullRomCurve3([[-1.6, 0], [-.6, .05], [0, .35], [.35, 1.15], [.75, 1.85], [1.25, 2.1], [1.7, 1.85], [1.85, 1.35], [1.7, .95]].map(function (q) { return new T.Vector3(q[0], q[1], 0); }));
+    for (var j = 0; j <= NV; j++) { var c = prof.getPoint(j / NV); for (var i = 0; i <= NU; i++) { var u = i / NU - .5; P.push(c.x, c.y, u * 6); UV.push(i / NU, j / NV); } }
+    for (j = 0; j < NV; j++) for (i = 0; i < NU; i++) { var a0 = j * (NU + 1) + i, a1 = a0 + 1, a2 = a0 + NU + 1, a3 = a2 + 1; I.push(a0, a2, a1, a1, a2, a3); }
+    var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals(); return (SWG = g); }
+  function surfWaveMat() { if (SWM) return SWM.clone(); SWM = new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false,
+      uniforms: { uT: { value: 0 }, uK: { value: 0 }, uA: { value: 1 }, uC: { value: new T.Color(0x2fa8ff) } },
+      vertexShader: 'uniform float uT; uniform float uK; varying vec2 vU; varying vec3 vN; varying vec3 vW;\n' +
+        'void main(){ vU = uv; vec3 p = position; float w = sin(p.z * 1.7 + uT * 5.0) * .08 + sin(p.z * 3.9 - uT * 7.0) * .04;\n' +
+        ' float crest = smoothstep(.55, 1.0, uv.y); p.x += w * crest * 2.0 + (uK - .5) * crest * .6; p.y += w * (.4 + crest);\n' +
+        ' p.y *= mix(.25, 1.0, smoothstep(0.0, .45, uK)); vN = normalize(normalMatrix * normal); vec4 wp = modelMatrix * vec4(p, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
+      fragmentShader: 'uniform float uT; uniform float uA; uniform vec3 uC; varying vec2 vU; varying vec3 vN; varying vec3 vW;\n' +
+        'float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+        'float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }\n' +
+        'void main(){ float v = vU.y, u = vU.x;\n' +
+        ' vec3 deep = vec3(.0, .1, .34), face = uC * .78, light = vec3(.35, .8, 1.0);\n' +
+        ' vec3 c = mix(deep, face, smoothstep(.05, .45, v)); c = mix(c, light, smoothstep(.5, .75, v) * .45);\n' +
+        ' float st = n(vec2(u * 26.0, v * 7.0 - uT * 2.6)) * n(vec2(u * 9.0 + 3.0, v * 3.0 - uT * 1.4));\n' +   // traînées qui montent le long de la face
+        ' c += vec3(.6, .85, 1.0) * smoothstep(.4, .75, st) * smoothstep(.15, .6, v) * .3;\n' +
+        ' float fo = n(vec2(u * 40.0 - uT * .6, v * 18.0 - uT * 3.0)); float foam = smoothstep(.7, .85, v + fo * .14) ;\n' +     // écume blanche au sommet et dans le rouleau
+        ' c = mix(c, vec3(.95, .98, 1.0), foam * (.45 + .4 * fo));\n' +
+        ' float base = smoothstep(.0, .12, v); float bf = n(vec2(u * 30.0 + uT, v * 40.0)); c = mix(c, vec3(.92, .98, 1.0), (1.0 - base) * smoothstep(.4, .8, bf) * .7);\n' +
+        ' float fr = pow(1.0 - abs(dot(normalize(vN), vec3(0, 0, 1))), 2.0); c += vec3(.35, .6, .8) * fr * .35;\n' +
+        ' float edge = smoothstep(.0, .12 + n(vec2(v * 9.0, uT)) * .06, u) * smoothstep(1.0, .88 - n(vec2(v * 9.0 + 7.0, uT)) * .06, u);\n' +   // bords déchiquetés
+        ' float a = uA * edge * mix(.85, 1.0, smoothstep(.05, .4, v)) * (1.0 - smoothstep(.97, 1.0, v) * .4);\n' +
+        ' gl_FragColor = vec4(c, a); }' });
+    return SWM.clone(); }
+  function surfWave(ab, db, sz, col, side) {
+    var rider = null; try { rider = sideSpr(side === 'foe' ? 'foe' : 'me'); } catch (e) { } var rb = rider && rider.userData.base, rua = rider ? UA(rider) : null, rp0 = rb ? rb.clone() : null, rr0 = rua ? [rua.ox, rua.oy, rua.oz, rua.rz] : null;
+    var m = new T.Mesh(surfWaveGeo(), surfWaveMat()), L2 = [m]; m.material.uniforms.uC.value.set(col || 0x2fa8ff); battle.add(m);
+    var d = new T.Vector3(db.x - ab.x, 0, db.z - ab.z), dl = d.length() || 1; d.divideScalar(dl); var ang = Math.atan2(d.z, d.x);
+    var S0 = .58 * sz, gy = Math.min(ab.y, db.y) - .9;
+    var foam = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0, depthWrite: false, map: waveTex() })); foam.rotation.x = -Math.PI / 2; battle.add(foam); L2.push(foam);
+    var hit = false, lk = 0, mid = new T.Vector3((ab.x + db.x) / 2, gy + 1.2, (ab.z + db.z) / 2), sideV = new T.Vector3(-d.z, 0, d.x);
+    if (sideV.z < 0) sideV.negate();   // la caméra de côté, du côté du joueur
+    shot(mid.clone().add(sideV.clone().multiplyScalar(9 + dl * .45)).add(new T.Vector3(0, 2.2, 0)), mid, true, 8);
+    return tw(1.35, function (k) { var dk = Math.max(0, k - lk); lk = k; var rate = Math.min(1, dk * 40); var t = Math.min(1, k / .82), e = t * t * (3 - 2 * t);
+        m.material.uniforms.uT.value = k * 3; m.material.uniforms.uK.value = Math.min(1, k * 1.3);
+        var px = ab.x + d.x * (-1.2 + (dl + 1.0) * e), pz = ab.z + d.z * (-1.2 + (dl + 1.0) * e) + .2;
+        var sc = S0 * (.75 + .55 * Math.sin(Math.min(1, k * 1.25) * Math.PI * .5));
+        m.position.set(px, gy, pz); m.rotation.y = -ang; m.scale.set(sc, sc * 1.05, sc);
+        m.material.uniforms.uA.value = k < .82 ? Math.min(1, k * 6) : Math.max(0, 1 - (k - .82) * 5.5);
+        foam.position.set(px - d.x * .6 * sc, gy + .03, pz - d.z * .6 * sc); foam.scale.set(3.2 * sc, 6 * sc, 1); foam.rotation.z = -ang; foam.material.opacity = .22 * m.material.uniforms.uA.value;
+        // embruns au sommet + gouttes qui tombent du rouleau
+        var cx = px + d.x * 1.3 * sc, cz = pz + d.z * 1.3 * sc, cy = gy + 2.0 * sc * Math.min(1, .3 + k * 1.3);
+        for (var q = 0; q < 3; q++) { if (R() > rate) continue; var off = (R() - .5) * 5.5 * sc; emit(cx - d.z * off, cy, cz + d.x * off, 0xe8f6ff, 1, 2.6, .45, 5, .7, .32); }
+        if (R() < .7 * rate) { var off2 = (R() - .5) * 5 * sc; emit(cx + d.x * .5 * sc - d.z * off2, cy - .4 * sc, cz + d.z * .5 * sc + d.x * off2, 0xbfe8ff, 2, 1.4, .6, 9, .5, .4); }
+        // le monstro SURFE sur la crête
+        if (rider && rp0) { var ride = Math.min(1, k / .25) * (1 - Math.max(0, (k - .8) / .2)); var rx = px + d.x * .85 * sc, rz = pz + d.z * .85 * sc, ry = gy + 1.95 * sc * Math.min(1, .3 + k * 1.3) + .15;
+          rua.ox = (rx - rp0.x) * ride; rua.oy = (ry - rp0.y) * ride; rua.oz = (rz - rp0.z) * ride; rua.rz = Math.sin(k * 9) * .12 * ride; }
+        if (!hit && e > .86) { hit = true; for (var b = 0; b < 4; b++) emit(db.x + (R() - .5) * 1.6, db.y - .4, db.z + .4, 0xd8f0ff, 10, 5.5, .7, 8, 1.3, .45); ring(db.x, db.y - .8, db.z + .3, 0xbfe8ff, 5 * sz); camShake = Math.max(camShake || 0, .35); } })
+      .then(function () { fxGone(L2); shotOff(false); if (rua && rr0) { rua.ox = rr0[0]; rua.oy = rr0[1]; rua.oz = rr0[2]; rua.rz = rr0[3]; } }); }
   function famFx(f, col, sz, side, ab, db) {
     sz = sz * 1.7; var tg = db, L = [], dir = new T.Vector3().subVectors(db, ab), V = new T.Vector3(), up = 2.2 * sz;
     function ph(d, fn) { return tw(d, fn).then(function () { fxGone(L); L = []; }); }
@@ -1945,7 +2000,8 @@ var GFX = (function () {
     if (f === 'punch') { var fs = fxSpr('fist', col, db.x, db.y + .1, db.z + .9, 0), st = fxSpr('star', 0xffffff, db.x, db.y, db.z + .8, 0); L.push(fs, st);
       return ph(.45, function (k) { var c = Math.min(1, k * 4); fs.scale.setScalar(1.3 * sz * (1.6 - c * .6)); fs.material.opacity = k < .6 ? 1 : (1 - k) * 2.5; st.scale.setScalar(k > .2 ? 2.4 * sz * (k - .2) * 2 : 0); st.material.rotation = k * 3; st.material.opacity = 1 - k; if (k > .22 && !L.hit) { L.hit = 1; ring(db.x, db.y, db.z + .6, col, 4 * sz); camShake = .2; } }); }
     if (f === 'tornado') return ph(1.2, function (k) { for (var i = 0; i < 10; i++) { var a = k * 34 + i * .63, h = ((k * 2.6 + i * .1) % 1); emit(db.x + Math.cos(a) * (.35 + h * 1.3) * sz, db.y - 1.1 + h * 3.4, db.z + .4 + Math.sin(a) * .6, i % 3 ? col : 0xffffff, 1, .2, .45, 0, 0, .7); } camShake = Math.max(camShake, .04); });
-    if (f === 'wave') { var wv = new T.Mesh(G('fxwave', function () { var g = new T.PlaneGeometry(1, 1, 16, 4), p = g.attributes.position; for (var i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9) * .04 + (p.getY(i) + .5) * (p.getY(i) + .5) * -.3); return g; }), new T.MeshBasicMaterial({ color: col, map: waveTex(), transparent: true, side: T.DoubleSide, depthWrite: false })); battle.add(wv); L.push(wv);
+    if (f === 'wave') { if ((col & 0xff) > 0x90) return surfWave(ab, db, sz, col, side); f = 'wave0'; }   /* vague d'eau = vraie vague 3D ; vague de chaleur = l'ancienne */
+    if (f === 'wave0') { var wv = new T.Mesh(G('fxwave', function () { var g = new T.PlaneGeometry(1, 1, 16, 4), p = g.attributes.position; for (var i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9) * .04 + (p.getY(i) + .5) * (p.getY(i) + .5) * -.3); return g; }), new T.MeshBasicMaterial({ color: col, map: waveTex(), transparent: true, side: T.DoubleSide, depthWrite: false })); battle.add(wv); L.push(wv);
       return ph(.8, function (k) { V.lerpVectors(ab, db, Math.min(1, k * 1.2)); wv.position.set(V.x, db.y - .3 + Math.sin(k * 3.14) * .5, V.z + .6); wv.scale.set(3.4 * sz, 2.4 * sz * Math.sin(Math.min(1, k * 1.3) * 3.14 * .5 + .4), 1); wv.material.opacity = .75 * (1 - Math.max(0, k - .7) * 3.3); emit(V.x + (R() - .5) * 2.4 * sz, db.y + .6, V.z + .6, 0xffffff, 3, 1.5, .4, 3, .3); emit(V.x + (R() - .5) * 3 * sz, db.y - .6 + R() * 1.6 * sz, V.z + .9, 0xe8f8ff, 4, 1.2, .6, 2, .4, 1.3); }); }
     if (f === 'blizzard') return ph(.85, function (k) { for (var i = 0; i < 6; i++) emit(db.x - 3 + R() * 1.5, db.y - 1 + R() * 2.8, db.z + .2 + R(), col, 1, 0, .6, 0, 0); var p = B.pv; for (var j = 0; j < 6; j++) { var q = p[(B.pi - 1 - j + p.length) % p.length]; q.vx = 6 * sz; q.vy = -.6; } if (R() < .3) emit(db.x, db.y, db.z + .5, 0xffffff, 5, 2, .4, 0, .8); });
     if (f === 'psy') { var Rg = []; for (var i6 = 0; i6 < 3; i6++) { var rr = new T.Mesh(G('shock', function () { return new T.RingGeometry(.6, .78, 40); }), new T.MeshBasicMaterial({ color: col, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); rr.position.set(db.x, db.y, db.z + .6); rr.quaternion.copy(bcam.quaternion); rr.userData.t0 = i6 * .15; battle.add(rr); Rg.push(rr); L.push(rr); }
