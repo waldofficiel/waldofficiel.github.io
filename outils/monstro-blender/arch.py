@@ -218,6 +218,8 @@ class Mon:
             objs.append(o)
         model = join(objs, 'mon%d' % s.id); skin_to(model, R)
         anim(R, 'idle', frames, idle); anim(R, 'attack', 30, attack)
+        import sys as _sy, os as _os
+        if out is None and 66 <= s.id <= 75 and _os.path.basename(_sy.argv[0]) != 'neo.py': print('MON', s.id, 'IGNORÉ : ce numéro est maintenant un monstro de neo.py'); return
         export(out or (OUT + '%d.glb' % s.id)); print('MON', s.id, 'VERTS', len(model.data.vertices))
         return R
 

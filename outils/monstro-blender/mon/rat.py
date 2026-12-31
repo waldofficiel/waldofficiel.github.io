@@ -8,9 +8,11 @@ def build(st):
     b('root', (0, p0, -.05), (0, (p0 + ch) / 2, 0)); b('spine', (0, (p0 + ch) / 2, 0), (0, ch, .05), 'root'); b('chest', (0, ch, .05), (0, ch + .15, .08), 'spine')
     b('neck', (0, ch + .15, .08 + (.15 if st == 67 else 0)), (0, hy - HR[1] * .6, HC[2] - .05), 'chest'); b('head', (0, hy - HR[1] * .6, HC[2] - .05), (0, hy + HR[1], HC[2]), 'neck')
     if not boss:
-        M.E('b', (0, p0, -.05), (.4, .36, .38), 'root'); M.E('b', (0, .72, .02), (.32, .3, .3), 'spine'); M.E('b', (0, ch, .05), (.22, .18, .2), 'chest')
+        M.T('b', [(0, p0 - .2, -.05), (0, p0, -.05), (0, .72, .02), (0, ch + .04, .05)], [(.3, .28), (.41, .38), (.32, .3), (.2, .18)], ['root', 'root', 'spine'])  # corps en poire d'un seul tenant
+        M.E('b', (0, p0 + .02, .06), (.36, .3, .3), 'root'); M.E('b', (0, ch + .02, .05), (.25, .22, .23), 'chest')  # cou épais : la tête tient au corps
     else:
-        M.E('b', (0, p0, -.04), (.3, .26, .26), 'root'); M.E('b', (0, 1.15, .04), (.36, .36, .3), 'spine'); M.E('b', (0, ch, .08), (.38, .26, .28), 'chest')
+        M.T('b', [(0, p0 - .1, -.05), (0, p0 + .12, -.02), (0, 1.15, .03), (0, ch - .05, .07), (0, ch + .1, .08)], [(.24, .2), (.3, .24), (.35, .27), (.37, .26), (.3, .22)], ['root', 'root', 'spine', 'chest'])  # tronc d'un seul tenant (plus de boules empilées)
+        M.E('b', (0, 1.12, .12), (.3, .32, .22), 'spine')  # ventre
         for sd in (-1, 1): M.E('b', (sd * .3, ch + .08, .05), (.16, .14, .15), 'chest')
     M.T('b', [(0, ch + .05, .06), (0, hy - HR[1] * .5, HC[2] - .05)], [HR[0] * .6, HR[0] * .55], 'neck'); M.E('b', HC, HR, 'head')
     sn0 = (0, hy - .05, HC[2] + HR[2] * .7); sn1 = (0, hy - .1, HC[2] + HR[2] * 1.45); M.T('b', [sn0, sn1], [HR[0] * .55, HR[0] * .22], 'head')
@@ -84,4 +86,4 @@ def build(st):
         CH.append(ellN('med', (0, ch - .08, .36), (.06, .06, .015), V((0, 0, 1))))
         M.X(join(CH, 'chain'), 'gold', lin('#ffc830'), 'chest')
     M.finish(idle_gen(dict(head=6, tail=10, arm=4 if not boss else 2, ear=8)), attack_gen('lunge' if not boss else 'punch'))
-for st in (13, 14, 66, 67): build(st)
+for st in (13, 14): build(st)  # 66-67 = Grillito / Grillachi (neo.py), ne pas écraser
