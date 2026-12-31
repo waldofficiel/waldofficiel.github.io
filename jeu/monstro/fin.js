@@ -168,3 +168,41 @@
   var TOWNS = { bourg: 1, frisette: 1, town: 1, town2: 1, town3: 1, playa: 1, ruinas: 1, fiesta: 1, nieve: 1, oasis: 1 };
   var m0 = SND.music; SND.music = function (n) { try { if (TOWNS[n] && window.MAP && !MAP.inside && window.MM_TOD && MM_TOD().phase === 2) n = 'nuit'; } catch (e) { } return m0(n); };
 })();
+
+// ================= ROUTES 2× PLUS LONGUES (v279) : chaque rangée (ou colonne) est doublée dans le sens de la route,
+// sauf celles qui portent un bâtiment ou un passage ; tout ce qui a une position est recalé (PNJ, objets, panneaux, bords, passages, zones, sauvegardes)
+(function () {
+  var LIST = { route1: 'y', route2: 'x', route3: 'y', route4: 'x', route5: 'x', route6: 'x', route7: 'x', route8: 'x', victoire: 'x' }, MAPF = {};
+  function stretch(id, ax) { var mp = MAPS[id]; if (!mp || mp.str2) return; mp.str2 = 1;
+    var N = ax === 'y' ? mp.h : mp.w, keep = [];
+    for (var i = 0; i < N; i++) keep[i] = 1;
+    (mp.bld || []).forEach(function (b) { var a = ax === 'y' ? b.y : b.x, l = ax === 'y' ? b.h : b.w; for (var k = a - 1; k <= a + l; k++) if (k >= 0 && k < N) keep[k] = 0; });
+    (mp.warps || []).forEach(function (w) { var a = ax === 'y' ? w.y : w.x; for (var k = a - 1; k <= a + 1; k++) if (k >= 0 && k < N) keep[k] = 0; });
+    var map = [], c = 0; for (i = 0; i < N; i++) { map[i] = c; c += keep[i] ? 2 : 1; } var N2 = c;
+    function F(v) { return v < 0 ? v : v >= N ? N2 + (v - N) : map[v]; } function Finv(v) { for (var i = N - 1; i >= 0; i--) if (map[i] <= v) return i; return 0; }
+    MAPF[id] = { ax: ax, F: F, Finv: Finv };
+    if (ax === 'y') { var rows = []; mp.rows.forEach(function (r, y) { rows.push(r); if (keep[y]) rows.push(r); }); mp.rows = rows; mp.h = rows.length; }
+    else { mp.rows = mp.rows.map(function (r) { var o = ''; for (var x = 0; x < r.length; x++) { o += r[x]; if (keep[x]) o += r[x]; } return o; }); mp.w = mp.rows[0].length; }
+    var K = ax === 'y' ? 'y' : 'x';
+    (mp.bld || []).forEach(function (b) { b[K] = F(b[K]); });
+    (mp.npcs || []).forEach(function (d) { d[K] = F(d[K]); });
+    (mp.warps || []).forEach(function (w) { w[K] = F(w[K]); });
+    if (mp.signs) { var s2 = {}; Object.keys(mp.signs).forEach(function (k) { var p = k.split(','), x = +p[0], y = +p[1]; if (ax === 'y') y = F(y); else x = F(x); s2[x + ',' + y] = mp.signs[k]; }); mp.signs = s2; }
+    // bords : décalage du passage
+    function openOn(m, s) { var o = []; var W = m.w, H = m.h; if (s === 'e' || s === 'w') { var xx = s === 'e' ? W - 1 : 0; for (var y = 0; y < H; y++) if ('X#~F'.indexOf(m.rows[y][xx]) < 0) o.push(y); } else { var yy = s === 'n' ? 0 : H - 1; for (var x = 0; x < W; x++) if ('X#~F'.indexOf(m.rows[yy][x]) < 0) o.push(x); } return o; }
+    if (mp.edge) Object.keys(mp.edge).forEach(function (s) { var e = mp.edge[s]; if (!e) return; var cross = (ax === 'y' && (s === 'e' || s === 'w')) || (ax === 'x' && (s === 'n' || s === 's')); if (!cross) return;
+      var f = s === 'e' || s === 'w' ? 'dy' : 'dx', o = openOn(mp, s); if (!o.length) return; var a2 = o[0], a1 = Finv(a2); e[f] = (e[f] || 0) - (a2 - a1); });
+    Object.keys(MAPS).forEach(function (k) { var o = MAPS[k]; if (k === id) return;
+      if (o.edge) Object.keys(o.edge).forEach(function (s) { var e = o.edge[s]; if (!e || e.to !== id) return; var cross = (ax === 'y' && (s === 'e' || s === 'w')) || (ax === 'x' && (s === 'n' || s === 's')); if (!cross) return;
+        var f = s === 'e' || s === 'w' ? 'dy' : 'dx', op = openOn(o, s); if (!op.length) return; var b = op[0], t = b + (e[f] || 0); e[f] = F(t) - b; });
+      (o.warps || []).forEach(function (w) { if (w.to === id) { if (ax === 'y') w.ty = F(w.ty); else w.tx = F(w.tx); } });
+      ['exitTo', 'upTo', 'downTo'].forEach(function (f) { var t = o[f]; if (t && t[0] === id) { if (ax === 'y') t[2] = F(t[2]); else t[1] = F(t[1]); } }); });
+  }
+  for (var id in LIST) try { stretch(id, LIST[id]); } catch (e) { console.warn('route', id, e); }
+  // zones gardées (main.js) : on raisonne en coordonnées d'avant
+  try { (window.ZONES || ZONES).forEach(function (z) { var m = MAPF[z.map]; if (!m || z.t0) return; z.t0 = z.t; z.t = function (x, y) { return m.ax === 'y' ? z.t0(x, m.Finv(y)) : z.t0(m.Finv(x), y); }; }); } catch (e) { }
+  // vieilles sauvegardes : la position du joueur sur une route est recalée
+  var L0 = window.loadGame; if (L0) window.loadGame = function () { var d = L0.apply(this, arguments); try { if (d && !d.rt2) { d.rt2 = 1; var m = MAPF[d.map]; if (m) { if (m.ax === 'y') d.y = m.F(d.y); else d.x = m.F(d.x); }
+    if (d.retour && MAPF[d.retour[0]]) { var r = MAPF[d.retour[0]]; if (r.ax === 'y') d.retour[2] = r.F(d.retour[2]); else d.retour[1] = r.F(d.retour[1]); } } } catch (e) { } return d; };
+  window.MM_RT2 = MAPF;
+})();

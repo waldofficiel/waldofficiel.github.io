@@ -20,6 +20,7 @@
     meshes.forEach(function (o) { var geo = o.geometry, mats = Array.isArray(o.material) ? o.material : [o.material], hasCol = !!geo.attributes.color;
       var nm = mats.map(function (m) { var n = m.name || '', isEye = /^eye/.test(n), gl2 = sp.glow && sp.glow[n];
         var t = new T.MeshToonMaterial({ color: 0xffffff, vertexColors: hasCol && !isEye, gradientMap: grad(), skinning: !!o.isSkinnedMesh, side: /memb/.test(n) ? T.DoubleSide : T.FrontSide });
+        if (isEye || /^(lid|brow|mouth|smile|nose|cheek|pupil)/.test(n)) { t.polygonOffset = true; t.polygonOffsetFactor = -3; t.polygonOffsetUnits = -24; } // les yeux restent devant la peau même quand la tête bouge
         if (isEye) { t.map = eyeTex(sp.iris || '#ff2030', sp.pupil, sp.round); t.emissive = new T.Color(0x000000); t.color.set(0xffffff); t.vertexColors = false; }
         if (gl2) { t.emissive = new T.Color(gl2[0]); t.emissiveIntensity = gl2[1]; }
         if (sp.eg && /^brow/.test(n)) { t.vertexColors = false; t.color.set('#1a0c22'); }

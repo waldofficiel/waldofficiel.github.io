@@ -225,7 +225,7 @@ var GFX = (function () {
     if (K === 'center') { x.fillStyle = '#e8386e'; x.fillRect(0, 92, c.width, 26); x.fillStyle = '#fff'; x.fillRect(0, 92, c.width, 3); }
     if (K === 'shop') { x.fillStyle = '#2f6fd8'; x.fillRect(0, 92, c.width, 26); x.fillStyle = '#fff'; x.fillRect(0, 92, c.width, 3); }
     x.fillStyle = K === 'base' ? '#140c20' : '#7a5a3a'; x.fillRect(0, 118, c.width, 10);
-    var doorX = -1; for (var i = 0; i < b.w; i++) if (MAPS[b.mapid].rows[b.y + b.h - 1][b.x + i] === 'D') doorX = i;
+    var doorX = -1, RWS = (CURM && CURM.ghost) ? CURM.rows : MAPS[b.mapid].rows; for (var i = 0; i < b.w; i++) if (RWS[b.y + b.h - 1][b.x + i] === 'D') doorX = i;
     b.doorX = doorX;
     for (var j = 0; j < b.w; j++) {
       if (j === doorX) {
@@ -752,7 +752,7 @@ var GFX = (function () {
       for (var sd in nb) { var o = sty(window.MAPS && MAPS[nb[sd]]); if (!o) continue; if (me.mt || o.mt) MS[sd] = 1; else { delete MS[sd]; SKD[sd] = RK[o.k] > RK[me.k] ? o.k : me.k; } } })();
     var Mt = [], A = [], Bk = [], Rk = [], hs = 7, kind0 = kind;
     for (var gx = -9; gx < W + 9; gx += 1.25) for (var gz = -9; gz < H + 9; gz += 1.25) { hs = (hs * 16807) % 2147483647; var r1 = hs / 2147483647; hs = (hs * 16807) % 2147483647; var r2 = hs / 2147483647;
-      var px = gx + (r1 - .5) * .9, pz = gz + (r2 - .5) * .9; if (px > -.4 && px < W + .4 && pz > -.4 && pz < H + .4) continue;
+      var px = gx + (r1 - .5) * .9, pz = gz + (r2 - .5) * .9; if (px > -.4 && px < W + .4 && pz > -.4 && pz < H + .4) continue; if (inNb(px, pz)) continue;
       var d = Math.max(-px, px - W, -pz, pz - H, 0); if (GQ === 0 && d > 5) continue; if (r1 * r2 > Math.max(.3, .97 - d * .04)) continue;
       if (pz < 0 && px > 0 && px < W && near(oN, px)) continue; if (pz > H && px > 0 && px < W && near(oS, px)) continue; if (px < 0 && pz > 0 && pz < H && near(oW, pz)) continue; if (px > W && pz > 0 && pz < H && near(oE, pz)) continue;
       var sd = px < 0 && -px >= Math.max(pz - H, -pz) ? 'w' : px > W && px - W >= Math.max(pz - H, -pz) ? 'e' : pz < 0 ? 'n' : 's';
@@ -782,7 +782,7 @@ var GFX = (function () {
     var t = tex(c); t.wrapS = t.wrapT = T.RepeatWrapping; return (STRT[kind] = t); }
   function mountainFill(m, MS, kind) { var W = m.w, H = m.h, des = m.biome === 'desert', sk = des ? 'desert' : 'rock';
     var vol = m.biome === 'volcan', sideM = new T.MeshLambertMaterial({ map: strataTex(des ? 'desert' : (m.tox || vol) ? 'rock' : 'soil') }), topM = des ? std(0xd4a070, { map: tex(ART.tile('sand', 0), false) }) : m.tox ? std(0x7a7078) : vol ? std(0x6a5a58, { map: tex(ART.tile('cave', 0), false) }) : std(0x8ad060, { map: tex(ART.tile('grass', 0), false) }), rockM = std(des ? 0xc89060 : 0x8a7e76, { flatShading: true }), box = new T.BoxGeometry(1, 1, 1), L = [];
-    for (var gx = -12; gx < W + 12; gx++) for (var gz = -12; gz < H + 12; gz++) { var cx = gx + .5, cz = gz + .5; if (cx > 0 && cx < W && cz > 0 && cz < H) continue;
+    for (var gx = -12; gx < W + 12; gx++) for (var gz = -12; gz < H + 12; gz++) { var cx = gx + .5, cz = gz + .5; if (cx > 0 && cx < W && cz > 0 && cz < H) continue; if (inNb(cx, cz)) continue;
       var sd = cx < 0 && -cx >= Math.max(cz - H, -cz) ? 'w' : cx > W && cx - W >= Math.max(cz - H, -cz) ? 'e' : cz < 0 ? 'n' : 's'; if (!MS[sd]) continue;
       var d = sd === 'w' ? -cx : sd === 'e' ? cx - W : sd === 'n' ? -cz : cz - H; var h = 1.5 + Math.floor((d + hsh3(gx, gz, 3) * 1.6) / 2.2) * 1.15 + hsh3(gx, gz, 4) * .25; L.push([cx, cz, Math.min(h, 7.5)]); }
     var sm = new T.InstancedMesh(box, [sideM, sideM, topM, topM, sideM, sideM], L.length), M = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3();
@@ -804,16 +804,52 @@ var GFX = (function () {
     for (var j = 0; j < 4; j++) { var tp = new T.Mesh(G('cmr', function () { return new T.DodecahedronGeometry(.5, 0); }), j % 2 ? rm : rm2); tp.scale.set(1.3 + j * .2, .9, 1.2); tp.position.set((j - 1.5) * .9, RH + W2 + .55 + (j % 2) * .2, -.3); tp.rotation.set(j, j * 2, 0); g.add(tp); }
     g.position.set(x, 0, z); g.rotation.y = ry; mapG.add(g); return g; }
   var CURM = null;
-  function loadMap(m, flags) { CURM = m;
-    mats.length = 0;
+
+  // VRAIE CARTE VOISINE AU-DELÀ DU BORD (comme les jeux récents) : derrière un passage, on voit le vrai début de la route / de la ville d'à côté,
+  // construit avec le même moteur (bande de 14 cases), au lieu d'un décor inventé ; le décor autour ne remplit plus cette zone
+  var GHOST = false, NBR = [], GHOSTG = [];
+  function inNb(x, z) { for (var i = 0; i < NBR.length; i++) { var r = NBR[i]; if (x > r[0] - .3 && x < r[1] + .3 && z > r[2] - .3 && z < r[3] + .3) return true; } return false; }
+  function neighbors(m) { var out = [], D = 14; if (m.inside || m.dark || m.id === 'grotte' || !m.edge) return out;
+    Object.keys(m.edge).forEach(function (sd) { var e = m.edge[sd], N = e && window.MAPS && MAPS[e.to]; if (!N || N.inside || N.dark || N.id === 'grotte') return;
+      var ox, oz, c0, c1, r0, r1; // zone de N gardée (colonnes c0..c1, rangées r0..r1) et décalage : case N (bx,by) -> (bx+ox, by+oz)
+      if (sd === 'e') { ox = m.w; oz = -(e.dy || 0); c0 = 0; c1 = Math.min(N.w, D); r0 = 0; r1 = N.h; }
+      else if (sd === 'w') { ox = -N.w; oz = -(e.dy || 0); c0 = Math.max(0, N.w - D); c1 = N.w; r0 = 0; r1 = N.h; }
+      else if (sd === 'n') { ox = -(e.dx || 0); oz = -N.h; c0 = 0; c1 = N.w; r0 = Math.max(0, N.h - D); r1 = N.h; }
+      else { ox = -(e.dx || 0); oz = m.h; c0 = 0; c1 = N.w; r0 = 0; r1 = Math.min(N.h, D); }
+      // bâtiments coupés : on agrandit la bande pour les garder entiers
+      (N.bld || []).forEach(function (b) { if (b.x < c1 && b.x + b.w > c0 && b.y < r1 && b.y + b.h > r0) { if (sd === 'e') c1 = Math.max(c1, b.x + b.w); if (sd === 'w') c0 = Math.min(c0, b.x); if (sd === 's') r1 = Math.max(r1, b.y + b.h); if (sd === 'n') r0 = Math.min(r0, b.y); } });
+      out.push({ sd: sd, N: N, ox: ox + c0, oz: oz + r0, c0: c0, c1: c1, r0: r0, r1: r1 }); });
+    return out; }
+  function ghostMap(nb, flags) { var N = nb.N, sub = Object.create(N);
+    sub.rows = N.rows.slice(nb.r0, nb.r1).map(function (r) { return r.slice(nb.c0, nb.c1); }); sub.w = nb.c1 - nb.c0; sub.h = nb.r1 - nb.r0;
+    sub.bld = (N.bld || []).filter(function (b) { return b.x >= nb.c0 && b.x + b.w <= nb.c1 && b.y >= nb.r0 && b.y + b.h <= nb.r1; }).map(function (b) { var c = Object.assign({}, b); c.x -= nb.c0; c.y -= nb.r0; c.mapid = b.mapid || N.id; return c; });
+    sub.npcs = []; sub.warps = []; sub.edge = null; sub.signs = {}; sub.ghost = 1;
+    var keep = { mapG: mapG, removable: removable, waterMats: waterMats, fires: fires, doorArrows: doorArrows, slideDoors: slideDoors, PEN: PEN, SWAY: SWAY, PETALS: PETALS, SHAFTS: SHAFTS, spinners: spinners, bldFade: bldFade, flags3: flags3, NIGHTM: NIGHTM, TODS: TODS, CURM: CURM, FL: FL };
+    GHOST = true; var g = null;
+    try { loadMap0(sub, flags); g = mapG; } catch (e) { console.warn('carte voisine', N.id, e); if (mapG !== keep.mapG) { world.remove(mapG); } }
+    GHOST = false;
+    var gw = waterMats, gf = fires, gs = SWAY, gsp = spinners, gfl = flags3, gn = NIGHTM, gsh = SHAFTS;
+    mapG = keep.mapG; removable = keep.removable; waterMats = keep.waterMats.concat(gw); fires = keep.fires.concat(gf); doorArrows = keep.doorArrows; slideDoors = keep.slideDoors; PEN = keep.PEN; SWAY = keep.SWAY.concat(gs); PETALS = keep.PETALS; SHAFTS = keep.SHAFTS.concat(gsh); spinners = keep.spinners.concat(gsp); bldFade = keep.bldFade; flags3 = keep.flags3.concat(gfl); NIGHTM = keep.NIGHTM.concat(gn); TODS = keep.TODS; CURM = keep.CURM; FL = keep.FL;
+    if (g) { g.position.set(nb.ox, 0, nb.oz); GHOSTG.push(g); } }
+  function loadMap(m, flags) {
+    GHOSTG.forEach(function (g) { world.remove(g); g.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }); GHOSTG = [];
+    var nbs = /[?&]noghost/.test(location.search) ? [] : neighbors(m);
+    NBR = nbs.map(function (n) { return [n.ox, n.ox + (n.c1 - n.c0), n.oz, n.oz + (n.r1 - n.r0)]; });
+    loadMap0(m, flags);
+    nbs.forEach(function (nb) { try { ghostMap(nb, flags); } catch (e) { console.warn('voisin', e); } });
+    // l'heure du jour / les fenêtres : on relance l'éclairage pour inclure les maisons voisines
+    try { if (TODS) NIGHTM.forEach(function (mm) { mm.emissive.setRGB(TODS.win, TODS.win * .9, TODS.win * .8); }); } catch (e) { }
+  }
+  function loadMap0(m, flags) { CURM = m;
+    if (!GHOST) { mats.length = 0;
     if (mapG) { world.remove(mapG); mapG.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
-    clearChars(); removable = {}; waterMats = []; fires = []; doorArrows = []; slideDoors = []; PEN = []; SWAY = []; PETALS = null; SHAFTS = []; spinners = []; bldFade = []; flags3 = []; NIGHTM = []; TODS = null;
+    clearChars(); } removable = {}; waterMats = []; fires = []; doorArrows = []; slideDoors = []; PEN = []; SWAY = []; PETALS = null; SHAFTS = []; spinners = []; bldFade = []; flags3 = []; NIGHTM = []; TODS = null;
     mapG = new T.Group(); world.add(mapG);
     FL = flags; var gc = groundCanvas(m), gt = tex(gc, false); gt.anisotropy = 4;
     var ground = new T.Mesh(new T.PlaneGeometry(m.w, m.h), new T.MeshLambertMaterial({ map: gt }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(m.w / 2, 0, m.h / 2); ground.receiveShadow = true; mapG.add(ground);
     // bordure autour de la carte (pas de vide noir)
-    if (!m.inside) { var rk0 = m.id === 'grotte' ? 'cave' : (m.tox && !flags.fin) ? 'ash' : m.biome === 'desert' ? 'sand' : 'grass', rtx = tex(ART.tile(rk0, 0), false); rtx.wrapS = rtx.wrapT = T.RepeatWrapping; rtx.repeat.set(m.w + 60, m.h + 60); var ring = new T.Mesh(new T.PlaneGeometry(m.w + 60, m.h + 60), new T.MeshLambertMaterial({ map: rtx, color: 0xd8d8d8 })); ring.rotation.x = -Math.PI / 2; ring.position.set(m.w / 2, -.02, m.h / 2); mapG.add(ring); }
+    if (!m.inside && !GHOST) { var rk0 = m.id === 'grotte' ? 'cave' : (m.tox && !flags.fin) ? 'ash' : m.biome === 'desert' ? 'sand' : 'grass', rtx = tex(ART.tile(rk0, 0), false); rtx.wrapS = rtx.wrapT = T.RepeatWrapping; rtx.repeat.set(m.w + 60, m.h + 60); var ring = new T.Mesh(new T.PlaneGeometry(m.w + 60, m.h + 60), new T.MeshLambertMaterial({ map: rtx, color: 0xd8d8d8 })); ring.rotation.x = -Math.PI / 2; ring.position.set(m.w / 2, -.02, m.h / 2); mapG.add(ring); }
     var treeCol = m.tox && !flags.fin ? [0x4a4060, 0x3a5040] : (m.id === 'route2' ? [0x2f7a34, 0x23662a, 0x3a8a3a] : [0x3e9a3c, 0x4aa848, 0x358a34]);
     var bushes = [], tufts = [], FOREST = [], tufts2 = [];
     var cliffMat = m.id === 'grotte' ? std(0x6a5a50, { map: tex(ART.tile('cave'), true) }) : new T.MeshLambertMaterial({ map: strataTex(m.biome === 'desert' ? 'desert' : (m.tox && !flags.fin) ? 'ash' : 'soil') });
@@ -923,12 +959,12 @@ var GFX = (function () {
     }
     if (m.inside && (m.wall === 'house' || m.wall === 'center' || m.wall === 'shop')) { var rugC = { house: [0xc85a4a, 0xf0c880], center: [0xf07aa8, 0xffe0ec], shop: [0x3a7ae0, 0xd8e8ff] }[m.wall]; var rg3 = new T.Mesh(new T.PlaneGeometry(Math.min(4, m.w - 4), 2.4), std(rugC[0])); rg3.rotation.x = -Math.PI / 2; rg3.position.set(m.w / 2, .012, m.h - 3); rg3.receiveShadow = true; mapG.add(rg3); var rg4 = new T.Mesh(new T.PlaneGeometry(Math.min(4, m.w - 4) - .3, 2.1), std(rugC[1])); rg4.rotation.x = -Math.PI / 2; rg4.position.set(m.w / 2, .014, m.h - 3); mapG.add(rg4); var rg5 = new T.Mesh(new T.PlaneGeometry(Math.min(4, m.w - 4) - .5, 1.9), std(rugC[0])); rg5.rotation.x = -Math.PI / 2; rg5.position.set(m.w / 2, .016, m.h - 3); mapG.add(rg5); }
     if (m.inside) { var il = new T.PointLight(0xffe2b8, .55, Math.max(m.w, m.h) * 1.3); il.position.set(m.w / 2, 3.2, m.h / 2); mapG.add(il); }
-    horizon(m); gates(m);
+    if (!GHOST) { horizon(m); gates(m); }
     // eau (une seule surface animée)
     var hasW = false; for (var yy = 0; yy < m.h; yy++) if (m.rows[yy].indexOf('~') >= 0) hasW = true;
     if (hasW) { try { mapG.add(waterSurf(m)); } catch (e) { console.warn('eau', e); for (var y2 = 0; y2 < m.h; y2++) for (var x2 = 0; x2 < m.w; x2++) if (m.rows[y2][x2] === '~') { var wm = new T.Mesh(G('wq', function () { return new T.PlaneGeometry(1, 1); }), waterMats[0] || waterMat(m.tox)); wm.rotation.x = -Math.PI / 2; wm.position.set(x2 + .5, .04, y2 + .5); mapG.add(wm); } } }
-    var CMD = {}; try { (m.warps || []).forEach(function (w) { if (m.id === 'grotte' && (w.x === 0 || w.x === m.w - 1)) caveMouth(w.x === 0 ? 1.15 : m.w - 1.15, w.y + .35, w.x === 0 ? Math.PI / 2 - .45 : -Math.PI / 2 + .45, true).scale.setScalar(1.15); if (w.to === 'grotte' && m.id !== 'grotte' && w.x > 0 && w.x < m.w - 1 && !CMD[w.y]) { CMD[w.y] = 1; var ws = (m.warps || []).filter(function (q) { return q.to === 'grotte' && q.y === w.y; }), mx = ws.reduce(function (a, q) { return a + q.x; }, 0) / ws.length + .5; caveMouth(mx, w.y + .85, 0).scale.setScalar(1.25); } if (w.to === 'grotte' && m.id !== 'grotte' && (w.x === 0 || w.x === m.w - 1)) caveMouth(w.x === 0 ? 1.7 : m.w - 1.7, w.y + .5, w.x === 0 ? .6 : -.6).scale.setScalar(1.15); }); } catch (e) { }
-    try { outsideFill(m, flags, treeCol); } catch (e) { console.warn('décor autour', e); }
+    var CMD = {}; try { (m.warps || []).forEach(function (w) { if (m.id === 'grotte' && (w.x === 0 || w.x === m.w - 1)) caveMouth(w.x === 0 ? .9 : m.w - .9, w.y + .2, 0, true).scale.setScalar(1.15); if (w.to === 'grotte' && m.id !== 'grotte' && w.x > 0 && w.x < m.w - 1 && !CMD[w.y]) { CMD[w.y] = 1; var ws = (m.warps || []).filter(function (q) { return q.to === 'grotte' && q.y === w.y; }), mx = ws.reduce(function (a, q) { return a + q.x; }, 0) / ws.length + .5; caveMouth(mx, w.y + .85, 0).scale.setScalar(1.25); } if (w.to === 'grotte' && m.id !== 'grotte' && (w.x === 0 || w.x === m.w - 1)) caveMouth(w.x === 0 ? .9 : m.w - .9, w.y + .2, 0).scale.setScalar(1.15); }); } catch (e) { }
+    if (!GHOST) try { outsideFill(m, flags, treeCol); } catch (e) { console.warn('décor autour', e); }
     // forêt (instanciée) puis hautes herbes en touffes de feuilles
     try { [0, 1, 2].forEach(function (ci) { ['pine', 'round'].forEach(function (kk) { forestInst(FOREST.filter(function (e) { return e[5] === kk && e[6] === ci; }), kk, treeCol[ci] || treeCol[0]); }); }); } catch (e) { console.warn('forêt', e); }
     if (tufts.length) tallGrass(tufts, m);
@@ -1028,6 +1064,7 @@ var GFX = (function () {
       var fm = [front, side, roofMat]; fm.forEach(function (mm) { mm.transparent = true; mm.opacity = 1; });
       bldFade.push({ b: b, mats: fm, o: 1 });
     });
+    if (GHOST) return;
     // éclairage selon le lieu
     var dark = m.dark || m.id === 'base'; var toxNow = m.tox && !flags.fin;
     hemi.intensity = dark ? .22 : m.inside ? .6 : toxNow ? .68 : .5; sun.intensity = dark ? .1 : m.inside ? .3 : .8;
@@ -1317,7 +1354,7 @@ var GFX = (function () {
   // pose dynamique, encrage épais, lumière de studio et liseré coloré. vue 'front' (VS, combat) ou 'back' (le joueur de dos au début du combat)
   // recette « perso détaillé » (vrai corps humain, modèles CC0) à partir du look du chibi : mêmes couleurs, coiffure, accessoires
   function hx(c) { return typeof c === 'number' ? '#' + ('000000' + c.toString(16)).slice(-6) : c; }
-  function trainerRec(L) { var fem = !!L.fem, R = { o: 'suit', pat: 6, c1: hx(L.shirt || '#808080'), c2: hx(L.skirt || L.pants || '#404050'), c3: '#202028', c4: hx(L.sock || '#f2f2f2'),
+  function trainerRec(L, KID) { var fem = !!L.fem, R = { o: 'suit', pat: 6, c1: hx(L.shirt || '#808080'), c2: hx(L.skirt || L.pants || '#404050'), c3: '#202028', c4: hx(L.sock || '#f2f2f2'),
       opt: [L.coat || L.zip || L.old ? 1 : 0, L.shorts || L.skirt ? 0 : 1, 0, L.shorts || L.skirt ? 1 : 0], tone: (function () { var c = new T.Color(hx(L.skin || '#f0c098')); var l = c.r * .5 + c.g * .4 + c.b * .1; return Math.max(.7, Math.min(2.6, Math.pow(l, 1.5) * 3.1)); })(), hc: hx(L.hair || '#3a2418'), acc: [], shoes: hx(L.shoe || '#2a2a36'), sole: '#f2f0ea', lace: hx(L.acc || '#ffffff') };
     R.hair = L.bald ? null : L.bun ? 'buns' : (L.long || fem) ? 'long' : L.spiky ? 'buzzed' : 'simpleparted';
     if (L.must || L.beard) R.beard = 1;
@@ -1327,7 +1364,7 @@ var GFX = (function () {
     // vrais vêtements (tenues modulaires recolorées) : veste / pantalon / bottes, ou robe pour les filles en jupe
     if (L.skirt || (fem && !L.shorts)) { R.o = 'peasant'; R.A = hx(L.shirt || '#c06080'); R.B = hx(L.skirt || L.pants || '#404050'); }
     else { R.o = 'ranger'; R.A = hx(L.shirt || '#808080'); R.B = hx(L.pants || '#404050'); R.hide = ['Hood', 'Pauldron', 'Bracer']; }
-    if (CHEAD) { R.hair = null; R.beard = 0; R.capHair = 0; R.acc = R.acc.filter(function (a) { return a === 'chaine'; }); }
+    if (CHEAD || KID) { R.hair = null; R.beard = 0; R.capHair = 0; R.acc = R.acc.filter(function (a) { return a === 'chaine'; }); }
     return { R: R, sex: fem ? 'f' : 'm' }; }
   var QSOK = false; function qsInit() { if (QSOK || !window.QS) return QSOK; try { QS.load(T); ['buzzed', 'long', 'buns', 'simpleparted'].forEach(function (hs) { ['m', 'f'].forEach(function (sx) { QS.monReady({ o: 'suit', pat: 6, c1: '#888888', c2: '#444444', c3: '#222222', hair: hs, beard: 1 }, sx); }); }); QSOK = true; } catch (e) { console.warn(e); } return QSOK; }
   function qsReady(name) { if (CBT) return true; if (!qsInit()) return false; var L = ART.LOOK[name]; if (!L) return false; var r = trainerRec(L); return QS.monReady(r.R, r.sex); }
@@ -1365,16 +1402,16 @@ var GFX = (function () {
     g.traverse(function (q) { if (q.isMesh) q.castShadow = true; });
     return { g: g, o: ch, mix: mix, A: A, L: L, cb: 1 }; }
   function trainerBody(name) { var L0 = ART.LOOK[name]; if (L0 && CBT && R3) { try { return tallChibi(name, L0); } catch (e) { console.warn('chibi dresseur', e); } }
-    var L = ART.LOOK[name]; if (!L || !qsReady(name)) return null; var r = trainerRec(L), m = QS.mon(r.R, r.sex); if (!m) return null; m.L = L;
-    var kid = /^kid/.test(name) || L.kid; if (kid) m.g.scale.multiplyScalar(.72);
+    var L = ART.LOOK[name]; if (!L || !qsReady(name)) return null; var kid = /^kid/.test(name) || L.kid, r = trainerRec(L, kid), m = QS.mon(r.R, r.sex); if (!m) return null; m.L = L;
+    if (kid) m.g.scale.multiplyScalar(.72);
     // TÊTE : le visage du chibi (traits lisibles, on reconnaît le perso) en plus petit, posé sur le vrai corps ; la tête d'origine est repliée (cachée)
     var hb0 = handBone(m, 'Head'), ft = handBone(m, 'foot_l'), done = false;
-    if (CHEAD && hb0 && ft) try { m.g.updateMatrixWorld(true);
+    if ((CHEAD || kid) && hb0 && ft) try { m.g.updateMatrixWorld(true);
       var gq = m.g.getWorldQuaternion(new T.Quaternion()), bq = hb0.getWorldQuaternion(new T.Quaternion()), bp = hb0.getWorldPosition(new T.Vector3()), fp = ft.getWorldPosition(new T.Vector3());
       var up = new T.Vector3(0, 1, 0).applyQuaternion(gq), fw = new T.Vector3(0, 0, 1).applyQuaternion(gq), u = bp.clone().sub(fp).dot(up) / 1.6;
       var ch = chibi(L), hd = ch.userData.rig.head; hd.parent.remove(hd); hd.rotation.set(0, 0, 0);
       hb0.scale.setScalar(.002); m.g.updateMatrixWorld(true); var bs = hb0.getWorldScale(new T.Vector3()).x || 1;
-      var HS = (kid ? .62 : .5) * u, wp = bp.clone().addScaledVector(up, .115 * u).addScaledVector(fw, .02 * u);
+      var HS = (kid ? .78 : .5) * u, wp = bp.clone().addScaledVector(up, .115 * u).addScaledVector(fw, .02 * u);
       hb0.add(hd); hd.quaternion.copy(bq.clone().invert().multiply(gq)); hd.position.copy(hb0.worldToLocal(wp)); hd.scale.set(HS / bs, HS * 1.06 / bs, HS * .96 / bs);
       hd.traverse(function (q) { if (q.isMesh) q.castShadow = true; }); m.chead = ch.userData.rig; done = true; } catch (e) { console.warn('tête', e); }
     if (!done) m.o.traverse(function (q) { if (q.isBone && q.name === 'Head') q.scale.setScalar(kid ? 1.36 : 1.22); });

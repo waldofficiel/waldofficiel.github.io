@@ -86,10 +86,11 @@ var SND = (function () {
   function hsh(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function bandNoise(t, d, v, f0, f1, q, type) { var n = ac.sampleRate * d | 0, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (var i = 0; i < n; i++) a[i] = Math.random() * 2 - 1;
     var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = type || 'bandpass'; f.Q.value = q || 1.2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.03, d * .2)); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + d + .02); }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.03, d * .2)); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(f); f.connect(g); g.connect(mvOut()); s.start(t); s.stop(t + d + .02); }
   function sweep(t, d, v, f0, f1, type, lfoF, lfoA) { var o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d);
     if (lfoF) { var l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = lfoF; lg.gain.value = lfoA; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + d + .02); }
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(master); o.start(t); o.stop(t + d + .02); }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(mvOut()); o.start(t); o.stop(t + d + .02); }
+  var MVB = null; function mvOut() { if (!MVB) { MVB = ac.createGain(); MVB.gain.value = 2.6; var cp = ac.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 4; MVB.connect(cp); cp.connect(master); } return MVB; }
   function MV_SND(id, t, ph, eff) {
     var M = (typeof MOVES !== 'undefined' && MOVES[id]) || ['', 'normal', 'P', 40], ty = M[1], cat = M[2], pw = M[3] || 40, H = hsh(String(id)), r = rnd(H % 2147483646 + 1);
     var P = .75 + r() * .6, D = .8 + r() * .5, n = 1 + (H % 3), big = Math.min(1.6, .7 + pw / 110), V = .9;

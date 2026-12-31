@@ -2304,10 +2304,10 @@ var MON3D = (function () {
     rig.root = inner; rig.h = target; rig.base = inner.position.clone(); rig.parts.forEach(function (p) { p.r0 = p.o.rotation.clone(); p.p0 = p.o.position.clone(); p.s0 = p.o.scale.clone(); });
     if (rig.body) { rig.b0 = rig.body.position.clone(); rig.bs0 = rig.body.scale.clone(); } if (rig.head) rig.h0 = rig.head.rotation.clone();
     rig.blinkT = 1 + Math.random() * 3; rig.blink = 0; try { furShells(inner, rig); } catch (e) { console.warn('fur', e); } rig.furDone = 1; CUR = null;
-    root.userData.rig = rig; if (GLB) glbSwap(root, rig, id0, shiny); return root;
+    root.userData.rig = rig; if (GLB) { if (window.MONGLB && MONGLB.HAS[id0]) rig.root.visible = false; glbSwap(root, rig, id0, shiny); } return root; // l'ancien modèle n'apparaît plus (même pas une seconde)
   }
   // modèle Blender : remplace le monstro dès qu'il est chargé
-  function glbSwap(root, rig, id, shiny) { MONGLB.load(id, function (g) { if (!g) return; var m = MONGLB.make(id, g, shiny), o = m.obj, bb = m.bb, h = bb.max.y - bb.min.y, k = rig.h * (rig.fly ? .8 : .9) / Math.max(.1, h);
+  function glbSwap(root, rig, id, shiny) { MONGLB.load(id, function (g) { if (!g) { rig.root.visible = true; return; } var m = MONGLB.make(id, g, shiny), o = m.obj, bb = m.bb, h = bb.max.y - bb.min.y, k = rig.h * (rig.fly ? .8 : .9) / Math.max(.1, h);
       o.scale.setScalar(k); o.position.set(-(bb.max.x + bb.min.x) / 2 * k, -bb.min.y * k, -(bb.max.z + bb.min.z) / 2 * k); var hold = new T.Group(); hold.add(o); root.add(hold); rig.root.visible = false; rig.gl = m; rig.glHold = hold;
       o.traverse(function (q) { if (q.isMesh && !q.userData.outline) [].concat(q.material).forEach(function (mt) { mt.userData.em0 = mt.emissive.clone(); mt.userData.ei0 = mt.emissiveIntensity; rig.mats.push(mt); }); });
       if (rig.onSculpt) try { rig.onSculpt(); } catch (e) { } }); }
@@ -2382,7 +2382,8 @@ var MON3D = (function () {
       var x = c.getContext('2d'), im = x.createImageData(w, h);
       for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { var s0 = ((h - 1 - yy) * w + xx) * 4, d0 = (yy * w + xx) * 4; for (var k = 0; k < 3; k++) { var v = px[s0 + k] / 255; im.data[d0 + k] = Math.round(255 * (v < .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055)); } im.data[d0 + 3] = px[s0 + 3]; }
       x.putImageData(im, 0, 0); c.ver = (c.ver || 0) + 1; }
-    draw(); rig.onSculpt = function () { try { draw(); } catch (e) { } };
+    var hasG = !/[?&]noglb/.test(location.search) && window.MONGLB && MONGLB.HAS[id]; // modèle Blender attendu : on n'affiche jamais l'ancien modèle (ex. vieux Champiroi), la photo arrive avec le vrai
+    if (!hasG || rig.gl) draw(); rig.onSculpt = function () { try { if (!hasG || rig.gl) draw(); } catch (e) { } };
     return (PIC[key] = c); }
   var LIVE = null; // monstro animé pour les fiches (résumé, Monstrodex) : une seule scène réutilisée, rendue à chaque image
   var LIVEC = {};

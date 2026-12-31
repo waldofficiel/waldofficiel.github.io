@@ -1124,7 +1124,7 @@ var ART = (function () {
     if (/ et /.test(nm)) return 0;
     if (/^(Lupita|Inès|Paloma|Brigitte|Frida|Rosa|Léa|Lola|Lina|Nina|Ana|Zoé|Xochi|Rocío|Nieves|Sana|Azul|Maria|Lucia|Carmen|Elena|Sofia|Camila|Itzel|Marta|Clara|Julie|Emma|Chloé)$/.test(f)) return 2;
     return 1; }
-  function lookFor(look, id, nm) { var v = LOOKV[look]; if (!v || !id) return look; var sx = sexOf(nm); if (sx) { var vv = v.filter(function (k) { var L = LOOK[k] || {}; return sx === 2 ? !!L.fem : !L.fem; }); if (vv.length) v = vv; else { var alt = LOOKV[sx === 2 ? 'girl' : 'hiker'] || [sx === 2 ? 'girl' : 'hiker']; v = alt.filter(function (k) { var L = LOOK[k] || {}; return sx === 2 ? !!L.fem : !L.fem; }); if (!v.length) return sx === 2 ? 'girl' : 'hiker'; } } var h = 7; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return v[h % v.length]; }
+  function lookFor(look, id, nm) { var v = LOOKV[look]; if (nm && /^(Gamin|Gamine|Fillette|Jumeaux|Écolière|Écolier)\b/.test(nm)) v = LOOKV.kid; if (!v || !id) return look; var sx = sexOf(nm); if (sx) { var vv = v.filter(function (k) { var L = LOOK[k] || {}; return sx === 2 ? !!L.fem : !L.fem; }); if (vv.length) v = vv; else { var alt = LOOKV[sx === 2 ? 'girl' : 'hiker'] || [sx === 2 ? 'girl' : 'hiker']; v = alt.filter(function (k) { var L = LOOK[k] || {}; return sx === 2 ? !!L.fem : !L.fem; }); if (!v.length) return sx === 2 ? 'girl' : 'hiker'; } } var h = 7; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return v[h % v.length]; }
   function drawChar(L, dir, fr) { // dir 0 bas 1 haut 2 gauche 3 droite ; fr 0..3
     var c = cv(16, 24), x = c.getContext('2d');
     function R(col, a, b, w, h) { x.fillStyle = col; x.fillRect(a, b, w, h); }
