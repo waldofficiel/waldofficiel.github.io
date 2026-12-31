@@ -2022,6 +2022,49 @@ var GFX = (function () {
           P.push(bfxBolt(c, col, .4)); emit(c.x, c.y, c.z + .4, 0xffffa0, 16, 7, .45, 4, .3, .5); P.push(bfxGround(c, col, 4.5, .7));
           var sc = fxSpr('glow', col, c.x, c.y - .9, c.z + .2, 3 * sz); L.push(sc); } });
     return main.then(function () { return Promise.all(P); }).then(function () { dimScene(0); fxGone(L.filter(function (o) { return o.isSprite; })); bfxKill(L.filter(function (o) { return !o.isSprite; })); shotOff(false); }); }
+  // SÉISME : le monstro saute et frappe le sol, une faille lumineuse fonce vers la cible, des dalles de roche se soulèvent tout le long, la cible est projetée
+  var FS_CRACK = 'uniform float uL; void main(){ float u = vU.x, v = vU.y - .5; float c = 0.; for (int i = 0; i < 3; i++) { float fi = float(i); float w = (n3(vec3(u * (9. + fi * 7.), fi * 3.1, 0.)) - .5) * (.34 - fi * .07); float br = fi < .5 ? 1. : smoothstep(.15, .9, n3(vec3(u * 4., fi * 9., 1.))); c = max(c, br * smoothstep(.06 - fi * .015, 0., abs(v - w * (fi < .5 ? 1. : 2.2)))); }' +
+    ' float front = smoothstep(uL + .04, uL - .02, u); float a = c * front * (1. - uK); vec3 col = mix(uC2, uC, smoothstep(.3, .9, c)); gl_FragColor = vec4(col * 1.6, a); }';
+  function quakeStrike(ab, db, sz, col, side) {
+    var at = sideSpr(side === 'foe' ? 'foe' : 'me'), ua = at ? UA(at) : null, oy0 = ua ? ua.oy : 0;
+    var gy = Math.min(ab.y, db.y) - .85, d = new T.Vector3(db.x - ab.x, 0, db.z - ab.z), dl = d.length() || 1; d.divideScalar(dl); var ang = Math.atan2(d.z, d.x);
+    var cr = bfxAdd(new T.PlaneGeometry(dl + 1.4, 2.6 * sz), bfxMat(FS_CRACK, 0xffd070, 0xff4a10), (ab.x + db.x) / 2, gy + .04, (ab.z + db.z) / 2); cr.material.uniforms.uL = { value: 0 }; cr.rotation.set(-Math.PI / 2, 0, -ang);
+    var rm = std(0x8a7458, { flatShading: true }), sl = [], N = 9 + Math.round(sz * 3);
+    for (var i = 0; i < N; i++) { var t = (i + .5) / N, m = new T.Mesh(new T.DodecahedronGeometry(1, 0), rm), off = (R() - .5) * 1.6 * sz;
+      m.scale.set(.35 + R() * .3, .5 + R() * .5, .3 + R() * .25).multiplyScalar(sz * (.7 + t * .5)); m.position.set(ab.x + d.x * dl * t - d.z * off, gy - 1.5, ab.z + d.z * dl * t + d.x * off); m.rotation.set((R() - .5) * .8, R() * 6, (R() - .5) * .8); m.castShadow = true; m.userData.t = t; battle.add(m); sl.push(m); }
+    var mid = new T.Vector3((ab.x + db.x) / 2, gy + 1, (ab.z + db.z) / 2), sideV = new T.Vector3(-d.z, 0, d.x); if (sideV.z < 0) sideV.negate();
+    shot(mid.clone().add(sideV.multiplyScalar(7.5 + dl * .35)).add(new T.Vector3(0, 2.6, 0)), mid.clone().add(new T.Vector3(0, -.6, 0)), true, 8);
+    var V = new T.Vector3(), slam = false, hit = false, lk = 0, du = sideSpr(side === 'foe' ? 'me' : 'foe'), dua = du ? UA(du) : null, doy = dua ? dua.oy : 0;
+    return tw(1.7, function (k) { var dk = Math.max(0, k - lk); lk = k; var rate = Math.min(1, dk * 45);
+        if (ua) ua.oy = oy0 + (k < .22 ? Math.sin(k / .22 * Math.PI) * 1.4 : 0);
+        if (!slam && k > .22) { slam = true; camShake = Math.max(camShake || 0, .6); bflash(.15); emit(ab.x, gy + .2, ab.z, 0xc8a070, 30, 5, .9, 6, 1, 1.3); ring(ab.x, gy + .05, ab.z, 0xd8b880, 3.5 * sz); }
+        var g = Math.max(0, (k - .22) / .5); cr.material.uniforms.uL.value = Math.min(1.05, g * 1.1); cr.material.uniforms.uT.value = k; cr.material.uniforms.uK.value = Math.max(0, (k - .85) * 6.6);
+        if (slam && k < .9) camShake = Math.max(camShake || 0, .18);
+        sl.forEach(function (m) { var e = Math.min(1, Math.max(0, (g - m.userData.t) * 4)), dn = Math.max(0, (k - .8) / .2); m.position.y = gy - 1.5 + (1.5 + m.scale.y * .5) * (1 - Math.pow(1 - e, 3)) * (1 - dn) - dn * .6;
+          if (e > 0 && e < .3 && R() < .5 * rate) emit(m.position.x, gy + .3, m.position.z, 0xb09070, 3, 2.5, .8, 5, .5, 1); });
+        if (g > 0 && g < 1 && R() < rate) { V.lerpVectors(ab, db, g); emit(V.x, gy + .1, V.z, 0xd0b080, 4, 3, .9, 4, .8, 1.1); }
+        if (!hit && g >= 1) { hit = true; camShake = Math.max(camShake || 0, .7); bflash(.2); emit(db.x, gy + .3, db.z + .3, 0xc8a070, 40, 7, 1.1, 7, 1.2, 1.4); ring(db.x, gy + .05, db.z, 0xd8b880, 5 * sz); }
+        if (dua && hit) dua.oy = doy + Math.max(0, Math.sin(Math.min(1, (k - .72) / .2) * Math.PI)) * 1.1; })
+      .then(function () { if (ua) ua.oy = oy0; if (dua) dua.oy = doy; sl.forEach(function (m) { battle.remove(m); m.geometry.dispose(); }); rm.dispose(); bfxKill([cr]); shotOff(false); }); }
+  // BLIZZARD : vent glacé qui balaie l'écran (rideau de neige en shader), tourbillon de flocons autour de la cible, cristaux de glace qui l'emprisonnent puis éclatent
+  var FS_SNOW = 'void main(){ vec2 q = vU; float a = 0.; for (int i = 0; i < 3; i++) { float fi = float(i); vec2 p = vec2(q.x * (6. + fi * 5.) - uT * (5. + fi * 3.), q.y * (3. + fi * 2.) + sin(q.x * 3. + uT + fi) * .3); vec2 g = fract(p) - .5; float h = fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5); a += smoothstep(.09 - fi * .02, 0., length(g - (h - .5) * .5)) * (.5 + h * .5); }' +
+    ' float st = fb(vec3(q.x * 3. - uT * 4., q.y * 6., uT)); a += smoothstep(.45, .9, st) * .35; float e = smoothstep(0., .25, q.y) * smoothstep(1., .7, q.y) * smoothstep(0., .1, q.x) * smoothstep(1., .9, q.x); gl_FragColor = vec4(mix(uC, uC2, st), min(1., a * e * 1.6) * (1. - uK)); }';
+  function blizzardStrike(ab, db, sz, col, side) {
+    var gy = db.y - .9, L = [], c = new T.Vector3(db.x, db.y, db.z);
+    var hd = (sideSpr(side === 'foe' ? 'me' : 'foe').userData.hh) || 1, cq = side === 'foe' ? new T.Vector3(db.x + 2.2 + hd, db.y + .6, db.z + 2.4 + hd * .6) : db.clone().add(new T.Vector3(-2.2, 0, 3.4).normalize().multiplyScalar(hd * 2.7 + 3.2)); cq.y = db.y + 1.7;
+    shot(cq, new T.Vector3(c.x, c.y - 1.3, c.z), true, 7);
+    var cur = bfxAdd(new T.PlaneGeometry(1, 1), bfxMat(FS_SNOW, 0xffffff, 0xa8dcff), c.x, c.y, c.z + 1); cur.material.blending = T.NormalBlending; L.push(cur);
+    var im = new T.MeshStandardMaterial({ color: 0xc8f0ff, emissive: 0x2a7ab0, emissiveIntensity: .5, metalness: .1, roughness: .08, transparent: true, opacity: 0, flatShading: true }), cry = [];
+    for (var i = 0; i < 11; i++) { var a = i / 11 * 6.28 + R() * .3, r = (.55 + R() * .35) * hd, h = (1 + R() * 1.2) * hd, m = new T.Mesh(new T.ConeGeometry(.22 * hd, h, 5), im); m.position.set(c.x + Math.cos(a) * r, gy + h * .3, c.z + Math.sin(a) * r * .7); m.rotation.set(Math.sin(a) * .5, R() * 6, -Math.cos(a) * .5); m.scale.setScalar(.01); m.userData.h = h; battle.add(m); cry.push(m); }
+    var fr = bfxAdd(G('bfxg', function () { var q = new T.RingGeometry(.2, 1, 64); q.userData.keep = 1; return q; }), new T.MeshBasicMaterial({ color: 0xd8f4ff, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }), c.x, gy + .04, c.z); fr.rotation.x = -Math.PI / 2; L.push(fr);
+    var lk = 0, brk = false;
+    return tw(1.8, function (k) { var dk = Math.max(0, k - lk); lk = k; var rate = Math.min(1, dk * 50);
+        cur.quaternion.copy(bcam.quaternion); var cd = bcam.position.distanceTo(c); cur.scale.set(cd * 1.3, cd * .8, 1); cur.position.copy(bcam.position).lerp(c, .55); cur.material.uniforms.uT.value = k * 3; cur.material.uniforms.uK.value = k < .1 ? 1 - k * 10 : Math.max(0, (k - .75) * 4);
+        for (var q = 0; q < 4; q++) { if (R() > rate) continue; var a = k * 20 + q * 1.57 + R(), r = (1.6 - k * .6) * hd; emit(c.x + Math.cos(a) * r, gy + R() * 2.4 * hd, c.z + Math.sin(a) * r * .7, R() < .5 ? 0xffffff : 0xc0eaff, 1, .6, .7, -1, .3, .4); }
+        var g = Math.min(1, Math.max(0, (k - .3) / .35)); fr.scale.setScalar(.3 + g * 2.6 * hd); fr.material.opacity = g * .55 * (brk ? Math.max(0, 1 - (k - .78) * 5) : 1);
+        im.opacity = g * .85; cry.forEach(function (m, i) { var e = Math.min(1, Math.max(0, g * 1.4 - i * .03)); m.scale.setScalar(Math.max(.01, e)); });
+        if (!brk && k > .78) { brk = true; bflash(.25); camShake = Math.max(camShake || 0, .5); cry.forEach(function (m) { emit(m.position.x, m.position.y + .3, m.position.z, 0xd8f6ff, 8, 4, .7, 7, .5, .6); m.visible = false; }); ring(c.x, gy + .3, c.z, 0xc8f0ff, 4.5 * hd); } })
+      .then(function () { cry.forEach(function (m) { battle.remove(m); m.geometry.dispose(); }); im.dispose(); bfxKill(L); shotOff(false); }); }
   function famFx(f, col, sz, side, ab, db) {
     sz = sz * 1.7; var tg = db, L = [], dir = new T.Vector3().subVectors(db, ab), V = new T.Vector3(), up = 2.2 * sz;
     function ph(d, fn) { return tw(d, fn).then(function () { fxGone(L); L = []; }); }
@@ -2039,6 +2082,7 @@ var GFX = (function () {
     if (f === 'boulder' || f === 'meteor') { var Bs = [], mat = f === 'meteor' ? new T.MeshBasicMaterial({ color: col }) : std(col, { flatShading: true });
       for (var i3 = 0; i3 < (f === 'meteor' ? 4 : 5); i3++) { var b = new T.Mesh(G('fxrock', function () { return new T.IcosahedronGeometry(.3, 0); }), mat); b.scale.setScalar(sz * (.7 + R() * .6)); b.userData.o = new T.Vector3((R() - .5) * 1.6, 0, (R() - .5) * .8); b.userData.t0 = i3 * .09; battle.add(b); Bs.push(b); L.push(b); if (f === 'meteor') { var gw = fxSpr('glow', col, 0, 0, 0, 1.6 * sz); b.add(gw); } }
       return ph(.8, function (k) { Bs.forEach(function (b) { var t = Math.max(0, Math.min(1, (k - b.userData.t0) * 2)), o = b.userData.o; b.position.set(db.x + o.x + (f === 'meteor' ? (1 - t) * 3 : 0), db.y + (1 - t * t) * 6, db.z + o.z + .3); b.rotation.x += .2; b.rotation.y += .15; b.visible = t < 1; if (t >= 1 && !b.userData.hit) { b.userData.hit = 1; emit(b.position.x, db.y - .3, b.position.z, f === 'meteor' ? col : 0xb0a080, 14, 3, .6, -4, .3); camShake = .14; } }); }); }
+    if (f === 'quake' && sz >= 2.2) return quakeStrike(ab, db, sz / 1.7, col, side);
     if (f === 'quake') { var gr = new T.Mesh(G('fxquake', function () { return new T.RingGeometry(.5, 1, 40); }), new T.MeshBasicMaterial({ color: col, transparent: true, side: T.DoubleSide, depthWrite: false })); gr.rotation.x = -Math.PI / 2; gr.position.set(db.x, db.y - .9, db.z); battle.add(gr); L.push(gr);
       return ph(.8, function (k) { camShake = .3 * sz * (1 - k); gr.scale.setScalar(1 + k * 4 * sz); gr.material.opacity = 1 - k; if (R() < .7) emit(db.x + (R() - .5) * 3, db.y - .8, db.z + (R() - .5), col, 4, 2, .6, -5, .2); }); }
     if (f === 'claw' || f === 'slash') { var C = [], nC = f === 'claw' ? 3 : 1;
@@ -2054,6 +2098,7 @@ var GFX = (function () {
     if (f === 'wave') { if ((col & 0xff) > 0x90) return surfWave(ab, db, sz, col, side); f = 'wave0'; }   /* vague d'eau = vraie vague 3D ; vague de chaleur = l'ancienne */
     if (f === 'wave0') { var wv = new T.Mesh(G('fxwave', function () { var g = new T.PlaneGeometry(1, 1, 16, 4), p = g.attributes.position; for (var i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 9) * .04 + (p.getY(i) + .5) * (p.getY(i) + .5) * -.3); return g; }), new T.MeshBasicMaterial({ color: col, map: waveTex(), transparent: true, side: T.DoubleSide, depthWrite: false })); battle.add(wv); L.push(wv);
       return ph(.8, function (k) { V.lerpVectors(ab, db, Math.min(1, k * 1.2)); wv.position.set(V.x, db.y - .3 + Math.sin(k * 3.14) * .5, V.z + .6); wv.scale.set(3.4 * sz, 2.4 * sz * Math.sin(Math.min(1, k * 1.3) * 3.14 * .5 + .4), 1); wv.material.opacity = .75 * (1 - Math.max(0, k - .7) * 3.3); emit(V.x + (R() - .5) * 2.4 * sz, db.y + .6, V.z + .6, 0xffffff, 3, 1.5, .4, 3, .3); emit(V.x + (R() - .5) * 3 * sz, db.y - .6 + R() * 1.6 * sz, V.z + .9, 0xe8f8ff, 4, 1.2, .6, 2, .4, 1.3); }); }
+    if (f === 'blizzard' && sz >= 2.2) return blizzardStrike(ab, db, sz / 1.7, col, side);
     if (f === 'blizzard') return ph(.85, function (k) { for (var i = 0; i < 6; i++) emit(db.x - 3 + R() * 1.5, db.y - 1 + R() * 2.8, db.z + .2 + R(), col, 1, 0, .6, 0, 0); var p = B.pv; for (var j = 0; j < 6; j++) { var q = p[(B.pi - 1 - j + p.length) % p.length]; q.vx = 6 * sz; q.vy = -.6; } if (R() < .3) emit(db.x, db.y, db.z + .5, 0xffffff, 5, 2, .4, 0, .8); });
     if (f === 'psy') { var Rg = []; for (var i6 = 0; i6 < 3; i6++) { var rr = new T.Mesh(G('shock', function () { return new T.RingGeometry(.6, .78, 40); }), new T.MeshBasicMaterial({ color: col, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); rr.position.set(db.x, db.y, db.z + .6); rr.quaternion.copy(bcam.quaternion); rr.userData.t0 = i6 * .15; battle.add(rr); Rg.push(rr); L.push(rr); }
       var ud = UA(side === 'foe' ? B.me : B.foe);

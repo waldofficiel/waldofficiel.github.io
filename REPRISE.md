@@ -8,8 +8,9 @@ Fait le 31/12 avant 15h47 :
 - [x] v298 Surf / Grosse Vague / Cascade : vague 3D en rouleau, le monstro surfe (captures regardées)
 - [x] v299 Lance-Flammes / Fournaise / Déflagration : vrai jet de feu 3D + brasier sur la cible ; grand final feu moins blanc (captures /tmp/fire.jpg regardées, aucune erreur)
 - [x] v300 Tonnerre / Fatal-Foudre : ciel qui s'assombrit, nuage d'orage, éclairs épais qui frappent la cible (captures /tmp/thun.jpg regardées)
-- [ ] Séisme : sol qui se fend, plaques qui se soulèvent
-- [ ] Blizzard / Laser Glace
+- [x] v301 Séisme : faille + dalles qui se soulèvent ; Blizzard : neige + cristaux qui emprisonnent (captures regardées)
+- [ ] Optimisation téléphones faibles (demande 31/12 19h42)
+- [ ] Autres familles : beam (rayons), psy, ombre, dragon, plante, poison, combat
 - [ ] Vague plus épaisse avec un vrai creux sous le rouleau
 
 ## RÉFÉRENCE VISUELLE (31/12 18h18) : outils/monstro-refs/ref_surf_vague.jpg
