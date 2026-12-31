@@ -88,7 +88,8 @@ def angry(o, dst):
     bm.verts.ensure_lookup_table()
     ed = ((E[0][0] - E[-1][0]).length if E else 0) or rad[0] * 3
     body_v = [v for v in me.vertices if (V(((mw @ v.co).x, 0, 0)) - V((mid.x, 0, 0))).length < ed * 1.2 and (mw @ v.co).z > mid.z and abs((mw @ v.co).y - mid.y) < max(ed * 1.5, (1.2 if robot else .5)) and len(v.groups)]
-    for sd in (-1, 1):
+    has_hat = any(m.name.startswith('hat') for m in me.materials)   # un chapeau sur la tête : pas de cornes (elles le traverseraient)
+    for sd in (() if has_hat else (-1, 1)):
         tx = mid.x + sd * max(ed * .55, rad[0] * 1.4)
         cand = [v for v in body_v if abs((mw @ v.co).x - tx) < ed * .2]
         if not cand: continue
