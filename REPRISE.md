@@ -4,6 +4,9 @@ Fait le 31/12 avant 15h47 :
 - [x] Launcher : chaque jeu a sa version et son état de mise à jour dans la bibliothèque (Monstro ne touche plus Wald Royal) — commits 98cd7b3, 846ace8 (testé avec appli simulée : carte Monstro « Mise à jour… 40 % », Wald Royal « Version 180 · à jour »)
 - [x] v296 : cheveux qui passaient à travers les casquettes des chibis, bandeau découpé dans la forme des cheveux, bords arrondis pour TOUS les sols (plus de carrés d'herbe), Cendreville : falaises et sol extérieur en cendre/roche (captures regardées, allmaps 20/20, passages 34/34)
 
+## RÉFÉRENCE VISUELLE (31/12 18h18) : outils/monstro-refs/ref_surf_vague.jpg
+Remake 3D d'un jeu de monstres de poche : grosse VAGUE en rouleau texturée avec écume et gouttes, eau bleue profonde et lumineuse, monstro qui surfe dessus, falaises et arbres stylisés derrière. À viser pour : l'eau de la carte, l'attaque Surf / Vague, la balade en surf.
+
 ## PRIORITÉ 1 : CARTES VRAIMENT RÉUNIES
 ÉTAT (31/12 ~19h) : PUBLIÉ en v297 (main a8984fe) après 34/34 passages aller-retour + 20/20 cartes + aller-retour bâtiment OK.
 - Fait dans gfx.js : `WR` (une fiche par carte extérieure : groupe complet, état isolé `ctx`, position fixe par rapport à la carte courante), `loadMap0G` = générateur (construction en tranches, `TB()`), `recStep` (étapes build → npc → upload (initTexture + rendu 4×4 de chaque maillage) → compile), `wTick` (3 ms max par image, carte la plus proche d'abord, libération en tranches `WFREE`), `switchTo` (décale tout : groupes, persos, caméra ; PNJ renommés `id@carte`), `ghostMap` supprimé, portails une seule fois (carte au plus petit nom), horizon sans montagnes dans les voisines, sol peint PAR MORCEAUX 8×8 (`groundCanvasG` renvoie {TS, ch:[[cx,cy,cw,ch,canvas]]}), normales du relief calculées (pas de couture).
