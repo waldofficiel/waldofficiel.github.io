@@ -647,7 +647,7 @@ var GFX = (function () {
   }
   function setChar(id, x, y, dir, fr, hop) {
     var g = chars[id]; if (!g) return;
-    g.position.set(x + .5, hop || 0, y + .5);
+    g.position.set(x + .5, (hop || 0) + groundY(x + .5, y + .5), y + .5);
     if (g.userData.chibi) {
       var targ = [0, Math.PI, -Math.PI / 2, Math.PI / 2][dir], cur = g.userData.chibi.rotation.y, d = targ - cur;
       while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; g.userData.chibi.rotation.y = cur + d * Math.min(1, (clock - (g.userData.lt === undefined ? clock : g.userData.lt)) * 18 + .25);
@@ -741,7 +741,7 @@ var GFX = (function () {
   function penTick(dt) {
     for (var i = 0; i < PEN.length; i++) { var p = PEN[i], g = p.g, dx = p.tx - g.position.x, dz = p.tz - g.position.z, d = Math.hypot(dx, dz);
       p.ph += dt; if (p.wait > 0) { p.wait -= dt; if (p.wait <= 0) { p.tx = p.box[0] + Math.random() * (p.box[1] - p.box[0]); p.tz = p.box[2] + Math.random() * (p.box[3] - p.box[2]); } }
-      else if (d > .05) { var sp = Math.min(d, dt * 1.1); g.position.x += dx / d * sp; g.position.z += dz / d * sp; var ty = Math.atan2(dx, dz), dy = ty - g.rotation.y; while (dy > Math.PI) dy -= 6.283; while (dy < -Math.PI) dy += 6.283; g.rotation.y += dy * Math.min(1, dt * 6); p.mdl.position.y = Math.abs(Math.sin(p.ph * 9)) * .08; }
+      else if (d > .05) { var sp = Math.min(d, dt * 1.1); g.position.x += dx / d * sp; g.position.z += dz / d * sp; g.position.y = groundY(g.position.x, g.position.z); var ty = Math.atan2(dx, dz), dy = ty - g.rotation.y; while (dy > Math.PI) dy -= 6.283; while (dy < -Math.PI) dy += 6.283; g.rotation.y += dy * Math.min(1, dt * 6); p.mdl.position.y = Math.abs(Math.sin(p.ph * 9)) * .08; }
       else { p.wait = 1.5 + Math.random() * 3; p.mdl.position.y = 0; if (PEN.length === 2 && Math.random() < .5) { var o = PEN[1 - i].g.position; g.rotation.y = Math.atan2(o.x - g.position.x, o.z - g.position.z); } }
       if (p.rig) MON3D.anim(p.rig, p.ph, dt, 0); }
   }
@@ -940,13 +940,29 @@ var GFX = (function () {
     if (Math.abs(k - LBLEND) < .004 && !(k === 0 && LBLEND !== 0)) return; LBLEND = k;
     var L = mixL(LCUR, best && best.L, k); applyL(L, true);
     BASEL = [hemi.intensity, sun.intensity, world.fog ? world.fog.near : 0, world.fog ? world.fog.far : 0]; }
+  // ===== RELIEF DOUX DU SOL (dehors) : petites collines seulement sur l'herbe libre ; tout le reste (chemins, bâtiments, portes, eau, bords) reste à 0 =====
+  var GHM = null; // relief de la carte courante (pas des bandes voisines)
+  function reliefOf(m) { if (m.inside || m.dark || m.id === 'grotte' || /[?&]norelief/.test(location.search)) return null;
+    var W = m.w, H = m.h, OPEN = '.f', nz = vnoise(m.w * 3 + m.h * 17 + 5), C = new Float32Array((W + 1) * (H + 1)), any = 0;
+    function op(x, y) { if (x < 0 || y < 0 || x >= W || y >= H) return false; return OPEN.indexOf(m.rows[y][x]) >= 0; }
+    var bl = {}; (m.bld || []).forEach(function (b) { for (var yy = b.y - 1; yy <= b.y + b.h; yy++) for (var xx = b.x - 1; xx <= b.x + b.w; xx++) bl[xx + ',' + yy] = 1; });
+    (m.npcs || []).forEach(function (n) { bl[n.x + ',' + n.y] = 1; }); (m.warps || []).forEach(function (w) { bl[w.x + ',' + w.y] = 1; });
+    for (var y = 0; y <= H; y++) for (var x = 0; x <= W; x++) { var ok = op(x - 1, y - 1) && op(x, y - 1) && op(x - 1, y) && op(x, y) && !bl[(x - 1) + ',' + (y - 1)] && !bl[x + ',' + (y - 1)] && !bl[(x - 1) + ',' + y] && !bl[x + ',' + y];
+      if (ok) { var v = nz((x + GOX) * .28, (y + GOY) * .28); v = Math.max(0, v - .25) / .75; C[y * (W + 1) + x] = v * .42; if (v > 0) any = 1; } }
+    return any ? { C: C, W: W, H: H } : null; }
+  function reliefAt(R, x, z) { if (!R) return 0; if (x <= 0 || z <= 0 || x >= R.W || z >= R.H) return 0; var ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz; fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+    var W1 = R.W + 1, a = R.C[iz * W1 + ix], b = R.C[iz * W1 + ix + 1], c = R.C[(iz + 1) * W1 + ix], d = R.C[(iz + 1) * W1 + ix + 1]; return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz; }
+  function groundY(x, z) { return reliefAt(GHM, x, z); }
   function loadMap0(m, flags) { CURM = m;
     if (!GHOST) { mats.length = 0;
     if (mapG) { world.remove(mapG); mapG.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
     clearChars(); } removable = {}; waterMats = []; fires = []; doorArrows = []; slideDoors = []; PEN = []; SWAY = []; PETALS = null; SHAFTS = []; spinners = []; bldFade = []; flags3 = []; NIGHTM = []; TODS = null;
     mapG = new T.Group(); world.add(mapG);
     FL = flags; var gc = groundCanvas(m), gt = tex(gc, false); gt.anisotropy = 4;
-    var ground = new T.Mesh(new T.PlaneGeometry(m.w, m.h), new T.MeshLambertMaterial({ map: gt }));
+    var REL = reliefOf(m); if (!GHOST) GHM = REL; var gyL = function (x, z) { return reliefAt(REL, x, z); };
+    var gpg = REL ? new T.PlaneGeometry(m.w, m.h, m.w * 4, m.h * 4) : new T.PlaneGeometry(m.w, m.h);
+    if (REL) { var gpa = gpg.attributes.position; for (var gi = 0; gi < gpa.count; gi++) gpa.setZ(gi, gyL(gpa.getX(gi) + m.w / 2, m.h / 2 - gpa.getY(gi))); gpg.computeVertexNormals(); }
+    var ground = new T.Mesh(gpg, new T.MeshLambertMaterial({ map: gt }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(m.w / 2, 0, m.h / 2); ground.receiveShadow = true; mapG.add(ground);
     // bordure autour de la carte (pas de vide noir)
     if (!m.inside && !GHOST) { var rk0 = m.id === 'grotte' ? 'cave' : (m.tox && !flags.fin) ? 'ash' : m.biome === 'desert' ? 'sand' : 'grass', rtx = tex(ART.tile(rk0, 0), false); rtx.wrapS = rtx.wrapT = T.RepeatWrapping; rtx.repeat.set(m.w + 60, m.h + 60); var ring = new T.Mesh(new T.PlaneGeometry(m.w + 60, m.h + 60), new T.MeshLambertMaterial({ map: rtx, color: 0xd8d8d8 })); ring.rotation.x = -Math.PI / 2; ring.position.set(m.w / 2, -.02, m.h / 2); mapG.add(ring); }
@@ -1078,7 +1094,7 @@ var GFX = (function () {
       if (fp.length) { var FC = [0xff5a8a, 0xffd040, 0xffffff, 0xb070ff, 0xff8a40, 0x5ad0ff], nf = fp.length / 3;
         var pg = new T.SphereGeometry(.105, 8, 5); pg.scale(1, .42, 1); pg.translate(0, .36, 0); var stg = new T.CylinderGeometry(.014, .018, .36, 4); stg.translate(0, .18, 0);
         var pim = new T.InstancedMesh(pg, windify(new T.MeshLambertMaterial({ color: 0xffffff }), .5), nf), sim = new T.InstancedMesh(stg, windify(new T.MeshLambertMaterial({ color: 0x3a8a3a }), .5), nf), mm2 = new T.Matrix4(), cc = new T.Color();
-        for (var fi = 0; fi < nf; fi++) { var fs = .8 + (fi % 4) * .15; mm2.makeScale(fs, fs, fs); mm2.setPosition(fp[fi * 3], 0, fp[fi * 3 + 1]); pim.setMatrixAt(fi, mm2); sim.setMatrixAt(fi, mm2); cc.setHex(FC[fp[fi * 3 + 2] % 6]); pim.setColorAt(fi, cc); }
+        for (var fi = 0; fi < nf; fi++) { var fs = .8 + (fi % 4) * .15; mm2.makeScale(fs, fs, fs); mm2.setPosition(fp[fi * 3], gyL(fp[fi * 3], fp[fi * 3 + 1]), fp[fi * 3 + 1]); pim.setMatrixAt(fi, mm2); sim.setMatrixAt(fi, mm2); cc.setHex(FC[fp[fi * 3 + 2] % 6]); pim.setColorAt(fi, cc); }
         pim.instanceColor.needsUpdate = true; mapG.add(pim); mapG.add(sim); }
       // TAPIS D'HERBE COURTE (comme dans les remakes : l'herbe a du volume partout, pas seulement dans les hautes herbes) + bords de chemin adoucis + cailloux
       try { if (m.biome !== 'desert' && m.biome !== 'snow') { var per2 = GQ === 0 ? 2 : GQ === 1 ? 5 : 9, gl2 = [], pb = [], G2 = function (x, y) { return y >= 0 && y < m.h && x >= 0 && x < m.w ? m.rows[y][x] : '#'; };
@@ -1089,7 +1105,7 @@ var GFX = (function () {
         var pal2 = m.tox ? [0x2a2040, 0x4a3a60, 0x7a6a90] : [0x3a8a2a, 0x5cb040, 0xa8e070];
         var gcl = [grassClumpGeo(pal2, 6, 21), grassClumpGeo(pal2, 5, 22)], M3 = new T.Matrix4(), q3 = new T.Quaternion(), up3 = new T.Vector3(0, 1, 0), v3 = new T.Vector3(), s3 = new T.Vector3();
         [0, 1].forEach(function (vi) { var idx = []; for (var a = 0; a < gl2.length; a += 4) if ((a / 4) % 2 === vi) idx.push(a); if (!idx.length) return; var im3 = new T.InstancedMesh(gcl[vi], grassMat(), idx.length);
-          idx.forEach(function (a, i) { q3.setFromAxisAngle(up3, gl2[a + 3]); s3.set(gl2[a + 2] * 2.4, gl2[a + 2], gl2[a + 2] * 2.4); v3.set(gl2[a], 0, gl2[a + 1]); M3.compose(v3, q3, s3); im3.setMatrixAt(i, M3); });
+          idx.forEach(function (a, i) { q3.setFromAxisAngle(up3, gl2[a + 3]); s3.set(gl2[a + 2] * 2.4, gl2[a + 2], gl2[a + 2] * 2.4); v3.set(gl2[a], gyL(gl2[a], gl2[a + 1]), gl2[a + 1]); M3.compose(v3, q3, s3); im3.setMatrixAt(i, M3); });
           im3.userData.shared = true; im3.receiveShadow = true; mapG.add(im3); });
         if (pb.length) { var pgm = new T.DodecahedronGeometry(1, 0); pgm.scale(1, .45, 1); var pim2 = new T.InstancedMesh(pgm, new T.MeshLambertMaterial({ color: 0xffffff }), pb.length / 3), c3 = new T.Color();
           for (var b3 = 0; b3 < pb.length; b3 += 3) { var r3 = pb[b3 + 2]; q3.setFromAxisAngle(up3, b3); s3.set(r3, r3, r3 * 1.2); v3.set(pb[b3], r3 * .2, pb[b3 + 1]); M3.compose(v3, q3, s3); pim2.setMatrixAt(b3 / 3, M3); c3.setHex([0x9a8a78, 0x7a6a5a, 0xb8a890][b3 % 3]); pim2.setColorAt(b3 / 3, c3); }
