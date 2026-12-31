@@ -108,6 +108,30 @@ def folded_wing(sd, S_, E_, W_, sc, prim, sec, cov, cov2, nprim=9, nsec=8):
             cc = cov if row < 2 else cov2
             feather(base, d, (sd, .2, .1), (.13 + row * .06) * sc, .06 * sc, cc[0], cc[1], None, bend=.1)
 
+def snapS(M, p, n, lift=.012, far=.4, maxd=.16):  # projette un point sur la surface du corps LA PLUS PROCHE (le long de la normale, dans les deux sens)
+    p = V(p); n = V(n).normalized(); best = None
+    for o in getattr(M, 'done_objs', []):
+        for sgn in (1, -1):
+            org = p + n * far * sgn; dd = -n * sgn; ok, loc, nor, idx = o.ray_cast(G(*org), G(*dd) - G(0, 0, 0))
+            if ok:
+                q = V(J(loc)); nq = V(J(nor)).normalized()
+                if nq.dot(n) < .2: continue
+                if (q - p).length < maxd and (best is None or (q - p).length < (best[0] - p).length): best = (q, nq)
+    if not best: return p, n
+    return best[0] + best[1] * lift, best[1]
+def coatS(M, c, r, rx, th0, th1, ph0, ph1, rows, cols, L, w, c0, c1, c2=None, back=False, seed=1, maxd=.16):  # comme coat, mais chaque plume part de la VRAIE peau
+    rnd = random.Random(seed)
+    for i in range(rows):
+        th = th0 + (th1 - th0) * i / max(1, rows - 1); nc = max(2, round(cols * math.sin(th)))
+        for j in range(nc):
+            ph = ph0 + (ph1 - ph0) * (j + (i % 2) * .5) / nc
+            if ph > ph1: continue
+            p, n = ell_pt(c, r, rx, th, ph); p2, _ = ell_pt(c, r, rx, th + .05, ph); d = (p2 - p)
+            if back: d = V((0, -.35, -1))
+            q, nn = snapS(M, p, n, maxd=maxd)
+            d = (V(d) - nn * V(d).dot(nn)).normalized()   # la plume reste couchée sur la peau
+            k = 1 + (rnd.random() - .5) * .2
+            feather(q, d, nn, L * k, w * k, c0, c1, c2, bend=.12)
 def build2(st):
     M = Mon(st, seed=st); b = M.bone
     BR = lin('#9a6a3a'); BR2 = lin('#6a4224'); CRE = lin('#fff0d0'); CRE2 = lin('#f0d8a8'); OR = lin('#ffa020'); WH = lin('#fbfaf6'); DK = lin('#3a2414')
@@ -151,10 +175,10 @@ def build2(st):
         return c
     M.body('b', pc, voxel=.012, smooth=8, target=9000)
     rx = math.radians(-30)
-    coat(CH, (CHR[0] * 1.0, CHR[1] * 1.0, CHR[2] * 1.0), rx, .55, 2.3, -1.05, 1.05, 8, 9, .12 * k, .048 * k, CRE2, CRE, seed=1)
-    coat(BK, (.29 * k, .26 * k, .31 * k), math.radians(-20), .25, 2.2, 2.2, 4.1, 6, 8, .14 * k, .055 * k, BR, BR2, back=True, seed=2)
-    coat((0, HC[1] - HR[1] * .9, HC[2] - .06 * k), (.2 * k, .17 * k, .2 * k), 0, 1.3, 2.6, -3.1, 3.1, 3, 12, .12 * k, .045 * k, hcol, WH if A else BR2, seed=7)
-    for sd in (-1, 1): coat((sd * .13 * k, leg_y + (.14 if A else .1) * k, .06 * k), ((.15 if A else .12) * k, (.18 if A else .14) * k, (.15 if A else .13) * k), 0, .9, 2.7, -3.1, 3.1, 3, 9, .1 * k, .04 * k, BR, BR2 if A else CRE2, seed=8 + sd)
+    coatS(M, CH, (CHR[0] * 1.0, CHR[1] * 1.0, CHR[2] * 1.0), rx, .55, 2.3, -1.05, 1.05, 8, 9, .12 * k, .048 * k, CRE2, CRE, seed=1)
+    coatS(M, BK, (.29 * k, .26 * k, .31 * k), math.radians(-20), .25, 2.2, 2.2, 4.1, 6, 8, .14 * k, .055 * k, BR, BR2, back=True, seed=2)
+    coatS(M, (0, HC[1] - HR[1] * .9, HC[2] - .06 * k), (.2 * k, .17 * k, .2 * k), 0, 1.3, 2.6, -3.1, 3.1, 3, 12, .12 * k, .045 * k, hcol, WH if A else BR2, seed=7, maxd=.04)
+    for sd in (-1, 1): coatS(M, (sd * .13 * k, leg_y + (.14 if A else .1) * k, .06 * k), ((.15 if A else .12) * k, (.18 if A else .14) * k, (.15 if A else .13) * k), 0, .9, 2.7, -3.1, 3.1, 3, 9, .1 * k, .04 * k, BR, BR2 if A else CRE2, seed=8 + sd, maxd=.05)
     bf = feather_mesh('bodyF', .006); XW(M, bf, 'feaB', None, ['root', 'chest', 'neck', 'leg1L', 'leg1R'], sig=.05)
     for sd, n in ((-1, 'L'), (1, 'R')):
         S_, E_, W_ = sh[sd]
@@ -174,7 +198,7 @@ def build2(st):
             a = (q - 4) * .3; feather(tuple(onE(HC, HR, 180 + a * 22, 10, -.01)[0]), (math.sin(a) * .5, -.3, -1), (0, 1, 0), .2 * k, .05 * k, WH, lin('#e8e4dc'), None, bend=.1)
         hf = feather_mesh('headF', .006); XW(M, hf, 'feaB', None, ['head', 'neck'], sig=.05)
     if A: M.eye(HC, HR, 44, 14, (.05 * k, .04 * k, .035 * k), sink=.3, lid=.3, lidcol=lin('#f4f0e8'), tilt=16)
-    else: M.eye(HC, HR, 36, 12, (.08, .085, .05), sink=.3, lid=.1, lidcol=BR)
+    else: M.eye(HC, HR, 36, 12, (.08, .085, .05), sink=.3, lid=.34, lidcol=BR, tilt=8)
     bp, bn = onE(HC, HR, 0, -6 if A else -10, -.02)
     if A:
         M.X(cone('beak', tuple(bp + V((0, .03, -.02))), tuple(bp + V((0, -.14 * k, .15 * k))), .11 * k, bend=(0, .04, .12)), 'beak', lin('#ffc030'), 'head')
@@ -185,8 +209,16 @@ def build2(st):
         M.X(cone('beakl', tuple(bp + V((0, -.05, -.02))), tuple(bp + V((0, -.07, .1))), .045), 'beak', lin('#e07a10'), 'head')
         nkc = (0, HC[1] - HR[1] * .95, HC[2] - .03)
         M.X(tor('scarf', nkc, .19, .06, (0, 1, .3)), 'cloth', lin('#e02a3a'), 'neck')
-        sc = skin('scarf2', [(.1, nkc[1] - .02, nkc[2] - .17), (.24, nkc[1] - .1, nkc[2] - .42), (.36, nkc[1] - .05, nkc[2] - .66), (.42, nkc[1] - .14, nkc[2] - .86)], [(.075, .016), (.07, .016), (.06, .014), (.045, .012)], sub=1)
-        XW(M, sc, 'cloth', lin('#e02a3a'), ['neck', 'chest'])
+        RB = []
+        for sdr, off in ((1, .03),):
+            vs = []; fs = []; NR = 7
+            for i in range(NR + 1):
+                t = i / NR; y = nkc[1] - .02 - t * .42; x = off + sdr * .05 * t
+                q, nn = snapS(M, (x, y, -.3), (x * .3, .15, -1), lift=.02, far=.6, maxd=.5); side = V((1, 0, 0)) * (.055 - .015 * t)
+                vs += [G(*(q - side)), G(*(q + side))]
+                if i: a0 = (i - 1) * 2; fs.append((a0, a0 + 1, a0 + 3, a0 + 2))
+            o = mesh_obj('rib%d' % sdr, vs, fs); so = o.modifiers.new('so', 'SOLIDIFY'); so.thickness = .012; apply_all(o); RB.append(o)
+        XW(M, join(RB, 'scarf2'), 'cloth', lin('#e02a3a'), ['neck', 'chest'])
     LG = []
     for sd in (-1, 1):
         x0 = sd * .14 * k; tw_ = (.05 if not A else .045) * k
