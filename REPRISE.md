@@ -11,7 +11,8 @@ Fait le 31/12 avant 15h47 :
 - [x] v301 Séisme : faille + dalles qui se soulèvent ; Blizzard : neige + cristaux qui emprisonnent (captures regardées)
 - [x] v302 Optimisation téléphones : monstros 15× plus rapides à créer (LITE), résolution automatique, ×1,5 max en Minimum (mesuré 3 980 → 267 ms pour 12 monstros)
 - [ ] Optimisation suite : carte (herbe, forêts) sur téléphone faible
-- [ ] Autres familles : beam (rayons), psy, ombre, dragon, plante, poison, combat
+- [x] v303 Rayons puissants (beamStrike)
+- [ ] Autres familles : psy, ombre, dragon, plante, poison, combat, tornade, météores
 - [ ] Vague plus épaisse avec un vrai creux sous le rouleau
 
 ## RÉFÉRENCE VISUELLE (31/12 18h18) : outils/monstro-refs/ref_surf_vague.jpg

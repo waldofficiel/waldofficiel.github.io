@@ -2065,9 +2065,32 @@ var GFX = (function () {
         im.opacity = g * .85; cry.forEach(function (m, i) { var e = Math.min(1, Math.max(0, g * 1.4 - i * .03)); m.scale.setScalar(Math.max(.01, e)); });
         if (!brk && k > .78) { brk = true; bflash(.25); camShake = Math.max(camShake || 0, .5); cry.forEach(function (m) { emit(m.position.x, m.position.y + .3, m.position.z, 0xd8f6ff, 8, 4, .7, 7, .5, .6); m.visible = false; }); ring(c.x, gy + .3, c.z, 0xc8f0ff, 4.5 * hd); } })
       .then(function () { cry.forEach(function (m) { battle.remove(m); m.geometry.dispose(); }); im.dispose(); bfxKill(L); shotOff(false); }); }
+  // RAYON PUISSANT (Hyper Rayon, Lance-Soleil, Laser Glace, Canon à Eau…) : l'énergie est aspirée vers la gueule, puis un rayon épais à cœur blanc qui ondule et spirale traverse le terrain et explose sur la cible
+  var FS_BEAM = 'uniform float uL; void main(){ float y = vU.y, r = 1. - abs(dot(normalize(vN), vec3(0., 0., 1.))); float f = fb(vec3(vU.x * 6., y * 14. - uT * 22., uT)); float core = smoothstep(.45, 0., r + (f - .5) * .25); float halo = smoothstep(1., .2, r);' +
+    ' float sp = pow(max(0., sin(y * 60. - uT * 40. + vU.x * 12.6)), 8.) * halo; float front = smoothstep(uL + .03, uL - .02, y); float core2 = smoothstep(.3, 0., r); vec3 c = mix(uC * 1.1, vec3(1.), core2 * .9) + uC2 * sp * .2; float a = (pow(halo, 2.) * (.1 + f * .25) + core * .9 + sp * .1) * front * (1. - uK); gl_FragColor = vec4(c, min(1., a)); }';
+  function beamStrike(ab, db, sz, col, side) {
+    var at = sideSpr(side === 'foe' ? 'foe' : 'me'), ha = (at && at.userData.hh) || 1, L = [];
+    var d = new T.Vector3(db.x - ab.x, 0, db.z - ab.z), dl = d.length() || 1; d.divideScalar(dl);
+    var mo = new T.Vector3(ab.x + d.x * .45, ab.y + ha * .25, ab.z + d.z * .45 + .2), tg = new T.Vector3(db.x, db.y + .1, db.z + .25), len = mo.distanceTo(tg) + .6;
+    var g = G('fxbeam2', function () { var q = new T.CylinderGeometry(1, 1, 1, 32, 40, true); q.translate(0, .5, 0); q.rotateX(Math.PI / 2); q.userData.keep = 1; return q; });
+    var c2 = new T.Color(col).offsetHSL(.08, 0, .1).getHex(), bm = bfxAdd(g, bfxMat(FS_BEAM, col, c2), mo.x, mo.y, mo.z); bm.material.uniforms.uL = { value: 0 }; bm.lookAt(tg); L.push(bm);
+    var orb = fxSpr('glow', col, mo.x, mo.y, mo.z + .2, 0), orbW = fxSpr('glow', 0xffffff, mo.x, mo.y, mo.z + .25, 0); L.push(orb, orbW);
+    var mid = new T.Vector3().lerpVectors(mo, tg, .5), sideV = new T.Vector3(-d.z, 0, d.x); if (sideV.z < 0) sideV.negate();
+    shot(mid.clone().add(sideV.multiplyScalar(6.5 + dl * .4)).add(new T.Vector3(0, 1.4, 0)), mid, true, 9);
+    var R0 = .3 * sz, hit = false, lk = 0;
+    return tw(1.8, function (k) { var dk = Math.max(0, k - lk); lk = k; var rate = Math.min(1, dk * 45);
+        var ch = Math.min(1, k / .35), on = k < .35 ? 0 : k < .85 ? 1 : Math.max(0, 1 - (k - .85) * 6.6);
+        orb.scale.setScalar((.4 + ch * 1.6) * sz * (1 + Math.sin(k * 80) * .12)); orb.material.opacity = Math.min(1, ch + on) * (k > .85 ? on : 1); orbW.scale.setScalar(ch * .8 * sz); orbW.material.opacity = orb.material.opacity;
+        if (k < .35) { for (var q = 0; q < 3; q++) { if (R() > rate) continue; var a = R() * 6.28, b = R() * 3.14, r = 1.6 * sz; var px = mo.x + Math.cos(a) * Math.sin(b) * r, py = mo.y + Math.cos(b) * r, pz = mo.z + Math.sin(a) * Math.sin(b) * r; var p = emit(px, py, pz, R() < .5 ? 0xffffff : col, 1, 0, .3, 0, 0, .35); } camShake = Math.max(camShake || 0, .05 * ch); }
+        var reach = Math.min(1, Math.max(0, (k - .35) * 6)); bm.material.uniforms.uL.value = reach * 1.04; bm.material.uniforms.uT.value = k * 2; bm.material.uniforms.uK.value = 1 - on;
+        var w = R0 * (1 + Math.sin(k * 70) * .08) * (k > .85 ? on : 1); bm.scale.set(w * 2.2, w * 2.2, len); bm.visible = k >= .35;
+        if (on > .1) { camShake = Math.max(camShake || 0, .12); if (reach >= 1 && R() < rate) emit(tg.x, tg.y, tg.z, R() < .5 ? 0xffffff : col, 6, 5, .45, 0, .6, .5); }
+        if (!hit && reach >= 1) { hit = true; bflash(.22); camShake = Math.max(camShake || 0, .45); bfxBall(tg, col, 0xffffff, 1.3 * sz, .9); ring(tg.x, tg.y - .8, tg.z, col, 4 * sz); } })
+      .then(function () { fxGone(L.filter(function (o) { return o.isSprite; })); bfxKill(L.filter(function (o) { return !o.isSprite; })); shotOff(false); }); }
   function famFx(f, col, sz, side, ab, db) {
     sz = sz * 1.7; var tg = db, L = [], dir = new T.Vector3().subVectors(db, ab), V = new T.Vector3(), up = 2.2 * sz;
     function ph(d, fn) { return tw(d, fn).then(function () { fxGone(L); L = []; }); }
+    if (f === 'beam' && sz >= 2.2) return beamStrike(ab, db, sz / 1.7, col, side);
     if (f === 'beam') { var bm = new T.Mesh(G('fxbeam', function () { var g = new T.CylinderGeometry(1, 1, 1, 14, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, .5); return g; }), new T.MeshBasicMaterial({ color: col, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); bm.position.set(ab.x, ab.y + .2, ab.z); bm.lookAt(db.x, db.y, db.z); battle.add(bm); L.push(bm); var core = fxSpr('glow', col, db.x, db.y, db.z + .4, 2.4 * sz); L.push(core);
       return ph(.6, function (k) { var len = ab.distanceTo(db) * Math.min(1, k * 4); bm.scale.set(.18 * sz * (1 + Math.sin(k * 60) * .15), .18 * sz * (1 + Math.sin(k * 60) * .15), len); bm.material.opacity = k < .8 ? .85 : (1 - k) * 4; core.scale.setScalar((1.5 + Math.sin(k * 40) * .4) * sz * Math.min(1, k * 3)); if (k > .25) emit(db.x, db.y, db.z + .4, col, 4, 3, .4, 0, .4, .8); var t2 = (k * 3) % 1; V.lerpVectors(ab, db, t2); var a2 = k * 40; emit(V.x + Math.cos(a2) * .35 * sz, V.y + Math.sin(a2) * .35 * sz, V.z + .3, 0xffffff, 2, .2, .3, 0, 0, .5); }); }
     if (f === 'bolt' && sz >= 2.2) return thunderStrike(ab, db, sz / 1.7, col, side);
