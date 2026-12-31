@@ -1,12 +1,47 @@
+# ⚠⚠ ORDRE DE TRAVAIL (demandes du 31/12, 15h18-15h31) — ne cocher qu'après test réussi ET résultat regardé
+
+Fait le 31/12 avant 15h47 :
+- [x] Launcher : chaque jeu a sa version et son état de mise à jour dans la bibliothèque (Monstro ne touche plus Wald Royal) — commits 98cd7b3, 846ace8 (testé avec appli simulée : carte Monstro « Mise à jour… 40 % », Wald Royal « Version 180 · à jour »)
+- [x] v296 : cheveux qui passaient à travers les casquettes des chibis, bandeau découpé dans la forme des cheveux, bords arrondis pour TOUS les sols (plus de carrés d'herbe), Cendreville : falaises et sol extérieur en cendre/roche (captures regardées, allmaps 20/20, passages 34/34)
+
+## PRIORITÉ 1 : CARTES VRAIMENT RÉUNIES
+Mesures v294 : ville3→route4 393 ms au 1er passage, 72-79 ensuite ; ville4→route5 364 ms puis 53-57. Saut d'une case (enterMap avec P.moving = 0 puis follow snap). ghostMap = copie décorative 14 cases ; loadMap détruit/reconstruit tout.
+- [ ] Chaque carte extérieure = un THREE.Group complet construit une fois, à sa position fixe dans le monde (m.edge, dx, dy). Supprimer ghostMap.
+- [ ] Passer la limite ne construit ni ne détruit RIEN : seule la carte logique change (MAP, S.map, coordonnées, PNJ actifs, rencontres, musique).
+- [ ] Le pas qui traverse = pas NORMAL (animation, vitesse, course gardées), aucun snap de caméra entre cartes extérieures.
+- [ ] Préparation EN MARCHANT par tranches de 4 ms max par image ; sol peint par morceaux ou dans un Worker.
+- [ ] Shaders précompilés et textures envoyées au GPU à l'avance, morceau par morceau.
+- [ ] PNJ, dresseurs et objets des voisines visibles avant d'entrer.
+- [ ] État isolé par carte ; garder la carte courante + voisines, libérer les autres petit à petit, jamais pendant un passage.
+- [ ] Fondu au noir seulement pour grottes, bâtiments, arènes, tour, Ligue.
+- [ ] TEST en courant sans s'arrêter, tous les passages, 2 sens, 1er passage compris : aucune image > 16 ms de calcul, même CPU ralenti ×4, aucun saut de caméra. Donner temps avant/après.
+
+## PRIORITÉ 2 : ASPECT DES 103 MONSTROS (Blender : /opt/bpyenv OK, bpy 5.3.1 ; scripts outils/monstro-blender/)
+- [ ] Spectrouille (45) : chapeau d'un seul bloc posé SUR la tête (plus de violet entre bord et haut), cape attachée au cou qui tombe dans le dos (plus de boule rouge/noire). Puis contam.py → 97.
+- [ ] Piafou : plumes du poitrail et de l'aile décollées, regard trop fixe.
+- [ ] Captures des 103 : face, dos, 2 côtés, 3/4, repos + plusieurs moments d'attaque, VRAIE caméra de combat (côté joueur ET ennemi) + fiche.
+- [ ] Test auto : chaque accessoire, sur toutes les images d'animation : profondeur traversée par le corps + distance à la peau, alerte si hors normes.
+- [ ] REGARDER chaque planche une par une. Corriger à la source (scripts Blender : forme, position, os, poids), réexporter, relancer contam.py.
+- [ ] Refaire les captures après. Tableau n° / nom / problème / corrigé, avant/après. Jamais « vérifié » sans capture.
+- [ ] Mode tactile en combat : croix et boutons cachent nom des attaques, PV, efficacité → déplacer cadres ou boutons.
+- [ ] Sable du décor de combat trop blanc/jaune : baisser la lumière, redonner de la matière.
+
+## PRIORITÉ 3 : DRESSEURS EN COMBAT (Blender)
+- [ ] Bonnet refait dans Blender (maille tricotée, revers, épouse le crâne jusqu'au front/haut des oreilles, cheveux visibles, pompon en laine seulement si ça va). Plus de demi-sphère + tore + boule.
+- [ ] Persos : pilote (vrai casque d'aviateur en cuir, lunettes, écharpe blanche comme sur la carte), kid3, gym7 Nieve, tout look hatK 'beanie'.
+- [ ] Vérifier TOUS les chapeaux/accessoires de TOUS les dresseurs : casquette, casque, couronne, paille, sombrero, béret, bandeau, lunettes, écharpe, cape, sac — rien d'énorme, qui flotte, traverse ou manque par rapport à la carte.
+- [ ] Perso de combat reconnaissable : même tenue, couleurs, accessoires que sur la carte.
+- [ ] Lumière trop forte (visage/vêtements brûlés en jaune) : baisser, couleurs naturelles.
+- [ ] Pose et regard : regarde la caméra ou l'adversaire (pas par terre), pose qui a du caractère.
+- [ ] Planche de tous les dresseurs (visage + corps entier, face + profil), regardée une par une, avant/après montrée.
+- [ ] Chaque dresseur UNIQUE (silhouette, tenue, coiffure, accessoires, visage).
+- RÈGLE : plus jamais d'accessoire fait de boules, anneaux ou cylindres posés sur un perso.
+
 # REPRISE — Refonte du monde Monstro (travail de nuit en autonomie, 31/12/2026)
 
 Branche de travail : `refonte-monde`. Sauvegarde avant refonte : branche `sauvegarde-v279` (= main au moment du départ, v279).
 Revenir à la version d'avant : `git checkout main && git reset --hard sauvegarde-v279 && git push -f github main` (seulement si main est cassé).
 Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegarde.
-
-## ⚠ PRIORITÉ N°1 (demande du 31/12 15h18)
-- [ ] DRESSEURS ADVERSES EN 3D (sbires, champions, Conseil, Roi, rival, dresseurs des routes) : les refaire DANS BLENDER (bpy dans /opt/bpyenv), chacun UNIQUE (silhouette, tenue, coiffure, accessoires, visage), pour le gros plan du début, le lancer de ball et quand ils restent derrière leur monstro. Remplacer le corps Quaternius commun recoloré.
-- [x] Launcher : plus de « mise à jour de Wald Royal » quand ce sont des fichiers communs qui changent (fait 15h20, commit 98cd7b3).
 
 ## Où se trouve le code
 - Le jeu : `jeu/monstro.html` + `jeu/monstro/*.js` (gfx.js = rendu du monde et des combats, maps.js, region2.js, main.js, fin.js…).
