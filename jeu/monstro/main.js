@@ -278,7 +278,7 @@ async function legendEvent(n) {
 }
 // ------------------------------------------------------------ boucle principale
 var cvGL, cvUI;
-var FERR = 0;
+var FERR = 0, BATCLS = false;
 function frame(now) { try { frame0(now); } catch (e) { if (FERR++ < 5) console.warn('image', e); } requestAnimationFrame(frame); }
 function frame0(now) {
   var dt = Math.min(.05, (now - LASTT) / 1000 || .016); LASTT = now;
@@ -290,6 +290,7 @@ function frame0(now) {
     worldUpdate(dt); updateChars(dt);
   } else UI.input();
   if (STATE === 'title') { drawTitle(dt); try { GFX.warm(); } catch (e) { } }
+  var inB = !!window.BB || STATE === 'battle'; if (inB !== BATCLS) { BATCLS = inB; document.documentElement.classList.toggle('bat', inB); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 30); }
   GFX.render(dt);
   UI.draw(dt);
   var fv = GFX.flashV(); if (fv > .01) { var cx = UI.ctx(); cx.fillStyle = 'rgba(255,255,255,' + Math.min(1, fv) + ')'; cx.fillRect(-107, 0, 854, 480); }

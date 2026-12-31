@@ -96,6 +96,7 @@ var GFX = (function () {
   function groundCanvas(m) { var it = groundCanvasG(m), r; do { r = it.next(); } while (!r.done); return r.value; }
   function* groundCanvasG(m) {
     var TS = m.inside ? 32 : Math.max(32, Math.min(GQ === 0 ? 64 : 96, Math.floor(4096 / Math.max(m.w, m.h)))); if (m.ghost) TS = Math.max(24, Math.floor(TS * .55)); TS = TS, c = ART.cv(m.w * TS, m.h * TS), x = c.getContext('2d'), KD = [], PATS = {};
+    if (TB()) yield 'sol-canevas';
     function pat(k) { if (PATS[k]) return PATS[k]; var src = ART.tile(k, 0), p = x.createPattern(src, 'repeat'); try { p.setTransform(new DOMMatrix().scale(TS * 2 / src.width)); } catch (e) { } return (PATS[k] = p); }
     for (var y = 0; y < m.h; y++) for (var i = 0; i < m.w; i++) {
       if (TB()) yield 'sol-cases'; var t = m.rows[y][i], k;
@@ -715,7 +716,7 @@ var GFX = (function () {
     g.visible = true;
   }
   function hideChar(id) { if (chars[id]) chars[id].visible = false; }
-  function clearChars() { for (var k in chars) { world.remove(chars[k]); } chars = {}; }
+  function clearChars() { for (var k in chars) { if (chars[k].userData.nb) continue; world.remove(chars[k]); delete chars[k]; } }   /* les PNJ des cartes voisines (gardées en mémoire) restent */
   // EAU comme dans les remakes : une seule surface lisse, bords arrondis (champ de distance flouté), couleur profonde au milieu,
   // turquoise vers le bord (on voit le sable), écume qui bouge sur la berge, vaguelettes, reflet du ciel et éclats de soleil.
   function waterSurf(m) {
@@ -1001,7 +1002,10 @@ var GFX = (function () {
     ctxSet(c); waterMats = cat('waterMats'); fires = cat('fires'); SWAY = cat('SWAY'); spinners = cat('spinners'); flags3 = cat('flags3'); NIGHTM = cat('NIGHTM'); SHAFTS = cat('SHAFTS');
     L.forEach(function (r) { if (r !== WCUR && r.ctx.PETALS) r.ctx.PETALS.visible = false; }); if (c.PETALS) c.PETALS.visible = true;
     if (TODS) NIGHTM.forEach(function (mm) { mm.emissive.setRGB(TODS.win, TODS.win * .9, TODS.win * .8); }); }
-  function freeRec(rec) { if (!rec) return; if (rec.g) { world.remove(rec.g); rec.g.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
+  function freeRec(rec, until) { if (!rec) return true; if (until !== undefined) { // libération par petits morceaux
+      if (!rec.fq) { rec.fq = []; if (rec.g) { world.remove(rec.g); rec.g.traverse(function (o) { if (o.geometry && !o.userData.shared) rec.fq.push(o.geometry); }); } }
+      while (rec.fq.length && performance.now() < until) rec.fq.pop().dispose(); if (rec.fq.length) return false; rec.g = null; }
+    if (rec.g) { world.remove(rec.g); rec.g.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
     for (var k in chars) if (chars[k].userData.nb && chars[k].userData.nb.rec === rec.id) { world.remove(chars[k]); delete chars[k]; }
     delete WR[rec.id]; }
   // place les cartes gardées par rapport à la carte courante ; prépare les voisines manquantes ; libère (plus tard) les autres
@@ -1016,7 +1020,7 @@ var GFX = (function () {
   var TWARM = ['grass', 'flowers', 'path', 'sand', 'ash', 'snow', 'cave'], TWI = 0;
   function wTick() { if (!WCUR || WCUR.hidden) return; var t0 = performance.now(), until = t0 + 4;
     if (TWI < TWARM.length) { try { ART.tile(TWARM[TWI], 0); } catch (e) { } TWI++; WLAST = ['texture', TWARM[TWI - 1]]; return; }
-    if (WFREE.length && !(window.P && P.moving && P.k < .15)) { var k = WFREE.shift(); WLAST = [k, 'libere']; if (WR[k] && WR[k] !== WCUR) freeRec(WR[k]); }
+    if (WFREE.length && !(window.P && P.moving && P.k < .15)) { var k = WFREE[0]; WLAST = [k, 'libere']; if (!WR[k] || WR[k] === WCUR || freeRec(WR[k], until)) WFREE.shift(); }
     else { var todo = Object.keys(WR).map(function (k) { return WR[k]; }).filter(function (r) { return r.stage !== 'ready' && !r.hidden; });
       if (todo.length) { // la plus proche du joueur d'abord
         var px = camT.x, pz = camT.z; todo.sort(function (a, b) { function d(r) { var cx = r.pos.x + r.m.w / 2, cz = r.pos.z + r.m.h / 2; return Math.hypot(cx - px, cz - pz); } return d(a) - d(b); });
@@ -1404,12 +1408,12 @@ var GFX = (function () {
   // sol de combat peint : brins d'herbe, taches de couleur, petits cailloux (ou sable, neige, roche selon la zone)
   var GTX = {};
   function groundTex(kind) { if (GTX[kind]) return GTX[kind]; var c = ART.cv(512, 512), x = c.getContext('2d'), r = 11, R = function () { r = (r * 16807) % 2147483647; return r / 2147483647; };
-    var P = { route: ['#5aa84a', '#4a9a3e', '#78c060', '#3a8030'], forest: ['#3a7a38', '#2f6a30', '#5a9a48', '#244f24'], desert: ['#d8b070', '#c89a5a', '#ecca8a', '#b08048'], beach: ['#e8d8a0', '#d8c488', '#f8ecc0', '#c0a870'], snow: ['#eef4fa', '#dce8f4', '#ffffff', '#c4d4e8'], cave: ['#5a4a40', '#4a3e36', '#6e5e50', '#3a302a'], ash: ['#6a5a54', '#5a4a44', '#8a766a', '#3a2e2a'], nox: ['#4a3a58', '#3a2e48', '#5e4a70', '#2a2034'], water: ['#4a90d8', '#3a80c8', '#6aaae8', '#2a6ab0'], tower: ['#3a2a58', '#2e2248', '#4a3a6a', '#201838'], legend: ['#2a1a30', '#22142a', '#3a2440', '#140a18'], gym: ['#8a7a64', '#7a6a56', '#9a8a74', '#5a4a3a'], palais: ['#a08a50', '#8a7444', '#b89e60', '#6a5430'] }[kind] || ['#5aa84a', '#4a9a3e', '#78c060', '#3a8030'];
+    var P = { route: ['#5aa84a', '#4a9a3e', '#78c060', '#3a8030'], forest: ['#3a7a38', '#2f6a30', '#5a9a48', '#244f24'], desert: ['#c0925c', '#a87c4a', '#d0a46c', '#8a6038'], beach: ['#cdb47e', '#b89c68', '#dcc48c', '#9c8052'], snow: ['#eef4fa', '#dce8f4', '#ffffff', '#c4d4e8'], cave: ['#5a4a40', '#4a3e36', '#6e5e50', '#3a302a'], ash: ['#6a5a54', '#5a4a44', '#8a766a', '#3a2e2a'], nox: ['#4a3a58', '#3a2e48', '#5e4a70', '#2a2034'], water: ['#4a90d8', '#3a80c8', '#6aaae8', '#2a6ab0'], tower: ['#3a2a58', '#2e2248', '#4a3a6a', '#201838'], legend: ['#2a1a30', '#22142a', '#3a2440', '#140a18'], gym: ['#8a7a64', '#7a6a56', '#9a8a74', '#5a4a3a'], palais: ['#a08a50', '#8a7444', '#b89e60', '#6a5430'] }[kind] || ['#5aa84a', '#4a9a3e', '#78c060', '#3a8030'];
     x.fillStyle = P[0]; x.fillRect(0, 0, 512, 512);
     for (var i = 0; i < 70; i++) { var g = x.createRadialGradient(R() * 512, R() * 512, 0, 0, 0, 1); var cx = R() * 512, cy = R() * 512, rr = 30 + R() * 70; var gr = x.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, (i % 2 ? P[1] : P[2]) + '99'); gr.addColorStop(1, P[0] + '00'); x.fillStyle = gr; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); }
     var grass = /route|forest|nox/.test(kind);
     if (grass) for (var b = 0; b < 2600; b++) { var bx = R() * 512, by = R() * 512, h = 5 + R() * 9, lean = (R() - .5) * 5; x.strokeStyle = R() < .5 ? P[2] : P[3]; x.globalAlpha = .55 + R() * .4; x.lineWidth = 1.4; x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(bx + lean * .3, by - h * .6, bx + lean, by - h); x.stroke(); }
-    else for (var d2 = 0; d2 < 1800; d2++) { x.fillStyle = R() < .5 ? P[2] : P[3]; x.globalAlpha = .25 + R() * .4; var ds = 1 + R() * 2.5; x.fillRect(R() * 512, R() * 512, ds, ds); }
+    else { for (var d2 = 0; d2 < 3200; d2++) { x.fillStyle = R() < .5 ? P[2] : P[3]; x.globalAlpha = .25 + R() * .45; var ds = 1 + R() * 2.5; x.fillRect(R() * 512, R() * 512, ds, ds); } /* matière du sable : rides et petites ombres */ if (/desert|beach/.test(kind)) for (var rd = 0; rd < 60; rd++) { var ry0 = R() * 512, rx0 = R() * 512; x.strokeStyle = 'rgba(70,40,10,.18)'; x.lineWidth = 2; x.globalAlpha = 1; x.beginPath(); x.moveTo(rx0, ry0); x.quadraticCurveTo(rx0 + 30, ry0 - 6 + R() * 12, rx0 + 60 + R() * 40, ry0 + (R() - .5) * 8); x.stroke(); } }
     x.globalAlpha = 1; for (var s2 = 0; s2 < 40; s2++) { var sx = R() * 512, sy = R() * 512, ss = 2 + R() * 4; x.fillStyle = 'rgba(0,0,0,.18)'; x.beginPath(); x.ellipse(sx + 1, sy + 1.5, ss, ss * .7, 0, 0, 7); x.fill(); x.fillStyle = grass ? '#b8b0a0' : P[2]; x.beginPath(); x.ellipse(sx, sy, ss, ss * .7, 0, 0, 7); x.fill(); }
     var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(9, 6); t.anisotropy = 4; t.encoding = T.sRGBEncoding; return (GTX[kind] = t); }
   // terrain de combat : butte de terre à bord de cailloux, dessus d'herbe peinte
@@ -1560,7 +1564,7 @@ var GFX = (function () {
     var gc = { route: 0x6cc058, forest: 0x3f8a40, cave: 0x5a4a40, nox: 0x4a3a58, tower: 0x4a3070, ash: 0x8a7a74, water: 0x4a90d8, gym: 0x6a6050, legend: 0x2a1a30, desert: 0xd8b070, beach: 0xe8d8a0, snow: 0xeef4fa, palais: 0x8a7040 }[kind] || 0x6cc058;
     BV = (BV + 1 + Math.floor(Math.random() * 2)) % 3; try { battleScen(kind, BV); } catch (e) { console.warn(e); }
     if (kind === 'gym' && GYMTH[MAP && MAP.id]) gc = new T.Color(GYMTH[MAP.id][0]).lerp(new T.Color(0x6a6050), .65).getHex();
-    B.ground.material.map = groundTex(kind === 'gym' && !GYMTH[MAP && MAP.id] ? 'gym' : kind); B.ground.material.needsUpdate = true; B.ground.material.color.set(kind === 'gym' && GYMTH[MAP && MAP.id] ? new T.Color(gc).lerp(new T.Color(0xffffff), .5).getHex() : 0xffffff);
+    B.ground.material.map = groundTex(kind === 'gym' && !GYMTH[MAP && MAP.id] ? 'gym' : kind); B.ground.material.needsUpdate = true; B.ground.material.color.set(kind === 'gym' && GYMTH[MAP && MAP.id] ? new T.Color(gc).lerp(new T.Color(0xffffff), .5).getHex() : /desert|beach|sand/.test(kind) ? 0xd8d0c4 : 0xffffff);   /* sable moins éblouissant */
     var pc = new T.Color(gc).offsetHSL(0, -.18, .02);
     [B.pFoe, B.pMe, B.pFoe2, B.pMe2].forEach(function (p) { var d = p.children[0]; if (d.userData.top) d.userData.top.material.color.copy(pc); else d.material.color.copy(pc); });
     B.light.intensity = kind === 'cave' || kind === 'tower' || kind === 'legend' ? .6 : .95;
