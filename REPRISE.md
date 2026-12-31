@@ -4,6 +4,14 @@ Fait le 31/12 avant 15h47 :
 - [x] Launcher : chaque jeu a sa version et son état de mise à jour dans la bibliothèque (Monstro ne touche plus Wald Royal) — commits 98cd7b3, 846ace8 (testé avec appli simulée : carte Monstro « Mise à jour… 40 % », Wald Royal « Version 180 · à jour »)
 - [x] v296 : cheveux qui passaient à travers les casquettes des chibis, bandeau découpé dans la forme des cheveux, bords arrondis pour TOUS les sols (plus de carrés d'herbe), Cendreville : falaises et sol extérieur en cendre/roche (captures regardées, allmaps 20/20, passages 34/34)
 
+## ATTAQUES (demande 31/12 18h19 : aussi stylées que la référence)
+- [x] v298 Surf / Grosse Vague / Cascade : vague 3D en rouleau, le monstro surfe (captures regardées)
+- [x] v299 Lance-Flammes / Fournaise / Déflagration : vrai jet de feu 3D + brasier sur la cible ; grand final feu moins blanc (captures /tmp/fire.jpg regardées, aucune erreur)
+- [ ] Tonnerre / Fatal-Foudre : ciel qui s'assombrit, éclairs épais qui frappent la cible
+- [ ] Séisme : sol qui se fend, plaques qui se soulèvent
+- [ ] Blizzard / Laser Glace
+- [ ] Vague plus épaisse avec un vrai creux sous le rouleau
+
 ## RÉFÉRENCE VISUELLE (31/12 18h18) : outils/monstro-refs/ref_surf_vague.jpg
 Remake 3D d'un jeu de monstres de poche : grosse VAGUE en rouleau texturée avec écume et gouttes, eau bleue profonde et lumineuse, monstro qui surfe dessus, falaises et arbres stylisés derrière. À viser pour : l'eau de la carte, l'attaque Surf / Vague, la balade en surf.
 

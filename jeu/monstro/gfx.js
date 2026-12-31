@@ -1973,6 +1973,37 @@ var GFX = (function () {
           rua.ox = (rx - rp0.x) * ride; rua.oy = (ry - rp0.y) * ride; rua.oz = (rz - rp0.z) * ride; rua.rz = Math.sin(k * 9) * .12 * ride; }
         if (!hit && e > .86) { hit = true; for (var b = 0; b < 4; b++) emit(db.x + (R() - .5) * 1.6, db.y - .4, db.z + .4, 0xd8f0ff, 10, 5.5, .7, 8, 1.3, .45); ring(db.x, db.y - .8, db.z + .3, 0xbfe8ff, 5 * sz); camShake = Math.max(camShake || 0, .35); } })
       .then(function () { fxGone(L2); shotOff(false); if (rua && rr0) { rua.ox = rr0[0]; rua.oy = rr0[1]; rua.oz = rr0[2]; rua.rz = rr0[3]; } }); }
+  // LANCE-FLAMMES en vrai jet de feu 3D : cône de flammes qui ondule de la gueule jusqu'à la cible, cœur jaune-blanc, braises, puis la cible prise dans un brasier
+  var FS_FLAME = 'uniform float uL; void main(){ float y = vU.y; float f = fb(vec3(vU.x * 9., y * 7. - uT * 9., uT * .7)); float g = fb(vec3(vU.x * 21. + 3., y * 15. - uT * 15., uT));' +
+    ' float fr = abs(dot(normalize(vN), vec3(0., 0., 1.))); float front = uL + (f - .5) * .18; float a = smoothstep(front, front - .12, y) * smoothstep(0., .05, y);' +
+    ' float t = clamp(f * .8 + g * .5 + fr * .55 - y * .35, 0., 1.); vec3 c = mix(uC2 * .35, uC2, smoothstep(.15, .5, t)); c = mix(c, uC, smoothstep(.55, .82, t)); c = mix(c, vec3(1., .95, .75), smoothstep(.88, 1., t));' +
+    ' a *= smoothstep(.32, .62, f * .9 + g * .45 + fr * .25) * (1. - uK); gl_FragColor = vec4(c, a); }';
+  var FS_PYRE = 'void main(){ float f = fb(vec3(vU.x * 10., vU.y * 4. - uT * 5., uT)); float g = fb(vec3(vU.x * 23., vU.y * 9. - uT * 8., uT * 1.3)); float top = smoothstep(1., .25, vU.y + (f - .5) * .55);' +
+    ' float t = clamp(f * .9 + g * .4 - vU.y * .6 + .25, 0., 1.); vec3 c = mix(uC2 * .5, uC2, smoothstep(.2, .5, t)); c = mix(c, uC, smoothstep(.5, .75, t)); c = mix(c, vec3(1., .96, .8), smoothstep(.86, 1., t));' +
+    ' float a = top * smoothstep(0., .08, vU.y) * smoothstep(.35, .6, f * .8 + g * .5) * (1. - uK); gl_FragColor = vec4(c, a); }';
+  function fireStream(ab, db, sz, col, side) {
+    var at = sideSpr(side === 'foe' ? 'foe' : 'me'), ha = (at && at.userData.hh) || 1;
+    var d = new T.Vector3(db.x - ab.x, 0, db.z - ab.z), dl = d.length() || 1; d.divideScalar(dl);
+    var mo = new T.Vector3(ab.x + d.x * .5, ab.y + ha * .25, ab.z + d.z * .5 + .2), tg = new T.Vector3(db.x, db.y + .1, db.z + .25), len = mo.distanceTo(tg) + .8;
+    var gO = G('fxflame', function () { var g = new T.CylinderGeometry(1, .22, 1, 40, 30, true); g.translate(0, .5, 0); g.rotateX(Math.PI / 2); g.userData.keep = 1; return g; });
+    var hotC = 0xffd040, redC = (col & 0xff) > 0x80 ? col : 0xff3a08;
+    var mO = bfxAdd(gO, bfxMat(FS_FLAME, hotC, redC), mo.x, mo.y, mo.z), mI = bfxAdd(gO, bfxMat(FS_FLAME, 0xffe080, 0xff7010), mo.x, mo.y, mo.z); mO.material.blending = T.NormalBlending; mI.material.opacity = 1;
+    [mO, mI].forEach(function (m) { m.material.uniforms.uL = { value: 0 }; m.lookAt(tg); });
+    var L = [mO, mI], gl0 = fxSpr('glow', 0xffa030, mo.x, mo.y, mo.z + .2, 0); L.push(gl0);
+    var mid = new T.Vector3().lerpVectors(mo, tg, .5), sideV = new T.Vector3(-d.z, 0, d.x); if (sideV.z < 0) sideV.negate();
+    shot(mid.clone().add(sideV.multiplyScalar(6.5 + dl * .4)).add(new T.Vector3(0, 1.6, 0)), mid, true, 9);
+    var R0 = .85 * sz, hit = false, pyre = null, lk = 0, V = new T.Vector3();
+    return tw(1.5, function (k) { var dk = Math.max(0, k - lk); lk = k; var rate = Math.min(1, dk * 45), on = k < .78 ? 1 : Math.max(0, 1 - (k - .78) * 5);
+        var reach = Math.min(1, k * 2.6), wob = 1 + Math.sin(k * 47) * .06 + Math.sin(k * 83) * .04;
+        mO.scale.set(R0 * wob, R0 * wob * .92, len); mI.scale.set(R0 * .5 * wob, R0 * .46 * wob, len * .97);
+        [mO, mI].forEach(function (m) { m.material.uniforms.uT.value = k * 1.6; m.material.uniforms.uL.value = reach * 1.06; m.material.uniforms.uK.value = 1 - on; });
+        gl0.scale.setScalar(1.6 * sz * on * (1 + Math.sin(k * 60) * .15)); gl0.material.opacity = .85 * on;
+        if (on > .2) for (var q = 0; q < 3; q++) { if (R() > rate) continue; var t = R() * reach; V.lerpVectors(mo, tg, t); var rr = R0 * t * .8; emit(V.x + (R() - .5) * rr, V.y + (R() - .5) * rr, V.z + (R() - .5) * rr, R() < .5 ? 0xffd060 : 0xff6a10, 1, 1.6, .55, -3, .5, .42); }
+        if (!hit && reach >= 1) { hit = true; camShake = Math.max(camShake || 0, .28); bflash(.1);
+          var gP = new T.CylinderGeometry(1.1, 1.35, 3.6, 40, 10, true); gP.translate(0, 1.8, 0); pyre = bfxAdd(gP, bfxMat(FS_PYRE, 0xffc030, redC), db.x, Math.max(0, db.y - 1.15), db.z); pyre.material.blending = T.NormalBlending; L.push(pyre); }
+        if (pyre) { var pk = Math.min(1, (k - .4) * 3); pyre.scale.set(sz * .55 * (.6 + pk * .5), sz * .5 * pk, sz * .55 * (.6 + pk * .5)); pyre.material.uniforms.uT.value = k * 2; pyre.material.uniforms.uK.value = Math.max(0, (k - .85) * 6.6);
+          if (R() < .8 * rate) emit(db.x + (R() - .5) * 1.4, db.y - .6, db.z + .3, R() < .4 ? 0xffe080 : 0xff5010, 2, 1.8, .9, -6, .4, .5); } })
+      .then(function () { fxGone(L.filter(function (o) { return o.isSprite; })); bfxKill(L.filter(function (o) { return !o.isSprite; })); shotOff(false); }); }
   function famFx(f, col, sz, side, ab, db) {
     sz = sz * 1.7; var tg = db, L = [], dir = new T.Vector3().subVectors(db, ab), V = new T.Vector3(), up = 2.2 * sz;
     function ph(d, fn) { return tw(d, fn).then(function () { fxGone(L); L = []; }); }
@@ -1981,6 +2012,7 @@ var GFX = (function () {
     if (f === 'bolt') { for (var i = 0; i < 3; i++) { var pts = [], x0 = db.x + (i - 1) * .5, y0 = db.y + 7; for (var j = 0; j <= 8; j++) pts.push(new T.Vector3(x0 + (R() - .5) * .8 * (j % 2 ? 1 : -1) * (1 - j / 8) + (db.x - x0) * j / 8, y0 - (y0 - db.y) * j / 8, db.z + .3)); var ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: col, transparent: true, blending: T.AdditiveBlending })); battle.add(ln); L.push(ln); ln.visible = false; ln.userData.t0 = i * .12; }
       var gl = fxSpr('glow', col, db.x, db.y, db.z + .4, 3 * sz); L.push(gl);
       return ph(.65, function (k) { L.forEach(function (o) { if (o.isLine) { o.visible = k > o.userData.t0 && Math.sin(k * 70 + o.userData.t0 * 9) > -.3; } }); gl.material.opacity = Math.abs(Math.sin(k * 30)); postMat.uniforms.uFlash.value = Math.max(postMat.uniforms.uFlash.value, Math.sin(k * 30) > .8 ? .35 : 0); if (R() < .6) emit(db.x, db.y, db.z + .4, col, 5, 4, .3, 0, .6); }); }
+    if ((f === 'jet' || f === 'flames') && sz >= 2.2 && (col >> 16) > 0xd0 && (col & 0xff) < 0x60 && ((col >> 8) & 0xff) < 0xc0) return fireStream(ab, db, sz / 1.7, col, side);
     if (f === 'jet' || f === 'flames' && side) { var n0 = f === 'flames' ? 'glow' : 'glow'; return ph(.6, function (k) { for (var i = 0; i < 4; i++) { var t = Math.min(1, k * 1.4 - i * .05); if (t < 0) continue; V.lerpVectors(ab, db, t); emit(V.x, V.y + Math.sin(t * 3.14) * .2, V.z + .4, col, 6, .5 * sz, .4, f === 'flames' ? -2 : 1, .35 * sz); var gj = fxSpr('glow', col, V.x, V.y, V.z + .4, .5 * sz); L.push(gj); } L.forEach(function (o) { o.material.opacity *= .82; }); if (k > .5) emit(db.x, db.y, db.z + .4, col, 6, 3 * sz, .5, f === 'flames' ? -2 : 1, .5); }); }
     if (f === 'shards' || f === 'leaves' || f === 'stars' || f === 'notes') { var kd = f === 'leaves' ? 'leaf' : f === 'stars' ? 'star' : f === 'notes' ? 'note' : 'shard', S = [];
       for (var i2 = 0; i2 < 9; i2++) { var s = fxSpr(kd, col, ab.x, ab.y, ab.z + .4, .45 * sz); s.userData.o = new T.Vector3((R() - .5) * 1.6, (R() - .5) * 1.4, R() * .5); s.userData.t0 = i2 * .05; S.push(s); L.push(s); }
@@ -2416,7 +2448,7 @@ var GFX = (function () {
   var BFXN = 'float h3(vec3 p){ p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); } float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); } float fb(vec3 p){ return n3(p) * .55 + n3(p * 2.1) * .3 + n3(p * 4.3) * .15; }';
   function bfxMat(fs, col, col2) { return new T.ShaderMaterial({ uniforms: { uT: { value: 0 }, uK: { value: 0 }, uC: { value: new T.Color(col) }, uC2: { value: new T.Color(col2 || 0xffffff) } }, vertexShader: BFXV, fragmentShader: 'uniform float uT, uK; uniform vec3 uC, uC2; varying vec3 vN; varying vec3 vP; varying vec2 vU; ' + BFXN + fs, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }); }
   // boule de feu / d'énergie bouillonnante
-  var FS_BALL = 'void main(){ float f = fb(vP * 2.2 + vec3(0., -uT * 2.5, uT)); float fr = pow(1. - abs(dot(vN, vec3(0,0,1))), 1.6); float a = (f * 1.3 - uK * .9) ; a = smoothstep(.05, .5, a) * (1. - uK * .6); vec3 c = mix(uC, uC2, smoothstep(.45, .8, f)); gl_FragColor = vec4(c * (1.2 + fr), a * (.7 + fr * .6)); }';
+  var FS_BALL = 'void main(){ float f = fb(vP * 2.2 + vec3(0., -uT * 2.5, uT)); float fr = pow(1. - abs(dot(vN, vec3(0,0,1))), 1.6); float a = (f * 1.3 - uK * .9) ; a = smoothstep(.05, .5, a) * (1. - uK * .6); vec3 c = mix(uC * .8, uC2, smoothstep(.5, .85, f)); gl_FragColor = vec4(c * (.62 + fr * .5), a * (.55 + fr * .45)); }';
   // colonne (geyser, pilier de lumière) qui défile vers le haut
   var FS_COL = 'void main(){ float f = fb(vec3(vU.x * 8., vU.y * 3. - uT * 4., uT)); float e = smoothstep(0., .12, vU.y) * smoothstep(1., .55, vU.y); float st = .5 + .5 * sin(vU.x * 50. + f * 6.); float a = e * (.35 + f * .9) * (.6 + st * .4) * (1. - uK); gl_FragColor = vec4(mix(uC, uC2, f * st), a); }';
   // rayons qui partent du centre
@@ -2441,9 +2473,9 @@ var GFX = (function () {
     return tw(dur, function (k) { var up = Math.min(1, k * 5), e = 1 - Math.pow(1 - up, 3); L.forEach(function (m, i) { m.position.y = -m.userData.h * .5 + e * m.userData.h * .55; if (k > .7) { var d = (k - .7) / .3; m.scale.multiplyScalar(1 - d * .2); } }); }).then(function () { L.forEach(function (m) { emit(m.position.x, m.position.y + .3, m.position.z, mat.color ? mat.color.getHex() : 0xffffff, 8, 3.5, .7, 6, .5, 1.2); battle.remove(m); m.geometry.dispose(); }); }); }
   function bflash(v) { postMat.uniforms.uFlash.value = Math.max(postMat.uniforms.uFlash.value, v); tw(.35, function (k) { postMat.uniforms.uFlash.value = Math.min(postMat.uniforms.uFlash.value, v * (1 - k) * (1 - k)); }); }
   var BFXT = {
-    feu: function (c) { bflash(.45); camShake = Math.max(camShake, .35); var P = [bfxBall(c, 0xff4a10, 0xffe080, 2.6, 1.1), bfxRay(c, 0xff6a10, 0xfff0a0, 7, 1.1), bfxGround(c, 0xff5010, 4.5, .9)];
-      for (var i = 0; i < 5; i++) { var a = i / 5 * 6.28 - 1.57; emit(c.x, c.y, c.z + .3, 0xff8a20, 26, 7, .9, -1, .12, 2.2); (function (a) { P.push(tw(.7, function (k) { if (Math.random() < .8) emit(c.x + Math.cos(a) * k * 3, c.y + Math.sin(a) * k * 3, c.z + .4, Math.random() < .5 ? 0xffd060 : 0xff5010, 3, .6, .5, -2, .3, 2.4); })); })(a); }
-      emit(c.x, c.y, c.z, 0xffc040, 60, 5, 1.6, -3, 1, 1.4); return Promise.all(P); },
+    feu: function (c) { bflash(.18); camShake = Math.max(camShake, .35); var P = [bfxBall(c, 0xff3a08, 0xffc040, 2.0, 1.1), bfxRay(c, 0xff4a08, 0xffb040, 6, 1.1), bfxGround(c, 0xff5010, 4.5, .9)];
+      for (var i = 0; i < 5; i++) { var a = i / 5 * 6.28 - 1.57; emit(c.x, c.y, c.z + .3, 0xff6a10, 9, 7, .9, -1, .12, 1.6); (function (a) { P.push(tw(.7, function (k) { if (Math.random() < .8) emit(c.x + Math.cos(a) * k * 3, c.y + Math.sin(a) * k * 3, c.z + .4, Math.random() < .5 ? 0xffd060 : 0xff5010, 3, .6, .5, -2, .3, 2.4); })); })(a); }
+      emit(c.x, c.y, c.z, 0xff9a30, 22, 5, 1.6, -3, 1, 1.1); return Promise.all(P); },
     eau: function (c) { camShake = Math.max(camShake, .25); var P = [bfxCol(c, 0x2a7aff, 0xd8f4ff, 1.2, 7, 1.3), bfxGround(c, 0x60c0ff, 4, 1.1)];
       P.push(tw(1.2, function (k) { if (k < .8) emit(c.x + (Math.random() - .5) * 1.6, c.y + 2 + Math.random() * 3, c.z + .3, Math.random() < .5 ? 0xffffff : 0x60b8ff, 6, 3.5, 1, 9, .4, 1.6); })); return Promise.all(P); },
     elec: function (c) { var P = []; for (var i = 0; i < 4; i++) (function (i) { P.push(tw(i * .13, function () { }).then(function () { bflash(.5); camShake = Math.max(camShake, .4); emit(c.x, c.y, c.z + .4, 0xffff80, 30, 8, .5, 0, .3, 1.6); return bfxBolt(c, 0xffe040, .35); })); })(i);
