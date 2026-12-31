@@ -2139,6 +2139,36 @@ var GFX = (function () {
         if (dua) { var lf = Math.sin(Math.min(1, Math.max(0, (k - .2) / .65)) * Math.PI); dua.oy = d0[0] + lf * 1.4 * hd; dua.ry = d0[1] + (k - .2) * 30 * lf; }
         camShake = Math.max(camShake || 0, .05 * up * (1 - out)); })
       .then(function () { if (dua) { dua.oy = d0[0]; dua.ry = d0[1]; } camShake = Math.max(camShake || 0, .3); emit(db.x, gy + .2, db.z, col, 20, 4, .6, 5, .8, .7); bfxKill(L); shotOff(false); }); }
+  // COUP DE POING PUISSANT : gros plan, poing géant qui arrive, arrêt sur image au contact, ondes de choc en anneaux, la cible est projetée en arrière en tournant
+  function punchStrike(ab, db, sz, col, side) {
+    var du = sideSpr(side === 'foe' ? 'me' : 'foe'), dua = du ? UA(du) : null, d0 = dua ? [dua.ox, dua.oz, dua.rz] : null, hd = (du && du.userData.hh) || 1, L = [];
+    var d = new T.Vector3(db.x - ab.x, 0, db.z - ab.z).normalize();
+    var sv = new T.Vector3(-d.z, 0, d.x); if (sv.z < 0) sv.negate(); var cq = db.clone().add(sv.multiplyScalar(4 + hd * 2.2)).add(d.clone().multiplyScalar(-1.2)); cq.y = db.y + 1.1;
+    shot(cq, new T.Vector3(db.x - d.x * .8, db.y - .7, db.z - d.z * .8), true, 10);
+    var fist = fxSpr('fist', col, db.x - d.x * 3, db.y + .1, db.z - d.z * 3 + .6, 0), st = fxSpr('star', 0xffffff, db.x, db.y + .1, db.z + .7, 0); L.push(fist, st);
+    var hit = false, rg = 0, lk = 0;
+    return tw(1.15, function (k) { var dk = Math.max(0, k - lk); lk = k;
+        var a = Math.min(1, k / .22); fist.position.set(db.x - d.x * 3 * (1 - a * a), db.y + .1, db.z - d.z * 3 * (1 - a * a) + .6); fist.scale.setScalar((.8 + a * 1.2) * sz * hd); fist.material.opacity = k < .45 ? 1 : Math.max(0, 1 - (k - .45) * 4);
+        if (!hit && a >= 1) { hit = true; bflash(.18); camShake = Math.max(camShake || 0, .8); try { impactLines(new T.Vector3(db.x, db.y, db.z), col, 1.2); impactStar(new T.Vector3(db.x, db.y + .1, db.z + .6), col, 2.2 * sz); } catch (e) { } emit(db.x, db.y, db.z + .4, 0xffffff, 26, 8, .5, 2, .5, .5); emit(db.x, db.y - .8, db.z, 0xd0b890, 18, 4, .7, 5, .9, .9); }
+        if (hit) { var h = Math.min(1, (k - .22) / .2); st.scale.setScalar(Math.sin(h * Math.PI) * 3.2 * sz * hd); st.material.opacity = 1 - h; st.material.rotation = k * 4;
+          if ((rg += dk) > .06 && k < .6) { rg = 0; ring(db.x, db.y, db.z + .3, k < .4 ? 0xffffff : col, (3 + (k - .22) * 12) * sz); }
+          if (dua) { var kb = Math.sin(Math.min(1, (k - .22) / .6) * Math.PI); dua.ox = d0[0] + d.x * 1.3 * kb; dua.oz = d0[1] + d.z * 1.3 * kb; dua.rz = d0[2] - kb * .5 * (d.x >= 0 ? 1 : -1); } } })
+      .then(function () { if (dua) { dua.ox = d0[0]; dua.oz = d0[1]; dua.rz = d0[2]; } fxGone(L); shotOff(false); }); }
+  // POISON PUISSANT : bulles toxiques qui jaillissent du sol, gros nuage de gaz vert-violet qui avale la cible, crânes qui flottent, la cible vire au violet
+  var FS_GAS = 'void main(){ float f = fb(vP * 1.6 + vec3(0., -uT * 1.2, uT * .6)); float g = fb(vP * 3.5 + vec3(uT, 0., -uT)); float fr = pow(1. - abs(dot(vN, vec3(0,0,1))), 1.3); float a = smoothstep(.25, .7, f * .8 + g * .4) * (1. - fr * .8) * (1. - uK); vec3 c = mix(uC, uC2, smoothstep(.35, .8, g)); gl_FragColor = vec4(c, a * .85); }';
+  function poisonStrike(ab, db, sz, col, side) {
+    var du = sideSpr(side === 'foe' ? 'me' : 'foe'), dua = du ? UA(du) : null, hd = (du && du.userData.hh) || 1, gy = db.y - .88, L = [];
+    var cq = side === 'foe' ? new T.Vector3(db.x + 2.2 + hd, db.y + .6, db.z + 2.4 + hd * .6) : db.clone().add(new T.Vector3(-2.2, 0, 3.4).normalize().multiplyScalar(hd * 2.7 + 3.4)); cq.y = db.y + 1.5;
+    shot(cq, new T.Vector3(db.x, db.y - 1, db.z), true, 7);
+    var gas = new T.Mesh(new T.SphereGeometry(1, 36, 24), bfxMat(FS_GAS, col, 0x60e040)); gas.material.blending = T.NormalBlending; gas.position.set(db.x, db.y - .2, db.z); gas.renderOrder = 9; battle.add(gas); L.push(gas);
+    var sk = []; for (var i = 0; i < 4; i++) { var s2 = fxSpr('skull', 0xd0ff90, db.x, db.y, db.z, 0); s2.material.blending = T.NormalBlending; L.push(s2); sk.push({ s: s2, a: i * 1.57, t0: .25 + i * .1 }); }
+    var lk = 0, g0 = dua ? dua.glow : 0, gc0 = dua ? dua.glowC : 0;
+    return tw(1.7, function (k) { var dk = Math.max(0, k - lk); lk = k; var rate = Math.min(1, dk * 45), g = Math.min(1, Math.max(0, (k - .15) / .35)), out = k > .8 ? (k - .8) / .2 : 0;
+        for (var q = 0; q < 3; q++) { if (R() > rate || k > .7) continue; var a = R() * 6.28, rr = R() * 1.4 * hd; emit(db.x + Math.cos(a) * rr, gy + .05, db.z + Math.sin(a) * rr * .7, R() < .5 ? col : 0x80ff60, 1, 2.5, .9, -3, .2, .7); }
+        gas.scale.set((.4 + g * 1.3) * sz * hd, (.35 + g * 1.1) * sz * hd, (.4 + g * 1.2) * sz * hd); gas.material.uniforms.uT.value = k * 2; gas.material.uniforms.uK.value = out;
+        sk.forEach(function (o) { var t = Math.max(0, Math.min(1, (k - o.t0) / .5)); o.s.position.set(db.x + Math.cos(o.a + k * 2) * 1.1 * hd, db.y + t * 1.4 * hd, db.z + .6 + Math.sin(o.a + k * 2) * .4); o.s.scale.setScalar(Math.sin(t * Math.PI) * .7 * sz); o.s.material.opacity = Math.sin(t * Math.PI); });
+        if (dua) { dua.glow = g * (1 - out) * .8; dua.glowC = 0x9030d0; } camShake = Math.max(camShake || 0, .04 * g); })
+      .then(function () { if (dua) { dua.glow = g0; dua.glowC = gc0; } fxGone(L.filter(function (o) { return o.isSprite; })); bfxKill([gas]); shotOff(false); }); }
   function famFx(f, col, sz, side, ab, db) {
     sz = sz * 1.7; var tg = db, L = [], dir = new T.Vector3().subVectors(db, ab), V = new T.Vector3(), up = 2.2 * sz;
     function ph(d, fn) { return tw(d, fn).then(function () { fxGone(L); L = []; }); }
@@ -2168,6 +2198,7 @@ var GFX = (function () {
       for (var i5 = -2; i5 <= 2; i5++) { var tt = fxSpr('shard', col, db.x + i5 * .28, db.y + .9, db.z + .7, .45 * sz); tt.userData.i = i5; tt.userData.up = 1; T2.push(tt); var tb = fxSpr('shard', col, db.x + i5 * .28, db.y - .9, db.z + .7, .45 * sz); tb.userData.i = i5; tb.userData.up = -1; T2.push(tb); }
       L.push(top, bot); T2.forEach(function (o) { L.push(o); }); top.visible = bot.visible = false;
       return ph(.5, function (k) { var c = k < .45 ? k / .45 : 1, y = (1 - c * c) * .9 + .12; T2.forEach(function (o) { o.position.y = db.y + o.userData.up * y; o.material.opacity = k < .8 ? 1 : (1 - k) * 5; }); if (c >= 1 && !L.hit) { L.hit = 1; emit(db.x, db.y, db.z + .5, col, 30, 4, .4, 0, .3); camShake = .18; } }); }
+    if (f === 'punch' && sz >= 2.3) return punchStrike(ab, db, sz / 1.7, col, side);
     if (f === 'punch') { var fs = fxSpr('fist', col, db.x, db.y + .1, db.z + .9, 0), st = fxSpr('star', 0xffffff, db.x, db.y, db.z + .8, 0); L.push(fs, st);
       return ph(.45, function (k) { var c = Math.min(1, k * 4); fs.scale.setScalar(1.3 * sz * (1.6 - c * .6)); fs.material.opacity = k < .6 ? 1 : (1 - k) * 2.5; st.scale.setScalar(k > .2 ? 2.4 * sz * (k - .2) * 2 : 0); st.material.rotation = k * 3; st.material.opacity = 1 - k; if (k > .22 && !L.hit) { L.hit = 1; ring(db.x, db.y, db.z + .6, col, 4 * sz); camShake = .2; } }); }
     if (f === 'tornado' && sz >= 2) return tornadoStrike(ab, db, sz / 1.7, col, side);
@@ -2182,6 +2213,7 @@ var GFX = (function () {
       var ud = UA(side === 'foe' ? B.me : B.foe);
       return ph(.8, function (k) { Rg.forEach(function (r) { var t = ((k - r.userData.t0) * 2) % 1; if (k < r.userData.t0) t = 0; r.scale.setScalar((2.6 - t * 2.2) * sz); r.material.opacity = t; }); ud.sx = 1 + Math.sin(k * 40) * .06; ud.sy = 1 - Math.sin(k * 40) * .06; ud.glowC = col; ud.glow = .3 + Math.sin(k * 20) * .2; }).then(function () { ud.sx = ud.sy = 1; ud.glow = 0; }); }
     if (f === 'bubbles') return ph(.8, function (k) { for (var i = 0; i < 2; i++) { var t = ((k * 1.6 + i * .5) % 1); V.lerpVectors(ab, db, t); emit(V.x + Math.sin(t * 9 + i) * .25, V.y + Math.sin(t * 3.14) * .4, V.z + .5, col, 1, .1, .5, .3, .1); var bs = fxSpr('glow', col, V.x, V.y + .2, V.z + .5, .3 * sz); L.push(bs); } L.forEach(function (o) { o.material.opacity *= .9; }); if (k > .6 && R() < .5) emit(db.x, db.y, db.z + .5, 0xffffff, 6, 2, .3, 0, .4); });
+    if (f === 'poison' && sz >= 2) return poisonStrike(ab, db, sz / 1.7, col, side);
     if (f === 'poison') return ph(.8, function (k) { if (R() < .8) emit(db.x + (R() - .5) * 1.6, db.y - .8, db.z + .4 + R() * .3, col, 2, .4 * sz, .9, -2.5, .2); if (R() < .25) { var sk = fxSpr('skull', col, db.x + (R() - .5), db.y + .3, db.z + .7, .4 * sz); L.push(sk); } L.forEach(function (o) { o.position.y += .02; o.material.opacity *= .97; }); });
     if (f === 'drain') return ph(.85, function (k) { for (var i = 0; i < 3; i++) { var t = ((k * 2 + i * .33) % 1); V.lerpVectors(db, ab, t); emit(V.x + Math.sin(t * 12 + i) * .3, V.y + Math.sin(t * 3.14) * .6, V.z + .5, col, 1, .1, .25, 0, 0); } UA(side === 'foe' ? B.foe : B.me).glow = Math.sin(k * 3.14) * .4; });
     if (f === 'powder') return ph(.85, function (k) { for (var i = 0; i < 3; i++) emit(db.x + (R() - .5) * 2 * sz, db.y + 1.4 - R() * .5, db.z + .5, col, 1, .2, 1.2, 1.2, .1); });

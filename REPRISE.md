@@ -14,7 +14,8 @@ Fait le 31/12 avant 15h47 :
 - [x] v303 Rayons puissants (beamStrike)
 - [x] v305 Psy / Ombre (mindStrike)
 - [x] v306 Météores + Tornade
-- [ ] Autres familles : plante (feuilles), poison, combat (poings), rochers, éclats, vol
+- [x] v307 Poings puissants + Poison
+- [ ] Autres familles : plante (feuilles/pétales), rochers, éclats, griffes/tranches, morsures
 - [ ] Vague plus épaisse avec un vrai creux sous le rouleau
 
 ## RÉFÉRENCE VISUELLE (31/12 18h18) : outils/monstro-refs/ref_surf_vague.jpg
