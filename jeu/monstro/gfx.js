@@ -105,8 +105,8 @@ var GFX = (function () {
     [0, 0xa8c0ff, .62, 0x8090d8, 0x404a68, 1.05, 0x22305a, [.9, .95, 1.1], 1, 10],
     [5.5, 0xa8c0ff, .62, 0x8090d8, 0x404a68, 1.05, 0x22305a, [.9, .95, 1.1], 1, 10],
     [7, 0xffd4b0, .9, 0xf8e4dc, 0x6a7a58, 1, 0xf4d0c8, [1.03, .99, .98], .3, 7],
-    [9, 0xfff1d8, 1, 0xdfeeff, 0x6a8a50, 1, -1, [1, 1, 1], 0, 14],
-    [17, 0xfff1d8, 1, 0xdfeeff, 0x6a8a50, 1, -1, [1, 1, 1], 0, 14],
+    [9, 0xffe9c8, 1.12, 0xe8f0ff, 0x7c9c58, 1.08, -1, [1.035, 1.01, .955], 0, 14],
+    [17, 0xffe9c8, 1.12, 0xe8f0ff, 0x7c9c58, 1.08, -1, [1.035, 1.01, .955], 0, 14],
     [19, 0xffb47a, .95, 0xffe2d0, 0x6a6048, 1, 0xf4b89a, [1.04, .99, .95], .45, 6],
     [20.6, 0xc8a0e0, .66, 0x9a88d0, 0x4a4460, 1, 0x5a4a88, [.96, .94, 1.07], .85, 7],
     [22, 0xa8c0ff, .62, 0x8090d8, 0x404a68, 1.05, 0x22305a, [.9, .95, 1.1], 1, 10],
@@ -330,7 +330,10 @@ var GFX = (function () {
       for (var k = 0; k < ps.count; k++) { var x = ps.getX(k), y = ps.getY(k), t = y / hgt; x *= (1 - t * t) * 1.15 + .02; ps.setXYZ(k, x, y, Math.pow(t, 2) * bend * hgt + Math.abs(x) * -.25); q.copy(dk).lerp(md, Math.min(1, t * 1.7)); if (t > .55) q.lerp(tp, (t - .55) / .45); cols.push(q.r, q.g, q.b); }
       g.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); var a = i / n * 6.283 + rnd() * .5, rad = rnd() * .3; g.rotateX(-.15 - rnd() * .25); g.rotateY(a); g.translate(Math.cos(a) * rad, 0, Math.sin(a) * rad); g.computeVertexNormals(); var nm = g.attributes.normal; for (var j = 0; j < nm.count; j++) { nm.setXYZ(j, nm.getX(j) * .3, .9, nm.getZ(j) * .3); } L.push(g); }
     return (TREEM[key] = mergeGeos(L)); }
-  function grassMat() { return TREEM.gm || (TREEM.gm = windify(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), .3)); }
+  function grassMat() { if (TREEM.gm) return TREEM.gm; var gm = windify(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), .3), ob = gm.onBeforeCompile;
+    // brins vus de dos : même lumière que de face (sinon les petites touffes deviennent des points noirs)
+    gm.onBeforeCompile = function (sh) { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('( gl_FrontFacing ) ? vLightFront : vLightBack', 'vLightFront').replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'vIndirectFront'); };
+    gm.customProgramCacheKey = function () { return 'grassFB'; }; return (TREEM.gm = gm); }
   function tallGrass(tufts, m) { var pal = m.tox ? [0x3a2a50, 0x6a4a8a, 0xa888d0] : m.biome === 'desert' ? [0x8a6a28, 0xc8a048, 0xf0d888] : [0x1f6a22, 0x3aa23a, 0x9ae860], n = GQ === 0 ? 9 : GQ === 1 ? 15 : 22, per = GQ === 0 ? 1 : 2;
     var vars = [0, 1, 2].map(function (sd) { return grassClumpGeo(pal, n, sd); }), lists = [[], [], []], M = new T.Matrix4(), qq = new T.Quaternion(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0), p = new T.Vector3();
     for (var i = 0; i < tufts.length; i += 2) for (var j = 0; j < per; j++) { var h = hsh3(tufts[i], tufts[i + 1], j); lists[Math.floor(h * 3) % 3].push([tufts[i] + (per > 1 ? (j ? .18 : -.18) : 0) + (h - .5) * .15, tufts[i + 1] + (per > 1 ? (j ? -.15 : .15) : 0), (per > 1 ? .9 : 1.15) + h * .25, h * 6.28]); }
@@ -1097,16 +1100,16 @@ var GFX = (function () {
         for (var fi = 0; fi < nf; fi++) { var fs = .8 + (fi % 4) * .15; mm2.makeScale(fs, fs, fs); mm2.setPosition(fp[fi * 3], gyL(fp[fi * 3], fp[fi * 3 + 1]), fp[fi * 3 + 1]); pim.setMatrixAt(fi, mm2); sim.setMatrixAt(fi, mm2); cc.setHex(FC[fp[fi * 3 + 2] % 6]); pim.setColorAt(fi, cc); }
         pim.instanceColor.needsUpdate = true; mapG.add(pim); mapG.add(sim); }
       // TAPIS D'HERBE COURTE (comme dans les remakes : l'herbe a du volume partout, pas seulement dans les hautes herbes) + bords de chemin adoucis + cailloux
-      try { if (m.biome !== 'desert' && m.biome !== 'snow') { var per2 = GQ === 0 ? 2 : GQ === 1 ? 5 : 9, gl2 = [], pb = [], G2 = function (x, y) { return y >= 0 && y < m.h && x >= 0 && x < m.w ? m.rows[y][x] : '#'; };
+      try { if (m.biome !== 'desert' && m.biome !== 'snow' && !/nocarpet/.test(location.search)) { var per2 = GQ === 0 ? 2 : GQ === 1 ? 5 : 9, gl2 = [], pb = [], G2 = function (x, y) { return y >= 0 && y < m.h && x >= 0 && x < m.w ? m.rows[y][x] : '#'; };
         for (var gy = 0; gy < m.h; gy++) for (var gx = 0; gx < m.w; gx++) { var gt = m.rows[gy][gx];
           if (gt === '.' || gt === ',' || gt === 'f') for (var k3 = 0; k3 < per2; k3++) { var h1 = hsh3(gx, gy, k3 + 11), h2 = hsh3(gx, gy, k3 + 37); gl2.push(gx + h1, gy + h2, .075 + hsh3(gx, gy, k3 + 5) * .06, h1 * 6.28); }
           else if (gt === '=') { [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d, di) { var nt = G2(gx + d[0], gy + d[1]); if (nt === '.' || nt === ',' || nt === 'f') for (var k4 = 0; k4 < (GQ ? 3 : 1); k4++) { var hh = hsh3(gx, gy, di * 7 + k4); gl2.push(gx + .5 + d[0] * (.42 + hh * .06) + (d[1] ? (hh - .5) * .9 : 0), gy + .5 + d[1] * (.42 + hh * .06) + (d[0] ? (hh - .5) * .9 : 0), .08 + hh * .06, hh * 6.28); } });
             var np = Math.floor(hsh3(gx, gy, 3) * 3); for (var k5 = 0; k5 < np; k5++) pb.push(gx + .15 + hsh3(gx, gy, k5 + 50) * .7, gy + .15 + hsh3(gx, gy, k5 + 60) * .7, .04 + hsh3(gx, gy, k5 + 70) * .05); } }
-        var pal2 = m.tox ? [0x2a2040, 0x4a3a60, 0x7a6a90] : [0x3a8a2a, 0x5cb040, 0xa8e070];
+        var pal2 = m.tox ? [0x4a3a60, 0x5a4a72, 0x8a7aa0] : [0x4aa23a, 0x66c24e, 0xb4ec7c]; // base proche du sol : plus de points noirs
         var gcl = [grassClumpGeo(pal2, 6, 21), grassClumpGeo(pal2, 5, 22)], M3 = new T.Matrix4(), q3 = new T.Quaternion(), up3 = new T.Vector3(0, 1, 0), v3 = new T.Vector3(), s3 = new T.Vector3();
         [0, 1].forEach(function (vi) { var idx = []; for (var a = 0; a < gl2.length; a += 4) if ((a / 4) % 2 === vi) idx.push(a); if (!idx.length) return; var im3 = new T.InstancedMesh(gcl[vi], grassMat(), idx.length);
-          idx.forEach(function (a, i) { q3.setFromAxisAngle(up3, gl2[a + 3]); s3.set(gl2[a + 2] * 2.4, gl2[a + 2], gl2[a + 2] * 2.4); v3.set(gl2[a], gyL(gl2[a], gl2[a + 1]), gl2[a + 1]); M3.compose(v3, q3, s3); im3.setMatrixAt(i, M3); });
-          im3.userData.shared = true; im3.receiveShadow = true; mapG.add(im3); });
+          idx.forEach(function (a, i) { q3.setFromAxisAngle(up3, gl2[a + 3]); s3.set(gl2[a + 2] * 2.2, gl2[a + 2] * 1.6, gl2[a + 2] * 2.2); v3.set(gl2[a], gyL(gl2[a], gl2[a + 1]), gl2[a + 1]); M3.compose(v3, q3, s3); im3.setMatrixAt(i, M3); });
+          im3.userData.shared = true; im3.receiveShadow = false; mapG.add(im3); });
         if (pb.length) { var pgm = new T.DodecahedronGeometry(1, 0); pgm.scale(1, .45, 1); var pim2 = new T.InstancedMesh(pgm, new T.MeshLambertMaterial({ color: 0xffffff }), pb.length / 3), c3 = new T.Color();
           for (var b3 = 0; b3 < pb.length; b3 += 3) { var r3 = pb[b3 + 2]; q3.setFromAxisAngle(up3, b3); s3.set(r3, r3, r3 * 1.2); v3.set(pb[b3], r3 * .2, pb[b3 + 1]); M3.compose(v3, q3, s3); pim2.setMatrixAt(b3 / 3, M3); c3.setHex([0x9a8a78, 0x7a6a5a, 0xb8a890][b3 % 3]); pim2.setColorAt(b3 / 3, c3); }
           pim2.instanceColor.needsUpdate = true; pim2.receiveShadow = true; mapG.add(pim2); } } } catch (e) { console.warn('herbe courte', e); }
