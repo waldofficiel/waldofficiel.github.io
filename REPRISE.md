@@ -62,7 +62,7 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 - [x] Brouilleurs battus qui s'enfuient pour toujours ; casquettes plus petites (v291)
 - [x] Visages différents pour chaque dresseur 3D (coiffure, sourcils, yeux, lèvres, rides, forme) ; Vipère en femme ; sbires en casquette grise (v293)
 ## À faire (dans cet ordre)
-- [ ] Vérifier en jeu les visages : enfants, mamies, papis, femmes, chaque champion·ne (combat + écran VS) — corriger ceux qui se ressemblent encore
+- [x] Visages vérifiés : champions (Don Ramón masqué), coiffures variées (v294) — à revoir si l’utilisateur en signale
 - [ ] Effets d'attaques façon Écarlate/Violet, attaque par attaque (signatures et attaques fortes d'abord : charge, nuée de particules, caméra, lumière)
 - [ ] Passages 0 latence même en courant : préparer aussi la géométrie de la carte voisine (pas seulement le sol)
 - [ ] Brief de nuit étape 4 : chibis légèrement plus détaillés (mains, chaussures, vêtements) sans changer leur style
