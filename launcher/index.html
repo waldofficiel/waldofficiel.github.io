@@ -233,6 +233,18 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
   function gvSave() { try { localStorage.setItem('wg_gv', JSON.stringify(GH)); } catch (e) { } }
   function changedGames() { var old = gvGet(); if (!old) return null; return GAMES.filter(function (g) { return old[g[0]] !== GH[g[0]]; }).map(function (g) { return g; }); }
   function chgTxt() { var c = changedGames(); if (!c) return 'des jeux Wald Game'; c = c.filter(function (g) { return g[1]; }); if (!c.length) return 'de Wald Game'; return 'de ' + c.map(function (g) { return g[1]; }).join(', '); }
+  var GV = {}, PCT = -1;   /* GV = version de CHAQUE jeu (version.json « g ») */
+  var CARDS = { wr: 'libCard', mm: 'libMonstro', env: 'libEnvol', w3: 'libW3000' };
+  function isChg(k) { var c = changedGames(); return !c || c.some(function (g) { return g[0] === k; }); }
+  function cardTxt() {
+    for (var k in CARDS) { var el = $(CARDS[k]); if (!el) continue; var sm = el.querySelector('small'); if (!sm) continue; if (!sm.dataset.d) sm.dataset.d = sm.textContent;
+      var gv = GV[k] ? 'Version ' + GV[k] : '', t;
+      if (!APP) t = (k === 'wr' ? '' : sm.dataset.d + (gv ? ' · ' : '')) + gv + (k === 'wr' && gv ? ' · à jour' : '');
+      else if (inst() < 0) t = k === 'wr' ? 'Pas installé · touche pour installer' : sm.dataset.d;
+      else if (LATEST && inst() !== LATEST && isChg(k)) t = BUSY ? 'Mise à jour… ' + Math.max(0, PCT) + ' %' : 'Mise à jour disponible';
+      else t = (gv || 'Installé') + ' · à jour';
+      sm.textContent = t; }
+  }
   function wrChanged() { var c = changedGames(); return !c || c.some(function (g) { return g[0] === 'wr'; }); }
   function ui() {
     if (!APP) return;
@@ -240,11 +252,12 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
     if (BUSY) { b.disabled = true; return; }
     b.disabled = false; $('bar').style.display = 'none';
     if (v < 0) { b.textContent = '⬇ INSTALLER'; $('ver').innerHTML = 'Les jeux Wald Game ne sont pas encore installés' + (SIZE ? ' · <b>' + mo(SIZE) + '</b>' : ''); $('libVer').textContent = 'Pas installé' + (SIZE ? ' · ' + mo(SIZE) : '') + ' · touche pour installer'; }
-    else if (LATEST && v !== LATEST && wrChanged()) { b.textContent = '⟳ METTRE À JOUR'; $('ver').innerHTML = 'Mise à jour ' + chgTxt() + ' : v' + v + ' → <b>v' + LATEST + '</b>'; $('libVer').textContent = 'Installé · mise à jour disponible'; }
-    else { b.textContent = '▶ JOUER'; $('ver').innerHTML = 'Jeux Wald Game installés · version <b>' + v + '</b> ✔'; $('libVer').textContent = 'Installé · version ' + v + ' · à jour'; }
+    else if (LATEST && v !== LATEST && wrChanged()) { b.textContent = '⟳ METTRE À JOUR'; $('ver').innerHTML = 'Mise à jour de Wald Royal disponible'; }
+    else { b.textContent = '▶ JOUER'; $('ver').innerHTML = 'Wald Royal' + (GV.wr ? ' · version <b>' + GV.wr + '</b>' : '') + ' ✔'; }
+    cardTxt();
     if (un) un.hidden = v < 0;
   }
-  window.WGprog = function (p, m) { $('bar').style.display = 'block'; $('bar').firstChild.style.width = Math.max(2, p) + '%'; $('ver').innerHTML = (inst() < 0 ? 'Installation des jeux Wald Game… ' : 'Mise à jour ' + chgTxt() + '… ') + '<b>' + p + ' %</b>' + (m ? ' · ' + m : ''); $('libVer').textContent = (inst() < 0 ? 'Installation… ' : 'Mise à jour… ') + p + ' %'; };
+  window.WGprog = function (p, m) { $('bar').style.display = 'block'; $('bar').firstChild.style.width = Math.max(2, p) + '%'; PCT = p; $('ver').innerHTML = (inst() < 0 ? 'Installation des jeux Wald Game… ' : 'Mise à jour ' + chgTxt() + '… ') + '<b>' + p + ' %</b>' + (m ? ' · ' + m : ''); cardTxt(); };
   window.WGdone = function () { BUSY = false; if (LATEST && inst() === LATEST) gvSave(); ui(); if (AFTER !== null) { var m = AFTER; AFTER = null; go(m); } };
   window.WGfail = function (m) { BUSY = false; AFTER = null; ui(); $('ver').innerHTML = '⚠ Échec du téléchargement (' + m + '). Vérifie ta connexion et réessaie.'; };
   function install(then) { if (BUSY) return; BUSY = true; AFTER = then === undefined ? null : then; $('play').disabled = true; $('play').textContent = inst() < 0 ? 'INSTALLATION…' : (function () { var c = changedGames(); c = c && c.filter(function (g) { return g[1]; }); return c && c.length === 1 ? 'MISE À JOUR · ' + c[0][1].toUpperCase() + '…' : 'MISE À JOUR…'; })(); window.WGprog(0, ''); try { WG.install(); } catch (e) { window.WGfail('appli'); } }
@@ -265,10 +278,10 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
   prof('in'); acct();
   fetch('../jeu/version.json?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
     try { var qv = new URLSearchParams(location.search).get('r'); if (j && j.v && String(j.v) !== qv) { var u = new URL(location.href); u.searchParams.set('r', j.v); location.replace(u.toString()); return; } } catch (e) {}   /* nouvelle version du site : on recharge la page sous une nouvelle adresse (fini le vieux launcher gardé en mémoire) */
-    LATEST = j.v; SIZE = 0; for (var k in (j.files || {})) SIZE += j.files[k][1]; GH = gameHashes(j.files); window.WG_GH = GH; if (APP && inst() === LATEST) gvSave();
-    $('verTop').textContent = 'v' + j.v;
+    LATEST = j.v; SIZE = 0; for (var k in (j.files || {})) SIZE += j.files[k][1]; GH = gameHashes(j.files); GV = j.g || {}; window.WG_GH = GH; if (APP && inst() === LATEST) gvSave();
+    $('verTop').textContent = '';
     if (APP) { ui(); var v = inst(); if (v >= 0 && v !== LATEST && !BUSY) install(null); }   // mise à jour automatique au lancement (seuls les fichiers des jeux changés sont téléchargés)
-    else { $('ver').innerHTML = 'Version <b>' + j.v + '</b> · à jour ✔'; $('libVer').textContent = 'Version ' + j.v + ' · à jour'; }
+    else { $('ver').innerHTML = 'Wald Royal' + (GV.wr ? ' · version <b>' + GV.wr + '</b>' : '') + ' ✔'; cardTxt(); }
   }).catch(function () { $('ver').textContent = 'Hors ligne'; ui(); });
   if (APP) { ui(); try { if (WG.busy()) { BUSY = true; ui(); } } catch (e) {} }
   $('libCard').onclick = function (e) { if (APP) { e.stopImmediatePropagation(); launch(''); } };
