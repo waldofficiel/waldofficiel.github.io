@@ -46,3 +46,26 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 
 - 31/12 13h : v291 publiée (grotte, contours, passages en cache, labo, sons, Brouilleurs qui fuient, casquettes). PROCHAINE ACTION : effets des attaques plus riches (gfx.js attack0/typeFx/bigFx), puis brief de nuit étapes 4-5.
 - v292 : traits d'impact + onde au sol sur tous les coups. À CONTINUER : effets par attaque (signatures, attaques fortes), puis brief de nuit étapes 4 (chibis) et 5 (Frisette / Lagune / Route 2).
+
+
+# ✅ CHECKLIST COMPLÈTE MONSTRO (refaite le 31/12 à 14h — c'est CELLE-CI qui compte)
+## Fait (en ligne)
+- [x] Monde continu : vraie carte voisine au bord, décor / lumière / sol fondus entre cartes (v279-v281)
+- [x] Montagnes et falaises en maillage continu, vrais rochers (v282-v283) ; relief doux du sol (v284)
+- [x] Tête des chibis −12 % (v285) ; herbe sans points noirs, lumière chaude (v286) ; papillons, boîtes aux lettres, brume, barrières (v287-v290)
+- [x] Entrée de grotte des Terres creusée dans la paroi (v291)
+- [x] Contours des monstros très légers (v291)
+- [x] Passages entre cartes : sol en cache + préparé à l'arrêt (v291) — reste un petit à-coup si on court sans s'arrêter
+- [x] Labo du Bourg le plus grand (v291)
+- [x] Toutes les attaques ont un son + chocs différents par type + bip des PV qui baissent / remontent + son du drain (v291)
+- [x] Traits d'impact + onde sur tous les coups (v292)
+- [x] Brouilleurs battus qui s'enfuient pour toujours ; casquettes plus petites (v291)
+- [x] Visages différents pour chaque dresseur 3D (coiffure, sourcils, yeux, lèvres, rides, forme) ; Vipère en femme ; sbires en casquette grise (v293)
+## À faire (dans cet ordre)
+- [ ] Vérifier en jeu les visages : enfants, mamies, papis, femmes, chaque champion·ne (combat + écran VS) — corriger ceux qui se ressemblent encore
+- [ ] Effets d'attaques façon Écarlate/Violet, attaque par attaque (signatures et attaques fortes d'abord : charge, nuée de particules, caméra, lumière)
+- [ ] Passages 0 latence même en courant : préparer aussi la géométrie de la carte voisine (pas seulement le sol)
+- [ ] Brief de nuit étape 4 : chibis légèrement plus détaillés (mains, chaussures, vêtements) sans changer leur style
+- [ ] Brief de nuit étape 5 : Bourg + Route 1 au niveau des remakes (chemins, clôtures, étangs, plateaux à lèvre d'herbe), puis Ville Frisette, Ville Lagune, Route 2
+- [ ] Liste du 29/12 restante : tous les monstros au niveau des légendaires ; carte plus riche (maisons isolées, scènes) ; visages toujours visibles
+- [ ] Perf : 60 i/s PC, 30 i/s téléphone moyen (à mesurer sur vrai appareil par l'utilisateur)
