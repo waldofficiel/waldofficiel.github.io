@@ -121,14 +121,14 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
     <section class="page" data-p="lib">
       <div class="top"><h1>Bibliothèque</h1></div>
       <div class="grid"><button class="card" id="libCard"><img src="../wald-royal/img/g_wr.jpg?v=229" alt="Wald Royal"><div><b>Wald Royal</b><small id="libVer">Installé · toujours à jour</small></div></button><button class="card" id="libLive"><img src="../wald-royal/img/g_sl.jpg?v=229" alt="SAUVE-LES !"><div><b>📡 SAUVE-LES !</b><small id="libLiveS">Jeu pour streamers TikTok · 50 €</small></div></button><button class="card" id="libMonstro"><img src="../wald-royal/img/g_mm.jpg?v=253" alt="Monstro : Mistro &amp; Mastro"><div><b>🐾 MONSTRO · MISTRO &amp; MASTRO</b><small>Nouveau jeu · aventure de monstres</small></div></button><button class="card" id="libEnvol"><img src="../wald-royal/img/g_en.jpg?v=233" alt="Wald Envol"><div><b>🦅 WALD ENVOL</b><small>Nouveau jeu · tu es l'aigle</small></div></button><button class="card" id="libW3000"><img src="../wald-royal/img/g_w3.jpg?v=269" alt="Wald 3000"><div><b>🧑‍🚀 WALD 3000</b><small>Nouveau jeu · fuis la Grande Nuit</small></div></button></div>
-      <button class="btn2" id="libUn" type="button" hidden style="margin-top:10px">🗑 Désinstaller Wald Royal</button>
+      <button class="btn2" id="libUn" type="button" hidden style="margin-top:10px">🗑 Désinstaller les jeux Wald Game</button>
       <h3>Vidéos</h3><div class="grid">
         <button class="card" data-tv="0"><img src="../wald-royal/img/capitale.jpg" alt=""><div><b>⭐ Bande-annonce</b><small>Wald Royal · accès anticipé</small></div></button>
         <button class="card" data-tv="1"><img src="../wald-royal/img/construction.jpg" alt=""><div><b>⚔️ Battle Royale</b><small>50 joueurs, 1 bus volant, 0 pitié</small></div></button>
         <button class="card" data-tv="2"><img src="../wald-royal/img/hist_loup.jpg" alt=""><div><b>📖 Histoire 1 : La Brume Violette</b><small>La Brume Violette</small></div></button>
         <button class="card" data-tv="3"><img src="../wald-royal/img/buildfight.jpg" alt=""><div><b>🎨 Créatif</b><small>MAP 1V1, PROP HUNT, entre potes</small></div></button>
         <button class="card" data-tv="4"><img src="../wald-royal/img/crea_boss.jpg" alt=""><div><b>📖 Pub : Mode Histoire</b><small>32 créatures · 6,99 €</small></div></button><button class="card" data-tv="5"><img src="../wald-royal/img/sauveles_feu.jpg" alt=""><div><b>📡 SAUVE-LES ! · la pub</b><small>le jeu que ton live contrôle</small></div></button></div>
-      <p class="note" style="margin-top:14px">Wald Game met Wald Royal à jour tout seul : seuls les fichiers qui ont changé sont téléchargés.</p>
+      <p class="note" style="margin-top:14px">Wald Game met tes jeux à jour tout seul : seuls les fichiers qui ont changé sont téléchargés.</p>
     </section>
     <section class="page" data-p="shop">
       <div class="top"><h1>Boutique</h1></div>
@@ -226,13 +226,13 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
   function mo(b) { return (b / 1048576).toFixed(0) + ' Mo'; }
   /* CHAQUE JEU A SA PROPRE VERSION : empreinte des fichiers de ce jeu dans version.json ; une mise à jour ne nomme que les jeux qui ont vraiment changé,
      et un jeu qui n'a pas changé se lance tout de suite (le téléchargement ne prend de toute façon que les fichiers modifiés) */
-  var GAMES = [['mm', 'Monstro', /^monstro(\.html|\/)|^img\/monstro/], ['env', 'Wald Envol', /^envol(\.html|\/)/], ['w3', 'Wald 3000', /^w3000(\.html|\/)/], ['sl', 'Sauve-les !', /^sauveles\.html/], ['wr', 'Wald Royal', /./]], GH = {};
+  var GAMES = [['mm', 'Monstro', /^monstro(\.html|\/)|^img\/monstro/], ['env', 'Wald Envol', /^envol(\.html|\/)/], ['w3', 'Wald 3000', /^w3000(\.html|\/)/], ['sl', 'Sauve-les !', /^sauveles\.html/], ['co', '', /^(qskins\.js|three\.min\.js|GLTFLoader\.js|SkeletonUtils\.js|RGBELoader\.js|net\.js|real\.js|polo3d\.js|wgfire\.js|fonts\/|models\/|hdr\/|icons\/|logo|manifest|img\/th\/)/], ['wr', 'Wald Royal', /./]], GH = {};   /* 'co' = fichiers communs à plusieurs jeux : jamais nommés dans la mise à jour */
   function gameOf(f) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i][2].test(f)) return GAMES[i][0]; return 'wr'; }
   function gameHashes(files) { var h = {}; GAMES.forEach(function (g) { h[g[0]] = ''; }); Object.keys(files || {}).sort().forEach(function (f) { var g = gameOf(f), x = h[g] + files[f][0]; var a = 0; for (var i = 0; i < x.length; i++) a = (a * 31 + x.charCodeAt(i)) >>> 0; h[g] = a.toString(36); }); return h; }
-  function gvGet() { try { return JSON.parse(localStorage.getItem('wg_gv') || 'null'); } catch (e) { return null; } }
+  function gvGet() { try { var o = JSON.parse(localStorage.getItem('wg_gv') || 'null'); return o && o.co !== undefined ? o : null; } catch (e) { return null; } }
   function gvSave() { try { localStorage.setItem('wg_gv', JSON.stringify(GH)); } catch (e) { } }
   function changedGames() { var old = gvGet(); if (!old) return null; return GAMES.filter(function (g) { return old[g[0]] !== GH[g[0]]; }).map(function (g) { return g; }); }
-  function chgTxt() { var c = changedGames(); if (!c) return 'des jeux'; if (!c.length) return 'de Wald Game'; return 'de ' + c.map(function (g) { return g[1]; }).join(', '); }
+  function chgTxt() { var c = changedGames(); if (!c) return 'des jeux Wald Game'; c = c.filter(function (g) { return g[1]; }); if (!c.length) return 'de Wald Game'; return 'de ' + c.map(function (g) { return g[1]; }).join(', '); }
   function wrChanged() { var c = changedGames(); return !c || c.some(function (g) { return g[0] === 'wr'; }); }
   function ui() {
     if (!APP) return;
@@ -247,7 +247,7 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
   window.WGprog = function (p, m) { $('bar').style.display = 'block'; $('bar').firstChild.style.width = Math.max(2, p) + '%'; $('ver').innerHTML = (inst() < 0 ? 'Installation des jeux Wald Game… ' : 'Mise à jour ' + chgTxt() + '… ') + '<b>' + p + ' %</b>' + (m ? ' · ' + m : ''); $('libVer').textContent = (inst() < 0 ? 'Installation… ' : 'Mise à jour… ') + p + ' %'; };
   window.WGdone = function () { BUSY = false; if (LATEST && inst() === LATEST) gvSave(); ui(); if (AFTER !== null) { var m = AFTER; AFTER = null; go(m); } };
   window.WGfail = function (m) { BUSY = false; AFTER = null; ui(); $('ver').innerHTML = '⚠ Échec du téléchargement (' + m + '). Vérifie ta connexion et réessaie.'; };
-  function install(then) { if (BUSY) return; BUSY = true; AFTER = then === undefined ? null : then; $('play').disabled = true; $('play').textContent = inst() < 0 ? 'INSTALLATION…' : (function () { var c = changedGames(); return c && c.length === 1 ? 'MISE À JOUR · ' + c[0][1].toUpperCase() + '…' : 'MISE À JOUR…'; })(); window.WGprog(0, ''); try { WG.install(); } catch (e) { window.WGfail('appli'); } }
+  function install(then) { if (BUSY) return; BUSY = true; AFTER = then === undefined ? null : then; $('play').disabled = true; $('play').textContent = inst() < 0 ? 'INSTALLATION…' : (function () { var c = changedGames(); c = c && c.filter(function (g) { return g[1]; }); return c && c.length === 1 ? 'MISE À JOUR · ' + c[0][1].toUpperCase() + '…' : 'MISE À JOUR…'; })(); window.WGprog(0, ''); try { WG.install(); } catch (e) { window.WGfail('appli'); } }
   function go(mode) {
     if (mode) LS('wr_mode', mode);
     $('play').disabled = true; $('play').textContent = 'LANCEMENT…';
@@ -259,7 +259,7 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
     if (!APP) return go(mode);
     var v = inst();
     if (v < 0) return install(null);                       // 1re fois : on installe, puis le bouton devient JOUER
-    if (LATEST && v !== LATEST && wrChanged()) return install(mode);      // mise à jour de Wald Royal puis on lance (un autre jeu qui change ne bloque pas Wald Royal)
+    if (LATEST && v !== LATEST && wrChanged()) return install(mode);      // mise à jour puis on lance (un autre jeu qui change ne bloque pas Wald Royal)
     go(mode);
   }
   prof('in'); acct();
@@ -272,7 +272,7 @@ h3{margin:28px 0 12px;font-size:16px;letter-spacing:.04em}
   }).catch(function () { $('ver').textContent = 'Hors ligne'; ui(); });
   if (APP) { ui(); try { if (WG.busy()) { BUSY = true; ui(); } } catch (e) {} }
   $('libCard').onclick = function (e) { if (APP) { e.stopImmediatePropagation(); launch(''); } };
-  var unT = 0; if ($('libUn')) $('libUn').onclick = function () { if (BUSY) return; var b = this; if (Date.now() - unT > 4000) { unT = Date.now(); b.textContent = '⚠ Touche encore pour désinstaller (progression gardée)'; setTimeout(function () { b.textContent = '🗑 Désinstaller Wald Royal'; }, 4000); return; } unT = 0; prof('out'); WG.uninstall(); b.textContent = '🗑 Désinstaller Wald Royal'; ui(); };
+  var unT = 0; if ($('libUn')) $('libUn').onclick = function () { if (BUSY) return; var b = this; if (Date.now() - unT > 4000) { unT = Date.now(); b.textContent = '⚠ Touche encore pour désinstaller (progression gardée)'; setTimeout(function () { b.textContent = '🗑 Désinstaller les jeux Wald Game'; }, 4000); return; } unT = 0; prof('out'); WG.uninstall(); b.textContent = '🗑 Désinstaller les jeux Wald Game'; ui(); };
   $('play').onclick = function () { launch(''); };
   document.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { launch(b.dataset.go); }; });
 })();
