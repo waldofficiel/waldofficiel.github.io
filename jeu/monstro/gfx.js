@@ -2108,20 +2108,20 @@ var GFX = (function () {
         if (!pop && k > .78) { pop = true; bflash(shd ? .12 : .3); camShake = Math.max(camShake || 0, .5); bfxBall(new T.Vector3(db.x, db.y, db.z), col, shd ? 0x200030 : 0xffffff, 1.6 * sz * hd, .7); emit(db.x, db.y, db.z + .3, col, 30, 6, .7, 0, .6, .6); cr.visible = false; if (ob) ob.visible = false; } })
       .then(function () { dimScene(0); if (dua) { dua.oy = d0[0]; dua.rz = d0[1]; } fxGone(L.filter(function (o) { return o.isSprite; })); bfxKill(L.filter(function (o) { return !o.isSprite; })); shotOff(false); }); }
   // MÉTÉORES : le ciel s'assombrit, des météores enflammés tombent en diagonale avec une traînée, chacun explose au sol autour de la cible, le dernier sur elle
-  function meteorStrike(ab, db, sz, col, side) {
+  function meteorStrike(ab, db, sz, col, side, rock) {
     var du = sideSpr(side === 'foe' ? 'me' : 'foe'), hd = (du && du.userData.hh) || 1, gy = db.y - .88, L = [], ms = [];
     var cq = side === 'foe' ? new T.Vector3(db.x + 2.2 + hd, db.y + .6, db.z + 2.4 + hd * .6) : db.clone().add(new T.Vector3(-2.2, 0, 3.4).normalize().multiplyScalar(hd * 2.7 + 4)); cq.y = db.y + 1.9;
     shot(cq, new T.Vector3(db.x, db.y - .9, db.z), true, 7); if (!B.cin) { B.li0 = B.light.intensity; B.fog0 = battle.fog ? battle.fog.color.clone() : null; }
-    var N = 5 + Math.round(sz * 2), rm = std(0x5a3a2a, { flatShading: true, emissive: new T.Color(col).multiplyScalar(.6) });
+    var N = 5 + Math.round(sz * 2), rm = rock ? std(new T.Color(col).multiplyScalar(.85).getHex(), { flatShading: true }) : std(0x5a3a2a, { flatShading: true, emissive: new T.Color(col).multiplyScalar(.6) });
     for (var i = 0; i < N; i++) { var last = i === N - 1, a = R() * 6.28, r = last ? 0 : (1 + R() * 2.2) * hd; var tx = db.x + Math.cos(a) * r, tz = db.z + Math.sin(a) * r * .6;
       var m = new T.Mesh(new T.DodecahedronGeometry(.28 * sz * (last ? 1.6 : .8 + R() * .5), 0), rm); battle.add(m); L.push(m);
-      var gl = fxSpr('glow', col, 0, 0, 0, (last ? 2.6 : 1.5) * sz); L.push(gl); ms.push({ m: m, gl: gl, t0: .12 + i * (.62 / N), to: new T.Vector3(tx, gy, tz), fr: new T.Vector3(tx - 5 - R() * 2, gy + 11 + R() * 3, tz - 3), done: false, last: last }); }
+      var gl = fxSpr('glow', col, 0, 0, 0, (last ? 2.6 : 1.5) * sz); if (rock) gl.material.opacity = 0; L.push(gl); ms.push({ m: m, gl: gl, t0: .12 + i * (.62 / N), to: new T.Vector3(tx, gy, tz), fr: new T.Vector3(tx - 5 - R() * 2, gy + 11 + R() * 3, tz - 3), done: false, last: last }); }
     var lk = 0;
-    return tw(1.8, function (k) { var dk = Math.max(0, k - lk); lk = k; var dm = k < .15 ? k / .15 : k > .88 ? (1 - k) / .12 : 1; dimScene(.4 * dm);
+    return tw(1.8, function (k) { var dk = Math.max(0, k - lk); lk = k; var dm = k < .15 ? k / .15 : k > .88 ? (1 - k) / .12 : 1; dimScene((rock ? .15 : .4) * dm);
         ms.forEach(function (o) { var t = (k - o.t0) / .28; if (t < 0) { o.m.visible = o.gl.visible = false; return; } if (o.done) return; o.m.visible = o.gl.visible = true; t = Math.min(1, t);
           o.m.position.lerpVectors(o.fr, o.to, t * t); o.m.rotation.x += dk * 14; o.m.rotation.y += dk * 9; o.gl.position.copy(o.m.position);
-          if (R() < .9) emit(o.m.position.x, o.m.position.y, o.m.position.z, R() < .4 ? 0xffe0a0 : col, 2, .6, .45, -1, .2, o.last ? .9 : .6);
-          if (t >= 1) { o.done = true; o.m.visible = o.gl.visible = false; camShake = Math.max(camShake || 0, o.last ? .7 : .3); bflash(o.last ? .3 : .08); emit(o.to.x, gy + .2, o.to.z, col, o.last ? 40 : 14, o.last ? 7 : 4, .7, 6, .8, o.last ? 1.1 : .7); ring(o.to.x, gy + .05, o.to.z, col, (o.last ? 5 : 2.5) * sz); if (o.last) bfxBall(new T.Vector3(db.x, db.y, db.z), col, 0xfff0c0, 1.7 * sz * hd, .8); } }); })
+          if (!rock && R() < .9) emit(o.m.position.x, o.m.position.y, o.m.position.z, R() < .4 ? 0xffe0a0 : col, 2, .6, .45, -1, .2, o.last ? .9 : .6);
+          if (t >= 1) { o.done = true; o.m.visible = o.gl.visible = false; camShake = Math.max(camShake || 0, o.last ? .7 : .3); bflash(o.last ? .3 : .08); emit(o.to.x, gy + .2, o.to.z, col, o.last ? 40 : 14, o.last ? 7 : 4, .7, 6, .8, o.last ? 1.1 : .7); ring(o.to.x, gy + .05, o.to.z, col, (o.last ? 5 : 2.5) * sz); if (o.last && !rock) bfxBall(new T.Vector3(db.x, db.y, db.z), col, 0xfff0c0, 1.7 * sz * hd, .8); if (rock) emit(o.to.x, gy + .3, o.to.z, 0x8a7458, o.last ? 20 : 8, 5, .9, 9, .6, .5); } }); })
       .then(function () { dimScene(0); rm.dispose(); fxGone(L.filter(function (o) { return o.isSprite; })); L.forEach(function (o) { if (o.isMesh) { battle.remove(o); o.geometry.dispose(); } }); shotOff(false); }); }
   // TORNADE : une colonne de vent qui tourne s'élève autour de la cible, soulève feuilles / sable / débris, la cible tourne dans le tourbillon puis retombe
   var FS_TWIST = 'void main(){ float y = vU.y, an = vU.x * 6.2832; float sw = an * 3. + y * 9. - uT * 9.; float f = fb(vec3(cos(an) * 2., sin(an) * 2. + y * 3., y * 4. - uT * 3.)); float st = pow(max(0., sin(sw)), 4.);' +
@@ -2200,6 +2200,23 @@ var GFX = (function () {
           if (!done[i] && t > .2) { done[i] = 1; camShake = Math.max(camShake || 0, i > 1 ? .5 : .3); bflash(i > 1 ? .2 : .08); emit(db.x, db.y, db.z + .5, 0xffffff, 14, 6, .35, 3, .4, .35); emit(db.x, db.y, db.z + .5, col, 10, 4, .5, 2, .5, .45); if (dua) dua.rz = d0 + (i % 2 ? .2 : -.2); } });
         if (dua && k > .8) dua.rz = d0; })
       .then(function () { if (dua) dua.rz = d0; bfxKill(L); shotOff(false); }); }
+  // FÉE PUISSANTE (cœurs / étoiles) : cercle magique qui s'allume sous la cible, colonne de lumière rose qui descend du ciel, cœurs et étoiles qui tournent autour, explosion d'étoiles
+  var FS_RUNE = 'void main(){ vec2 q = vU - .5; float r = length(q) * 2., an = atan(q.y, q.x); float c1 = smoothstep(.03, 0., abs(r - .92)) + smoothstep(.02, 0., abs(r - .78)); float st = smoothstep(.025, 0., abs(r - .55 - .2 * pow(abs(cos(an * 2.5 + uT)), 3.)));' +
+    ' float dots = smoothstep(.06, 0., length(vec2(fract(an / 6.2832 * 16. + uT * .3) - .5, (r - .85) * 6.))); float a = (c1 + st * .8 + dots) * smoothstep(1., .9, r) * (1. - uK); gl_FragColor = vec4(mix(uC, vec3(1.), c1 * .5), a); }';
+  function fairyStrike(ab, db, sz, col, side, heart) {
+    var du = sideSpr(side === 'foe' ? 'me' : 'foe'), hd = (du && du.userData.hh) || 1, gy = db.y - .88, L = [];
+    var cq = side === 'foe' ? new T.Vector3(db.x + 2.2 + hd, db.y + .6, db.z + 2.4 + hd * .6) : db.clone().add(new T.Vector3(-2.2, 0, 3.4).normalize().multiplyScalar(hd * 2.7 + 3.6)); cq.y = db.y + 1.6;
+    shot(cq, new T.Vector3(db.x, db.y - 1.1, db.z), true, 7);
+    var ru = bfxAdd(new T.PlaneGeometry(1, 1), bfxMat(FS_RUNE, col, 0xffffff), db.x, gy + .05, db.z); ru.rotation.x = -Math.PI / 2; L.push(ru);
+    var sp = []; for (var i = 0; i < 14; i++) { var s2 = fxSpr(i % 2 && heart ? 'heart' : 'star', i % 3 ? col : 0xffffff, db.x, db.y, db.z, 0); L.push(s2); sp.push({ s: s2, a: i / 14 * 6.28, h: R() }); }
+    var lk = 0, pop = false, colP = null;
+    return tw(1.8, function (k) { var dk = Math.max(0, k - lk); lk = k; var g = Math.min(1, k / .3), out = k > .82 ? (k - .82) / .18 : 0;
+        ru.scale.setScalar((1 + g * 3.5) * hd * sz * .7); ru.rotation.z += dk * 1.5; ru.material.uniforms.uT.value = k * 3; ru.material.uniforms.uK.value = out;
+        if (!colP && k > .3) { colP = bfxCol(new T.Vector3(db.x, db.y, db.z), new T.Color(col).offsetHSL(0, .3, -.15).getHex(), col, .7 * hd * sz, 7, 1.1); bflash(.15); }
+        sp.forEach(function (o) { var a = o.a + k * 6, r = (1.5 - g * .4) * hd, y = gy + .3 + ((o.h * 2.6 + k * 1.8) % 2.6) * hd; o.s.position.set(db.x + Math.cos(a) * r, pop ? o.s.position.y + dk * 4 : y, db.z + Math.sin(a) * r * .7); o.s.scale.setScalar(g * .55 * sz * (1 + Math.sin(k * 30 + o.a) * .15)); o.s.material.opacity = 1 - out; o.s.material.rotation = a; });
+        if (!pop && k > .78) { pop = true; camShake = Math.max(camShake || 0, .35); bflash(.25); bfxBall(new T.Vector3(db.x, db.y, db.z), col, 0xffffff, 1.4 * sz * hd, .7); emit(db.x, db.y, db.z + .3, 0xffffff, 30, 6, .7, 1, .6, .45); }
+        if (R() < .6) emit(db.x + (R() - .5) * 2 * hd, gy + R() * 2.5 * hd, db.z + .3, R() < .5 ? 0xffffff : col, 1, .3, .6, -1, .1, .3); })
+      .then(function () { fxGone(L.filter(function (o) { return o.isSprite; })); bfxKill(L.filter(function (o) { return !o.isSprite; })); shotOff(false); }); }
   function famFx(f, col, sz, side, ab, db) {
     sz = sz * 1.7; var tg = db, L = [], dir = new T.Vector3().subVectors(db, ab), V = new T.Vector3(), up = 2.2 * sz;
     function ph(d, fn) { return tw(d, fn).then(function () { fxGone(L); L = []; }); }
@@ -2213,10 +2230,12 @@ var GFX = (function () {
     if ((f === 'jet' || f === 'flames') && sz >= 2.2 && (col >> 16) > 0xd0 && (col & 0xff) < 0x60 && ((col >> 8) & 0xff) < 0xc0) return fireStream(ab, db, sz / 1.7, col, side);
     if (f === 'jet' || f === 'flames' && side) { var n0 = f === 'flames' ? 'glow' : 'glow'; return ph(.6, function (k) { for (var i = 0; i < 4; i++) { var t = Math.min(1, k * 1.4 - i * .05); if (t < 0) continue; V.lerpVectors(ab, db, t); emit(V.x, V.y + Math.sin(t * 3.14) * .2, V.z + .4, col, 6, .5 * sz, .4, f === 'flames' ? -2 : 1, .35 * sz); var gj = fxSpr('glow', col, V.x, V.y, V.z + .4, .5 * sz); L.push(gj); } L.forEach(function (o) { o.material.opacity *= .82; }); if (k > .5) emit(db.x, db.y, db.z + .4, col, 6, 3 * sz, .5, f === 'flames' ? -2 : 1, .5); }); }
     if (f === 'leaves' && sz >= 2.2) return leafStorm(ab, db, sz / 1.7, col, side);
+    if ((f === 'stars' || f === 'hearts') && sz >= 2.2) return fairyStrike(ab, db, sz / 1.7, col, side, f === 'hearts');
     if (f === 'shards' || f === 'leaves' || f === 'stars' || f === 'notes') { var kd = f === 'leaves' ? 'leaf' : f === 'stars' ? 'star' : f === 'notes' ? 'note' : 'shard', S = [];
       for (var i2 = 0; i2 < 9; i2++) { var s = fxSpr(kd, col, ab.x, ab.y, ab.z + .4, .45 * sz); s.userData.o = new T.Vector3((R() - .5) * 1.6, (R() - .5) * 1.4, R() * .5); s.userData.t0 = i2 * .05; S.push(s); L.push(s); }
       return ph(.7, function (k) { S.forEach(function (s) { var t = Math.max(0, Math.min(1, (k - s.userData.t0) * 1.6)); V.lerpVectors(ab, db, t); var o = s.userData.o, w = Math.sin(t * 3.14); s.position.set(V.x + o.x * w, V.y + o.y * w + .1, V.z + .4 + o.z); s.material.rotation = t * 9 * (kd === 'leaf' || kd === 'star' ? 1 : 0) + (kd === 'shard' ? Math.atan2(dir.y, dir.x) - 1.57 : 0); s.material.opacity = t >= 1 ? 0 : 1; if (t >= 1 && !s.userData.hit) { s.userData.hit = 1; emit(db.x + o.x * .3, db.y + o.y * .3, db.z + .4, col, 6, 2.5, .35, 0, .2); } }); }); }
     if (f === 'meteor' && sz >= 2) return meteorStrike(ab, db, sz / 1.7, col, side);
+    if (f === 'boulder' && sz >= 2) return meteorStrike(ab, db, sz / 1.7, col, side, 1);
     if (f === 'boulder' || f === 'meteor') { var Bs = [], mat = f === 'meteor' ? new T.MeshBasicMaterial({ color: col }) : std(col, { flatShading: true });
       for (var i3 = 0; i3 < (f === 'meteor' ? 4 : 5); i3++) { var b = new T.Mesh(G('fxrock', function () { return new T.IcosahedronGeometry(.3, 0); }), mat); b.scale.setScalar(sz * (.7 + R() * .6)); b.userData.o = new T.Vector3((R() - .5) * 1.6, 0, (R() - .5) * .8); b.userData.t0 = i3 * .09; battle.add(b); Bs.push(b); L.push(b); if (f === 'meteor') { var gw = fxSpr('glow', col, 0, 0, 0, 1.6 * sz); b.add(gw); } }
       return ph(.8, function (k) { Bs.forEach(function (b) { var t = Math.max(0, Math.min(1, (k - b.userData.t0) * 2)), o = b.userData.o; b.position.set(db.x + o.x + (f === 'meteor' ? (1 - t) * 3 : 0), db.y + (1 - t * t) * 6, db.z + o.z + .3); b.rotation.x += .2; b.rotation.y += .15; b.visible = t < 1; if (t >= 1 && !b.userData.hit) { b.userData.hit = 1; emit(b.position.x, db.y - .3, b.position.z, f === 'meteor' ? col : 0xb0a080, 14, 3, .6, -4, .3); camShake = .14; } }); }); }

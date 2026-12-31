@@ -16,7 +16,8 @@ Fait le 31/12 avant 15h47 :
 - [x] v306 Météores + Tornade
 - [x] v307 Poings puissants + Poison
 - [x] v308 Feuilles/pétales + Tranches
-- [ ] Autres familles : rochers (éboulement, avalanche, tête olmèque), éclats, morsures, cœurs/étoiles (fée)
+- [x] v309 Rochers + Fée
+- [ ] Reste : morsures, éclats, sons, vagues de chaleur ; puis monstros suspects, dresseurs Blender, extérieur
 - [ ] Vague plus épaisse avec un vrai creux sous le rouleau
 
 ## RÉFÉRENCE VISUELLE (31/12 18h18) : outils/monstro-refs/ref_surf_vague.jpg
