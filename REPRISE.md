@@ -45,3 +45,4 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 - [ ] Puis reprendre le brief de nuit : chibis légèrement modifiés + carte façon remakes (étape 4 détails persos, étape 5 graphismes, Frisette / Lagune / Route 2)
 
 - 31/12 13h : v291 publiée (grotte, contours, passages en cache, labo, sons, Brouilleurs qui fuient, casquettes). PROCHAINE ACTION : effets des attaques plus riches (gfx.js attack0/typeFx/bigFx), puis brief de nuit étapes 4-5.
+- v292 : traits d'impact + onde au sol sur tous les coups. À CONTINUER : effets par attaque (signatures, attaques fortes), puis brief de nuit étapes 4 (chibis) et 5 (Frisette / Lagune / Route 2).
