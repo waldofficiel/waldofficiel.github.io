@@ -1533,12 +1533,13 @@ var GFX = (function () {
     // CHAQUE PERSO SON VISAGE : coiffure, sourcils, maquillage, rousseur, rides, forme de la tête (tirés du nom du look, toujours pareils pour un perso)
     var nm = NM || '', hh = 0; for (var hi = 0; hi < nm.length; hi++) hh = (hh * 31 + nm.charCodeAt(hi)) >>> 0; function rr(k) { return ((hh >>> (k * 3)) % 97) / 96; }
     var old = !!L.old || /^(mamie|papi|old|moine)/.test(nm), young = KID || /^kid/.test(nm);
-    if (fem && !L.bald) R.hair = L.bun || /^mamie/.test(nm) ? 'buns' : L.pony || L.long ? 'long' : /sportive|punk|pilote/.test(nm) ? 'buzzedfemale' : ['long', 'simpleparted', 'buns', 'buzzedfemale', 'long'][hh % 5];
+    if (fem && !L.bald) R.hair = L.bun || /^mamie/.test(nm) ? 'buns' : L.pony ? 'long' : L.long ? ['long', 'simpleparted', 'long', 'buns', 'buzzedfemale'][hh % 5] : /sportive|punk|pilote/.test(nm) ? 'buzzedfemale' : ['long', 'simpleparted', 'buns', 'buzzedfemale', 'long'][hh % 5];
     else if (!fem && !L.bald && !L.spiky && !L.bun) R.hair = ['simpleparted', 'buzzed', 'simpleparted'][hh % 3];
     var LIPS = ['#c02848', '#d0506a', '#a02848', '#e07088', '#b83a5a', '#c86048'];
     R.face = [fem ? .7 + rr(1) * .3 : rr(1) * .35, (/sportive|pecheuse|artiste|surfer|fermier|kid/.test(nm) || rr(2) > .8) ? .7 + rr(3) * .3 : 0, old ? .95 : (L.must || /costaud|chef|savant|moine/.test(nm)) ? .3 : 0, rr(4) > .82 ? (rr(5) > .5 ? 1 : -1) : 0];
     if (fem && !young) R.lip = (function () { var c = new T.Color(LIPS[hh % LIPS.length]); return [c.r, c.g, c.b, old ? .35 : .7 + rr(6) * .25]; })();
     R.browS = fem ? .6 + rr(7) * .5 : 1.0 + rr(7) * .7; if (L.mean) { R.browS = 1.35; R.browD = -.002; } if (old) { R.browS = fem ? .8 : 1.5; R.browC = '#e4e0d8'; }
+    if (L.mask) { R.bal = 1; R.c3 = hx(L.mask); R.hair = null; R.beard = 0; }
     R.irisC = ['#5a3a1a', '#3a6ab0', '#3a8a4a', '#7a5a2a', '#506070', '#2a1a10', '#4a7aa0', '#6a8a3a'][(hh >>> 5) % 8]; R.hshape = [.88 + rr(8) * .22, .92 + rr(9) * .16, .94 + rr(10) * .12]; R.old = old;
     if (CHEAD || KID) { R.hair = null; R.beard = 0; R.capHair = 0; R.acc = R.acc.filter(function (a) { return a === 'chaine'; }); }
     return { R: R, sex: fem ? 'f' : 'm' }; }
