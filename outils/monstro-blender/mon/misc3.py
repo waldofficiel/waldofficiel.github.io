@@ -69,7 +69,7 @@ def ajolo(st):
                 for s2 in (-1, 1): feather(tuple(pb), tuple((d * .3 + V((0, s2 * .8, 0))).normalized()), (0, 0, 1), (.13 if big else .09) * (1.1 - t * .5), .03, PK2, GL, None, bend=.05)
     gf = feather_mesh('gills', .006); M.X(gf, 'gill2', None, 'head')
     # crête dorsale + nageoire de queue
-    pts = [V(p) for p in ([(0, 1.38, -.26), (0, 1.12, -.34), (0, .85, -.4)] if big else [])] + [V(M.B['tail1'][0]), V(M.B['tail1'][1]), V(M.B['tail2'][1])]
+    pts = [V(surf(M, (0, y_, 0), 180, 0)[0]) + V((0, 0, .015)) for y_ in ((1.3, 1.08, .85) if big else ())] + [V(M.B['tail1'][0]), V(M.B['tail1'][1]), V(M.B['tail2'][1])]
     vs = []; fs = []
     for i, p_ in enumerate(pts):
         h = (.09 if big else .06) * (1 + .6 * math.sin(i / max(1, len(pts) - 1) * 3.14)); vs += [tuple(p_), tuple(p_ + V((0, h, -.02)))]
@@ -77,7 +77,7 @@ def ajolo(st):
     me = bpy.data.meshes.new('crest'); me.from_pydata([G(*v) for v in vs], [], fs); o = bpy.data.objects.new('crest', me); bpy.context.collection.objects.link(o)
     o.modifiers.new('s', 'SOLIDIFY').thickness = .012; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='s')
     XW(M, o, 'fin', lin('#ffd0e4'), ['tail1', 'tail2', 'root'] + (['chest'] if big else []), .12)
-    M.X(ellN('tfin', V(M.B['tail2'][1]), (.02, .2, .32), V((1, 0, 0))), 'fin', lin('#ffd0e4'), 'tail2')
+    M.X(ellN('tfin', V(M.B['tail2'][1]) + V((0, 0, -.12)), (.32, .2, .022), V((1, 0, 0))), 'fin', lin('#ffd0e4'), 'tail2')
     if big:
         M.X(ellN('bubble', (.6, .9, .58), (.17, .17, .17), V((0, 1, 0))), 'water', lin('#a0e0ff'), 'arm2R')
         for q in range(5): M.X(ellN('bb%d' % q, (.6 + .05 * math.sin(q * 2), 1.1 + q * .1, .58), (.03 - q * .004,) * 3, V((0, 1, 0))), 'water', lin('#c8f0ff'), 'arm2R')
@@ -140,4 +140,11 @@ def nopal(st):
     for q in range(3 if not big else 5): FG.append(ellN('fig%d' % q, ((q - (1 if not big else 2)) * .15, top - abs(q - (1 if not big else 2)) * .05, 0), (.07, .09, .07), V((0, 1, 0))))
     M.X(join(FG, 'figs'), 'fig', lin('#e02a5a'), 'head')
     M.finish(idle_gen(dict(head=4, arm=8, breath=.02)), attack_gen('punch' if big else 'lunge'))
-vase(); ajolo(76); ajolo(77); colib(); nopal(80); nopal(81)
+import sys
+WANT = [int(a) for a in sys.argv[1:]] or [70, 76, 77, 78, 80, 81]
+if 70 in WANT: vase()
+for q in (76, 77):
+    if q in WANT: ajolo(q)
+if 78 in WANT: colib()
+for q in (80, 81):
+    if q in WANT: nopal(q)
