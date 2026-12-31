@@ -188,7 +188,7 @@
       if (!R.noLogo) { var lx = 0; [0, 512].forEach(function (ox) { cx.save(); cx.translate(ox, 150); cx.fillStyle = '#ffffff'; cx.beginPath(); cx.ellipse(0, 0, 30, 38, 0, 0, 7); cx.fill(); cx.fillStyle = base; cx.beginPath(); cx.ellipse(0, 0, 21, 28, 0, 0, 7); cx.fill(); cx.fillStyle = '#ffffff'; cx.fillRect(-21, -4, 42, 8); cx.restore(); }); }
       var ctx2 = new T.CanvasTexture(cv); ctx2.encoding = T.sRGBEncoding; ctx2.wrapS = T.RepeatWrapping; ctx2.anisotropy = 4;
       var cm = new T.MeshStandardMaterial({ map: ctx2, roughness: .82, metalness: 0 }), cmU = new T.MeshStandardMaterial({ color: CC.clone().multiplyScalar(.55), roughness: .9, side: T.DoubleSide });
-      var Rx = hr * .95, Ry = hr * .95, Rz = hr * 1.02, cY = hr * .15, cZ = -hr * .06;
+      var Rx = hr * .92, Ry = hr * .84, Rz = hr * .99, cY = hr * .18, cZ = -hr * .06; // casquette plus petite et plus basse (calotte moins haute)
       function cutY(th) { var f = Math.cos(th); return f > 0 ? hr * (.12 + .26 * f) : hr * (.12 + .14 * f); } // plus haut devant (front), plus bas derrière
       function P(th, ph) { return new T.Vector3(Math.sin(th) * Math.sin(ph) * Rx, cY + Math.cos(ph) * Ry, cZ + Math.cos(th) * Math.sin(ph) * Rz); }
       var NU = 48, NV = 16, pos = [], uv = [], idx = [];
@@ -204,7 +204,7 @@
       // bouton sur le dessus
       var bt = new T.Mesh(new T.SphereGeometry(hr * .07, 14, 8), cm); bt.scale.y = .45; bt.position.set(0, cY + Ry * .995, cZ); g.add(bt);
       // visière courbée (dessus couleur, dessous plus sombre), un peu inclinée vers le bas
-      var A0 = -.95, A1 = .95, NB = 28, NR = 6, vp = [], vu = [], vi = [], L = hr * .78, TH = hr * .04;
+      var A0 = -.95, A1 = .95, NB = 28, NR = 6, vp = [], vu = [], vi = [], L = hr * .62, TH = hr * .035;
       function brimP(t, r, dy) { var th = A0 + (A1 - A0) * t, ph = Math.acos((cutY(th) - cY) / Ry), e = P(th, ph), out = new T.Vector3(Math.sin(th) * 1.15, 0, Math.cos(th)).normalize(), w = Math.cos((t - .5) * Math.PI) ;
         var reach = L * (.05 + .95 * Math.pow(w, 1.1)) * r, curl = -Math.pow(Math.abs(t - .5) * 2, 2) * hr * .16 * r; return new T.Vector3(e.x + out.x * reach, e.y - reach * .12 + curl + dy, e.z + out.z * reach); }
       for (var face = 0; face < 2; face++) { var o0 = vp.length / 3;

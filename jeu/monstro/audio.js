@@ -97,7 +97,28 @@ var SND = (function () {
     if (ph === 1) { // impact : coup + couleur du type
       V = eff > 1 ? 1.25 : eff < 1 && eff > 0 ? .7 : 1;
       if (cat !== 'X') { bandNoise(t, .14 * big, .3 * V, 2400 * P, 300, .8, 'lowpass'); sweep(t, .16 * big, .22 * V, 160 * P, 45, 'sine'); }
-      if (eff > 1) { sweep(t + .05, .2, .08, 880, 1760, 'square'); }
+      if (eff > 1) { sweep(t + .05, .2, .08, 880, 1760, 'square'); sweep(t + .12, .22, .06, 1320, 2640, 'square'); }
+      // queue d'impact selon le type (chaque choc sonne différemment)
+      var t2 = t + .03, h2 = H % 4;
+      switch (ty) {
+        case 'feu': bandNoise(t2, .35 * big, .18 * V, 1400 * P, 300, .6); for (var k1 = 0; k1 < 5; k1++) bandNoise(t2 + r() * .3, .03, .09, 3500 + r() * 2000, 2500, 4); break;
+        case 'eau': bandNoise(t2, .3, .2 * V, 1800 * P, 600, .5); for (var k2 = 0; k2 < 4; k2++) sweep(t2 + k2 * .05, .08, .07, (700 + r() * 600) * P, 300, 'sine'); break;
+        case 'plante': for (var k3 = 0; k3 < 5; k3++) bandNoise(t2 + k3 * .035, .06, .1, 4500 * P, 3000, 3); break;
+        case 'elec': for (var k4 = 0; k4 < 6; k4++) sweep(t2 + k4 * .04, .05, .1 * V, 2400 + r() * 2400, 300 + r() * 400, 'square'); break;
+        case 'glace': for (var k5 = 0; k5 < 6; k5++) sweep(t2 + r() * .15, .25, .06, (2400 + r() * 2400) * P, (3000 + r() * 1500) * P, 'triangle'); bandNoise(t2, .2, .12, 7000, 4000, 2, 'highpass'); break;
+        case 'combat': bandNoise(t2, .1, .32 * V, 700 * P, 80, .6, 'lowpass'); sweep(t2, .18, .24 * V, 110 * P, 38, 'sine'); break;
+        case 'roche': case 'sol': for (var k6 = 0; k6 < 3 + h2; k6++) bandNoise(t2 + k6 * .06, .1, .2 * V, 900 * P, 150, 1, 'lowpass'); sweep(t2, .4, .2 * V, 70 * P, 30, 'sine'); break;
+        case 'acier': var fA = (1100 + r() * 400) * P; sweep(t2, .7, .1 * V, fA, fA * .97, 'triangle'); sweep(t2, .6, .05, fA * 2.7, fA * 2.6, 'sine'); break;
+        case 'poison': for (var k7 = 0; k7 < 4; k7++) sweep(t2 + k7 * .06, .1, .07, (250 + r() * 200) * P, (600 + r() * 200) * P, 'sine'); break;
+        case 'psy': sweep(t2, .4, .08, 1200 * P, 400 * P, 'sine', 9, 120); break;
+        case 'spectre': sweep(t2, .5, .07, 900 * P, 200 * P, 'triangle', 6, 80); break;
+        case 'dragon': sweep(t2, .4, .12 * V, 160 * P, 60, 'sawtooth', 20, 30); bandNoise(t2, .3, .14, 600 * P, 150, .8); break;
+        case 'tenebres': sweep(t2, .3, .12, 120 * P, 50, 'sawtooth'); bandNoise(t2, .2, .1, 500 * P, 120, 2); break;
+        case 'vol': bandNoise(t2, .3, .16, 2600 * P, 600, 1.2); break;
+        case 'insecte': sweep(t2, .2, .07, 300 * P, 500 * P, 'sawtooth', 60, 50); break;
+        case 'fee': [0, 4, 7, 12].forEach(function (q, i) { sweep(t2 + i * .04, .2, .045, hz(84 + q) * P * .9, hz(84 + q) * P * .9, 'triangle'); }); break;
+        default: if (h2 === 0) sweep(t2, .12, .14 * V, 240 * P, 80, 'square'); else if (h2 === 1) bandNoise(t2, .12, .2 * V, 1200 * P, 200, 1, 'lowpass'); else if (h2 === 2) { sweep(t2, .08, .12, 320 * P, 120, 'square'); sweep(t2 + .07, .08, .1, 260 * P, 90, 'square'); } else bandNoise(t2, .2, .16 * V, 600 * P, 100, .8, 'lowpass');
+      }
       return;
     }
     var T2 = t;
@@ -169,6 +190,10 @@ var SND = (function () {
     healJingle: function () { sfx(function (t) { var M = [[72, 0], [79, .18], [76, .36], [84, .54], [83, .9], [79, 1.08], [84, 1.26], [88, 1.62]];
       M.forEach(function (q) { note(hz(q[0]), t + q[1], .32, 'square', .055); note(hz(q[0] + 12), t + q[1], .2, 'triangle', .025); });
       [48, 55, 60, 64].forEach(function (b, i) { note(hz(b), t + i * .45, .5, 'triangle', .07); }); note(hz(60), t + 1.62, 1.1, 'triangle', .07); note(hz(67), t + 1.62, 1.1, 'triangle', .05); note(hz(76), t + 1.62, 1.1, 'sine', .05); }); },
+    // barre de PV qui baisse (bip qui descend) / qui remonte (bip qui monte)
+    hpTick: function (dir, frac) { sfx(function (t) { var f = dir < 0 ? 520 + frac * 700 : 700 + frac * 900; note(f, t, .045, 'square', dir < 0 ? .035 : .03); if (dir > 0) note(f * 1.5, t + .02, .04, 'triangle', .02); }); },
+    // PV rendus par une attaque qui draine : petit scintillement qui monte
+    drainHeal: function () { sfx(function (t) { [84, 88, 91, 96, 100].forEach(function (n, i) { note(hz(n), t + i * .06, .18, 'triangle', .045); note(hz(n + 12), t + i * .06 + .02, .1, 'sine', .02); }); }); },
     heal: function () { sfx(function (t) { [72, 76, 79, 84, 79, 84].forEach(function (n, i) { note(hz(n), t + i * .11, .2, 'square', .05); }); }); },
     level: function () { sfx(function (t) { [72, 76, 79, 84].forEach(function (n, i) { note(hz(n), t + i * .08, .25, 'square', .06); }); }); },
     ball: function () { sfx(function (t) { note(500, t, .3, 'triangle', .1); note(900, t + .05, .2, 'square', .03); }); },

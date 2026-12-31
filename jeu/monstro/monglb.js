@@ -38,7 +38,7 @@
       o.material = Array.isArray(o.material) ? nm : nm[0]; o.castShadow = true; o.frustumCulled = false;
       if (mats.every(function (m) { return /^fea/.test(m.name || ''); })) return;
       // contour noir : coque inversée (suit les os)
-      var om = new T.MeshBasicMaterial({ color: 0x0a0410, side: T.BackSide, skinning: !!o.isSkinnedMesh }); om.onBeforeCompile = function (sh) { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=normalize(normal)*' + (/^fea/.test(mats[0].name || '') ? .005 : (o.userData.ow || .012)).toFixed(4) + ';'); };
+      var oc = (!hasCol && mats[0].color) ? mats[0].color.clone().multiplyScalar(.3) : new T.Color().setRGB(.3, .25, .32), om = new T.MeshBasicMaterial({ color: oc, vertexColors: hasCol, side: T.BackSide, skinning: !!o.isSkinnedMesh }); om.onBeforeCompile = function (sh) { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=normalize(normal)*' + (/^fea/.test(mats[0].name || '') ? .003 : (o.userData.ow || .0065)).toFixed(4) + ';'); };
       var ol = o.isSkinnedMesh ? new T.SkinnedMesh(geo, om) : new T.Mesh(geo, om); if (o.isSkinnedMesh) { ol.bind(o.skeleton, o.bindMatrix); ol.bindMode = o.bindMode; } ol.userData.outline = 1; ol.frustumCulled = false; o.parent.add(ol); ol.position.copy(o.position); ol.quaternion.copy(o.quaternion); ol.scale.copy(o.scale); });
     return scene; }
   function load(id, cb) { if (CACHE[id]) return cb(CACHE[id]); (WAIT[id] = WAIT[id] || []).push(cb); if (WAIT[id].length > 1) return; LD = LD || new T.GLTFLoader();
