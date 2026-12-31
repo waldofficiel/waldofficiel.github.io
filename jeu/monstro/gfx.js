@@ -2169,6 +2169,37 @@ var GFX = (function () {
         sk.forEach(function (o) { var t = Math.max(0, Math.min(1, (k - o.t0) / .5)); o.s.position.set(db.x + Math.cos(o.a + k * 2) * 1.1 * hd, db.y + t * 1.4 * hd, db.z + .6 + Math.sin(o.a + k * 2) * .4); o.s.scale.setScalar(Math.sin(t * Math.PI) * .7 * sz); o.s.material.opacity = Math.sin(t * Math.PI); });
         if (dua) { dua.glow = g * (1 - out) * .8; dua.glowC = 0x9030d0; } camShake = Math.max(camShake || 0, .04 * g); })
       .then(function () { if (dua) { dua.glow = g0; dua.glowC = gc0; } fxGone(L.filter(function (o) { return o.isSprite; })); bfxKill([gas]); shotOff(false); }); }
+  // TEMPÊTE DE FEUILLES / PÉTALES / PLUMES : un ruban de centaines de feuilles part en hélice de l'attaquant, s'enroule en tourbillon autour de la cible puis explose
+  function leafStorm(ab, db, sz, col, side) {
+    var du = sideSpr(side === 'foe' ? 'me' : 'foe'), hd = (du && du.userData.hh) || 1, L = [], N = 80;
+    var d = new T.Vector3(db.x - ab.x, 0, db.z - ab.z), dl = d.length() || 1; d.divideScalar(dl); var sv = new T.Vector3(-d.z, 0, d.x); if (sv.z < 0) sv.negate();
+    var mid = new T.Vector3((ab.x + db.x) / 2, (ab.y + db.y) / 2, (ab.z + db.z) / 2); shot(mid.clone().add(sv.clone().multiplyScalar(6 + dl * .35)).add(new T.Vector3(0, 1.6, 0)), mid.clone().add(new T.Vector3(0, -1.1, 0)), true, 8);
+    var c2 = new T.Color(col).offsetHSL(.06, 0, .12).getHex(), lv = [];
+    for (var i = 0; i < N; i++) { var s2 = fxSpr('leaf', i % 3 ? col : c2, ab.x, ab.y, ab.z, .01); s2.material.blending = T.NormalBlending; L.push(s2); lv.push({ s: s2, ph: R() * 6.28, t0: i / N * .45, r: .3 + R() * .5, sp: 2 + R() * 2 }); }
+    var pop = false;
+    return tw(1.9, function (k) {
+        lv.forEach(function (o) { var t = (k - o.t0) / .55; if (t < 0) { o.s.visible = false; return; } o.s.visible = true; var x, y, z, tt = Math.min(1, t), a = o.ph + k * 14 * o.sp / 3;
+          if (t < 1) { x = ab.x + (db.x - ab.x) * tt; y = ab.y + (db.y - ab.y) * tt + Math.sin(tt * Math.PI) * 1.2; z = ab.z + (db.z - ab.z) * tt; var rr = o.r * sz * (1 - tt * .3); x += sv.x * Math.cos(a) * rr; y += Math.sin(a) * rr; z += sv.z * Math.cos(a) * rr; }
+          else { var w = Math.min(1, t - 1), r2 = (1.3 - w * .6) * hd * o.r * 2; x = db.x + Math.cos(a) * r2; z = db.z + Math.sin(a) * r2 * .7; y = db.y - .7 + ((o.ph * 3 + k * 5) % 2.4) * hd; }
+          if (pop) { var e = (k - .82) / .18; x = o.s.position.x + Math.cos(o.ph) * e * .3; y = o.s.position.y + .02; z = o.s.position.z + Math.sin(o.ph) * e * .3; o.s.material.opacity = Math.max(0, 1 - e); }
+          o.s.position.set(x, y, z); o.s.scale.setScalar(.5 * sz); o.s.material.rotation = a * 2; });
+        if (!pop && k > .82) { pop = true; camShake = Math.max(camShake || 0, .35); bflash(.12); ring(db.x, db.y, db.z + .3, col, 4 * sz); emit(db.x, db.y, db.z + .3, col, 24, 5, .6, 2, .7, .5); } })
+      .then(function () { fxGone(L); shotOff(false); }); }
+  // TRANCHE PUISSANTE : 3 grandes entailles lumineuses en croissant qui zèbrent la cible à toute vitesse (la dernière en X), étincelles, petit arrêt sur image
+  var FS_ARC = 'void main(){ vec2 q = vU * 2. - 1.; float r = length(q), an = atan(q.y, q.x); float band = smoothstep(.12, 0., abs(r - .78)) * smoothstep(-.4, .9, sin(an)); float core = smoothstep(.04, 0., abs(r - .78)) * smoothstep(0., 1., sin(an));' +
+    ' float sweep = smoothstep(uK - .3, uK, (an + 1.57) / 3.1416); float a = (band * .6 + core) * sweep * (1. - smoothstep(.7, 1., uT)); gl_FragColor = vec4(mix(uC, vec3(1.), core), a); }';
+  function slashStrike(ab, db, sz, col, side) {
+    var du = sideSpr(side === 'foe' ? 'me' : 'foe'), dua = du ? UA(du) : null, d0 = dua ? dua.rz : 0, hd = (du && du.userData.hh) || 1, L = [];
+    var d = new T.Vector3(db.x - ab.x, 0, db.z - ab.z).normalize(), sv = new T.Vector3(-d.z, 0, d.x); if (sv.z < 0) sv.negate(); var cq = db.clone().add(sv.multiplyScalar(4 + hd * 2.2)).add(d.clone().multiplyScalar(-1.2)); cq.y = db.y + 1.1;
+    shot(cq, new T.Vector3(db.x - d.x * .8, db.y - .7, db.z - d.z * .8), true, 9);
+    var A = [[.7, 0], [-.7, .18], [2.36, .36], [.79, .38]];
+    A.forEach(function (q, i) { var m = bfxAdd(new T.PlaneGeometry(1, 1), bfxMat(FS_ARC, col, 0xffffff), db.x, db.y, db.z + .7); m.userData.rot = q[0]; m.userData.t0 = q[1]; m.visible = false; L.push(m); });
+    var done = {};
+    return tw(1.1, function (k) { L.forEach(function (m, i) { var t = (k - m.userData.t0) / .3; if (t < 0 || t > 1) { m.visible = false; return; } m.visible = true; m.quaternion.copy(bcam.quaternion); m.rotateZ(m.userData.rot); m.scale.setScalar(2.6 * sz * hd);
+          m.material.uniforms.uK.value = Math.min(1.3, t * 3); m.material.uniforms.uT.value = t;
+          if (!done[i] && t > .2) { done[i] = 1; camShake = Math.max(camShake || 0, i > 1 ? .5 : .3); bflash(i > 1 ? .2 : .08); emit(db.x, db.y, db.z + .5, 0xffffff, 14, 6, .35, 3, .4, .35); emit(db.x, db.y, db.z + .5, col, 10, 4, .5, 2, .5, .45); if (dua) dua.rz = d0 + (i % 2 ? .2 : -.2); } });
+        if (dua && k > .8) dua.rz = d0; })
+      .then(function () { if (dua) dua.rz = d0; bfxKill(L); shotOff(false); }); }
   function famFx(f, col, sz, side, ab, db) {
     sz = sz * 1.7; var tg = db, L = [], dir = new T.Vector3().subVectors(db, ab), V = new T.Vector3(), up = 2.2 * sz;
     function ph(d, fn) { return tw(d, fn).then(function () { fxGone(L); L = []; }); }
@@ -2181,6 +2212,7 @@ var GFX = (function () {
       return ph(.65, function (k) { L.forEach(function (o) { if (o.isLine) { o.visible = k > o.userData.t0 && Math.sin(k * 70 + o.userData.t0 * 9) > -.3; } }); gl.material.opacity = Math.abs(Math.sin(k * 30)); postMat.uniforms.uFlash.value = Math.max(postMat.uniforms.uFlash.value, Math.sin(k * 30) > .8 ? .35 : 0); if (R() < .6) emit(db.x, db.y, db.z + .4, col, 5, 4, .3, 0, .6); }); }
     if ((f === 'jet' || f === 'flames') && sz >= 2.2 && (col >> 16) > 0xd0 && (col & 0xff) < 0x60 && ((col >> 8) & 0xff) < 0xc0) return fireStream(ab, db, sz / 1.7, col, side);
     if (f === 'jet' || f === 'flames' && side) { var n0 = f === 'flames' ? 'glow' : 'glow'; return ph(.6, function (k) { for (var i = 0; i < 4; i++) { var t = Math.min(1, k * 1.4 - i * .05); if (t < 0) continue; V.lerpVectors(ab, db, t); emit(V.x, V.y + Math.sin(t * 3.14) * .2, V.z + .4, col, 6, .5 * sz, .4, f === 'flames' ? -2 : 1, .35 * sz); var gj = fxSpr('glow', col, V.x, V.y, V.z + .4, .5 * sz); L.push(gj); } L.forEach(function (o) { o.material.opacity *= .82; }); if (k > .5) emit(db.x, db.y, db.z + .4, col, 6, 3 * sz, .5, f === 'flames' ? -2 : 1, .5); }); }
+    if (f === 'leaves' && sz >= 2.2) return leafStorm(ab, db, sz / 1.7, col, side);
     if (f === 'shards' || f === 'leaves' || f === 'stars' || f === 'notes') { var kd = f === 'leaves' ? 'leaf' : f === 'stars' ? 'star' : f === 'notes' ? 'note' : 'shard', S = [];
       for (var i2 = 0; i2 < 9; i2++) { var s = fxSpr(kd, col, ab.x, ab.y, ab.z + .4, .45 * sz); s.userData.o = new T.Vector3((R() - .5) * 1.6, (R() - .5) * 1.4, R() * .5); s.userData.t0 = i2 * .05; S.push(s); L.push(s); }
       return ph(.7, function (k) { S.forEach(function (s) { var t = Math.max(0, Math.min(1, (k - s.userData.t0) * 1.6)); V.lerpVectors(ab, db, t); var o = s.userData.o, w = Math.sin(t * 3.14); s.position.set(V.x + o.x * w, V.y + o.y * w + .1, V.z + .4 + o.z); s.material.rotation = t * 9 * (kd === 'leaf' || kd === 'star' ? 1 : 0) + (kd === 'shard' ? Math.atan2(dir.y, dir.x) - 1.57 : 0); s.material.opacity = t >= 1 ? 0 : 1; if (t >= 1 && !s.userData.hit) { s.userData.hit = 1; emit(db.x + o.x * .3, db.y + o.y * .3, db.z + .4, col, 6, 2.5, .35, 0, .2); } }); }); }
@@ -2191,6 +2223,7 @@ var GFX = (function () {
     if (f === 'quake' && sz >= 2.2) return quakeStrike(ab, db, sz / 1.7, col, side);
     if (f === 'quake') { var gr = new T.Mesh(G('fxquake', function () { return new T.RingGeometry(.5, 1, 40); }), new T.MeshBasicMaterial({ color: col, transparent: true, side: T.DoubleSide, depthWrite: false })); gr.rotation.x = -Math.PI / 2; gr.position.set(db.x, db.y - .9, db.z); battle.add(gr); L.push(gr);
       return ph(.8, function (k) { camShake = .3 * sz * (1 - k); gr.scale.setScalar(1 + k * 4 * sz); gr.material.opacity = 1 - k; if (R() < .7) emit(db.x + (R() - .5) * 3, db.y - .8, db.z + (R() - .5), col, 4, 2, .6, -5, .2); }); }
+    if ((f === 'claw' || f === 'slash') && sz >= 2.2) return slashStrike(ab, db, sz / 1.7, col, side);
     if (f === 'claw' || f === 'slash') { var C = [], nC = f === 'claw' ? 3 : 1;
       for (var i4 = 0; i4 < nC; i4++) { var cs = fxSpr('slash', col, db.x + (i4 - 1) * .32, db.y + .2, db.z + .6, 0); cs.material.rotation = f === 'claw' ? -.9 : -.6; C.push(cs); L.push(cs); }
       return ph(.45, function (k) { C.forEach(function (c, i) { var t = Math.max(0, Math.min(1, (k - i * .06) * 3)); c.scale.set(2.4 * sz * t, (f === 'claw' ? .5 : .9) * sz, 1); c.material.opacity = t < 1 ? 1 : Math.max(0, 1 - (k - .4) * 6); }); if (k < .3) emit(db.x, db.y, db.z + .5, col, 3, 3, .3, 0, .6); }); }
