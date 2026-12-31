@@ -1,0 +1,54 @@
+<!DOCTYPE html><html><body><script src="three.min.js"></script><script src="GLTFLoader.js"></script><script src="SkeletonUtils.js"></script>
+<script>
+// TEST AUTOMATIQUE des accessoires d'un monstro : sur plusieurs images de l'animation (repos + attaque),
+// profondeur à laquelle chaque pièce est traversée par la peau, et distance à la peau (pièce qui flotte)
+var T = THREE, q = new URLSearchParams(location.search), ids = q.get('ids').split(',').map(Number), OUT = [];
+var FR = [['idle', .3], ['attack', .2], ['attack', .45], ['attack', .7]];
+function posed(sm) { // positions posées (os) d'un SkinnedMesh
+  var g = sm.geometry, p = g.attributes.position, n = p.count, out = new Float32Array(n * 3), v = new T.Vector3();
+  sm.updateMatrixWorld(true); sm.skeleton.update();
+  for (var i = 0; i < n; i++) { v.fromBufferAttribute(p, i); if (sm.isSkinnedMesh) sm.boneTransform(i, v); v.applyMatrix4(sm.matrixWorld); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z; }
+  return out; }
+function one(id, cb) {
+  new T.GLTFLoader().load('monstro/models/' + id + '.glb?t=' + Date.now(), function (gl) {
+    var sc = T.SkeletonUtils.clone(gl.scene), mx = new T.AnimationMixer(sc), A = {}; gl.animations.forEach(function (a) { A[a.name] = mx.clipAction(a); });
+    var meshes = []; sc.traverse(function (o) { if (o.isMesh) meshes.push(o); });
+    var res = { id: id, parts: {} };
+    FR.forEach(function (fr) {
+      mx.stopAllAction(); var ac = A[fr[0]] || A.idle; if (ac) { ac.reset().play(); mx.update(fr[1]); } sc.updateMatrixWorld(true);
+      // regroupe les sommets par matière
+      var G = {}; meshes.forEach(function (m) { var P = posed(m), geo = m.geometry, mats = Array.isArray(m.material) ? m.material : [m.material], idx = geo.index ? geo.index.array : null;
+        var grp = geo.groups.length ? geo.groups : [{ start: 0, count: idx ? idx.length : P.length / 3, materialIndex: 0 }];
+        grp.forEach(function (gp) { var nm = (mats[gp.materialIndex] || mats[0]).name || 'm'; var L = G[nm] || (G[nm] = { P: P, tri: [], set: {} });
+          if (L.P !== P) { L = G[nm + '#' + m.uuid.slice(0, 4)] = { P: P, tri: [], set: {} }; }
+          for (var k = gp.start; k < gp.start + gp.count; k++) { var vi = idx ? idx[k] : k; L.tri.push(vi); L.set[vi] = 1; } }); });
+      // la peau = la matière qui a le plus de triangles
+      var names = Object.keys(G), body = names.sort(function (a, b) { return G[b].tri.length - G[a].tri.length; })[0], B = G[body];
+      // normales posées de la peau
+      var bv = Object.keys(B.set).map(Number), BN = {}, vA = new T.Vector3(), vB = new T.Vector3(), vC = new T.Vector3(), nn = new T.Vector3();
+      for (var t = 0; t < B.tri.length; t += 3) { var a = B.tri[t], b = B.tri[t + 1], c = B.tri[t + 2]; vA.fromArray(B.P, a * 3); vB.fromArray(B.P, b * 3); vC.fromArray(B.P, c * 3); nn.subVectors(vB, vA).cross(vC.clone().sub(vA));
+        [a, b, c].forEach(function (i) { var o = BN[i] || (BN[i] = new T.Vector3()); o.add(nn); }); }
+      var H = {}, CS = .04; function key(x, y, z) { return Math.floor(x / CS) + ',' + Math.floor(y / CS) + ',' + Math.floor(z / CS); }
+      bv.forEach(function (i) { var k = key(B.P[i * 3], B.P[i * 3 + 1], B.P[i * 3 + 2]); (H[k] || (H[k] = [])).push(i); if (BN[i]) BN[i].normalize(); });
+      function near(x, y, z) { var bx = Math.floor(x / CS), by = Math.floor(y / CS), bz = Math.floor(z / CS), best = -1, bd = 1e9;
+        for (var r = 1; r <= 3 && best < 0; r++) for (var dx = -r; dx <= r; dx++) for (var dy = -r; dy <= r; dy++) for (var dz = -r; dz <= r; dz++) { var L = H[(bx + dx) + ',' + (by + dy) + ',' + (bz + dz)]; if (!L) continue;
+          for (var j = 0; j < L.length; j++) { var i = L[j], d = (B.P[i * 3] - x) ** 2 + (B.P[i * 3 + 1] - y) ** 2 + (B.P[i * 3 + 2] - z) ** 2; if (d < bd) { bd = d; best = i; } } }
+        return [best, Math.sqrt(bd)]; }
+      // pour « flotte » : distance au sommet le plus proche de TOUTES les autres pièces
+      var HA = {}; names.forEach(function (nm2) { var L2 = G[nm2]; Object.keys(L2.set).forEach(function (iv) { iv = +iv; var k = key(L2.P[iv * 3], L2.P[iv * 3 + 1], L2.P[iv * 3 + 2]); (HA[k] || (HA[k] = [])).push([nm2, L2.P[iv * 3], L2.P[iv * 3 + 1], L2.P[iv * 3 + 2]]); }); });
+      function nearOther(nm, x, y, z) { var bx = Math.floor(x / CS), by = Math.floor(y / CS), bz = Math.floor(z / CS), bd = 1e9;
+        for (var dx = -2; dx <= 2; dx++) for (var dy = -2; dy <= 2; dy++) for (var dz = -2; dz <= 2; dz++) { var L3 = HA[(bx + dx) + ',' + (by + dy) + ',' + (bz + dz)]; if (!L3) continue; for (var j = 0; j < L3.length; j++) { var o = L3[j]; if (o[0] === nm) continue; var d = (o[1] - x) ** 2 + (o[2] - y) ** 2 + (o[3] - z) ** 2; if (d < bd) bd = d; } }
+        return Math.sqrt(bd); }
+      names.forEach(function (nm) { if (nm === body) return; var L = G[nm], vs = Object.keys(L.set).map(Number), pen = 0, inside = 0, mind = 1e9, cnt = 0;
+        var go = 1e9; for (var vq = 0; vq < vs.length; vq += Math.max(1, Math.floor(vs.length / 300))) { var iq = vs[vq]; go = Math.min(go, nearOther(nm, L.P[iq * 3], L.P[iq * 3 + 1], L.P[iq * 3 + 2])); }
+        vs.forEach(function (i) { var x = L.P[i * 3], y = L.P[i * 3 + 1], z = L.P[i * 3 + 2], r = near(x, y, z); if (r[0] < 0) return; cnt++; if (r[1] < mind) mind = r[1];
+          var bn = BN[r[0]]; if (!bn || r[1] > .08) return; var s = (x - B.P[r[0] * 3]) * bn.x + (y - B.P[r[0] * 3 + 1]) * bn.y + (z - B.P[r[0] * 3 + 2]) * bn.z; if (s < 0) { inside++; if (-s > pen) pen = -s; } });
+        var R = res.parts[nm] || (res.parts[nm] = { pen: 0, inside: 0, gap: 0, n: vs.length });
+        R.pen = Math.max(R.pen, pen); R.inside = Math.max(R.inside, cnt ? inside / cnt : 0); R.gap = Math.max(R.gap, go > 1e8 ? 9 : go); });
+      res.body = body;
+    });
+    OUT.push(res); cb();
+  }, undefined, function () { OUT.push({ id: id, err: 1 }); cb(); });
+}
+(function nx(i) { if (i >= ids.length) { window.RES = OUT; document.title = 'ready'; return; } one(ids[i], function () { nx(i + 1); }); })(0);
+</script></body></html>
