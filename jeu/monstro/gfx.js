@@ -321,7 +321,7 @@ var GFX = (function () {
   function forestInst(list, kind, col) { if (!list.length) return; if (!BARK) BARK = std(0x7a5236); var M = new T.Matrix4(), qq = new T.Quaternion(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0), p = new T.Vector3();
     var groups = {}; list.forEach(function (e) { var vv = e[4] || 0; (groups[vv] = groups[vv] || []).push(e); });
     Object.keys(groups).forEach(function (vv) { var L = groups[vv], cg = kind === 'pine' ? pineGeo2(col, +vv) : treeGeo('round', col, +vv), cr = new T.InstancedMesh(cg, crownMat(), L.length), tr = new T.InstancedMesh(trunkGeo(), BARK, L.length);
-      L.forEach(function (e, i) { qq.setFromAxisAngle(up, e[3]); sc.set(e[2], e[2] * (kind === 'pine' ? 1.08 : 1), e[2]); p.set(e[0], 0, e[1]); M.compose(p, qq, sc); cr.setMatrixAt(i, M); tr.setMatrixAt(i, M); });
+      L.forEach(function (e, i) { qq.setFromAxisAngle(up, e[3]); sc.set(e[2], e[2] * (kind === 'pine' ? 1.08 : 1), e[2]); p.set(e[0], e.y || 0, e[1]); M.compose(p, qq, sc); cr.setMatrixAt(i, M); tr.setMatrixAt(i, M); });
       cr.castShadow = GQ > 0; cr.receiveShadow = true; tr.castShadow = false; cr.userData.shared = tr.userData.shared = true; mapG.add(cr); mapG.add(tr); }); }
   // touffe de hautes herbes : feuilles courbées en rosette (dégradé sombre en bas, clair au bout)
   function grassClumpGeo(pal, n, seed) { var key = 'gc|' + pal.join(',') + '|' + n + '|' + seed; if (TREEM[key]) return TREEM[key]; var L = [], dk = new T.Color(pal[0]), md = new T.Color(pal[1]), tp = new T.Color(pal[2]), q = new T.Color(), r = seed * 7 + 3;
@@ -795,17 +795,50 @@ var GFX = (function () {
     for (var y = 0; y < 128; y += 8 + Math.floor(R() * 6)) { x.fillStyle = P[Math.floor(R() * 4)]; x.fillRect(0, y, 128, 16); x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, y, 128, 2); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, y + 2, 128, 1); }
     for (var i = 0; i < 40; i++) { x.strokeStyle = 'rgba(0,0,0,' + (.15 + R() * .2) + ')'; x.lineWidth = 1 + R() * 1.5; x.beginPath(); var xx = R() * 128, yy = R() * 128; x.moveTo(xx, yy); x.lineTo(xx + (R() - .5) * 10, yy + 6 + R() * 14); x.stroke(); }
     var t = tex(c); t.wrapS = t.wrapT = T.RepeatWrapping; return (STRT[kind] = t); }
+  // vrais rochers (Quaternius CC0, 5 modèles instanciés) : liste [x, y, z, taille, rotation]
+  var ROCKG = {};
+  function rockInst(list, tint) { var par = mapG, by = [[], [], [], [], []]; list.forEach(function (e, i) { by[Math.floor(hsh3(e[0], e[2], 31) * 5) % 5].push(e); });
+    by.forEach(function (L, k) { if (!L.length) return; glbGet('trees/Rock_' + (k + 1) + '.glb', function (sc) { var mesh = null; sc.traverse(function (o) { if (!mesh && o.isMesh) mesh = o; }); if (!mesh) return;
+      var g = ROCKG[k]; if (!g) { g = mesh.geometry.clone(); g.computeBoundingBox(); var bb = g.boundingBox, d = new T.Vector3(); bb.getSize(d); var s0 = 1 / Math.max(d.x, d.z); g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); g.scale(s0, s0, s0); ROCKG[k] = g; }
+      var mt = mesh.material.clone(); mt.color = new T.Color(tint); var im = new T.InstancedMesh(g, mt, L.length), M = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
+      L.forEach(function (e, i) { q.setFromAxisAngle(up, e[4]); M.compose(new T.Vector3(e[0], e[1], e[2]), q, new T.Vector3(e[3], e[3] * .85, e[3])); im.setMatrixAt(i, M); });
+      im.castShadow = true; im.receiveShadow = true; im.userData.shared = true; par.add(im); }); }); }
   function mountainFill(m, MS, kind) { var W = m.w, H = m.h, des = m.biome === 'desert', sk = des ? 'desert' : 'rock';
     var vol = m.biome === 'volcan', sideM = new T.MeshLambertMaterial({ map: strataTex(des ? 'desert' : (m.tox || vol) ? 'rock' : 'soil') }), topM = des ? std(0xd4a070, { map: tex(ART.tile('sand', 0), false) }) : m.tox ? std(0x7a7078) : vol ? std(0x6a5a58, { map: tex(ART.tile('cave', 0), false) }) : std(0x8ad060, { map: tex(ART.tile('grass', 0), false) }), rockM = std(des ? 0xc89060 : 0x8a7e76, { flatShading: true }), box = new T.BoxGeometry(1, 1, 1), L = [];
-    for (var gx = -12; gx < W + 12; gx++) for (var gz = -12; gz < H + 12; gz++) { var cx = gx + .5, cz = gz + .5; if (cx > 0 && cx < W && cz > 0 && cz < H) continue; if (inNb(cx, cz)) continue;
-      var sd = cx < 0 && -cx >= Math.max(cz - H, -cz) ? 'w' : cx > W && cx - W >= Math.max(cz - H, -cz) ? 'e' : cz < 0 ? 'n' : 's'; if (!MS[sd]) continue;
-      var d = sd === 'w' ? -cx : sd === 'e' ? cx - W : sd === 'n' ? -cz : cz - H; var h = 1.5 + Math.floor((d + hsh3(gx, gz, 3) * 1.6) / 2.2) * 1.15 + hsh3(gx, gz, 4) * .25; L.push([cx, cz, Math.min(h, 7.5)]); }
-    var sm = new T.InstancedMesh(box, [sideM, sideM, topM, topM, sideM, sideM], L.length), M = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3();
-    L.forEach(function (e, i) { p.set(e[0], e[2] / 2, e[1]); sc.set(1.02, e[2], 1.02); M.compose(p, q, sc); sm.setMatrixAt(i, M); }); sm.castShadow = true; sm.receiveShadow = true; mapG.add(sm);
+    // MAILLAGE CONTINU (plus de cubes) : champ de hauteur en terrasses arrondies autour de la carte, falaises verticales au bord
+    var nz = vnoise(m.w * 7 + m.h * 13), R0 = 12;
+    function sideOf(x, z) { return x < 0 && -x >= Math.max(z - H, -z) ? 'w' : x > W && x - W >= Math.max(z - H, -z) ? 'e' : z < 0 ? 'n' : 's'; }
+    function hM(x, z) { if (x > 0 && x < W && z > 0 && z < H) return 0; if (inNb(x, z)) return 0; var sd = sideOf(x, z); if (!MS[sd]) return 0;
+      var d = Math.max(-x, x - W, -z, z - H); if (d <= 0) return 0;
+      var b = d / 2.2 + nz(x * .3, z * .3) * .9, f = b - Math.floor(b), st = Math.floor(b) + (f > .72 ? (f - .72) / .28 : 0);
+      var hh = 1.5 + st * 1.15 + (nz(x * 1.1 + 40, z * 1.1) - .5) * .14; hh = Math.min(hh, 7.5 + nz(x * .2, z * .2) * 1.5); if (sd === 's') hh = Math.min(hh, 1.2 + Math.max(0, d - .8) * .45); // côté caméra : jamais assez haut pour cacher le héros
+      return hh * Math.min(1, d / .45); }
+    var SP = .5, NX = Math.round((W + 2 * R0) / SP) + 1, NZ = Math.round((H + 2 * R0) / SP) + 1, HV = new Float32Array(NX * NZ), pos = [], idx = [], nrm, uv = [];
+    for (var j = 0; j < NZ; j++) for (var i = 0; i < NX; i++) { var wx = -R0 + i * SP, wz = -R0 + j * SP; HV[j * NX + i] = hM(wx, wz); pos.push(wx, HV[j * NX + i], wz); uv.push(wx, wz); }
+    for (j = 0; j < NZ - 1; j++) for (i = 0; i < NX - 1; i++) { var a0 = j * NX + i, a1 = a0 + 1, a2 = a0 + NX, a3 = a2 + 1;
+      if (HV[a0] + HV[a1] + HV[a2] + HV[a3] <= 0) continue; idx.push(a0, a2, a1, a1, a2, a3); }
+    if (idx.length) { var mg = new T.BufferGeometry(); mg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); mg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); mg.setIndex(idx); mg.computeVertexNormals();
+      var topTex = des ? tex(ART.tile('sand', 0), false) : m.tox ? null : vol ? tex(ART.tile('cave', 0), false) : tex(ART.tile('grass', 0), false), sideTex = strataTex(des ? 'desert' : (m.tox || vol) ? 'rock' : 'soil');
+      var mm = new T.MeshLambertMaterial({ color: 0xffffff, map: sideTex });
+      var topCol = new T.Color(des ? 0xd4a070 : m.tox ? 0x7a7078 : vol ? 0x6a5a58 : 0x8ad060);
+      mm.onBeforeCompile = function (sh) { sh.uniforms.tTop = { value: topTex || sideTex }; sh.uniforms.uTopC = { value: topCol }; sh.uniforms.uHasTop = { value: topTex ? 1 : 0 };
+        sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+        sh.fragmentShader = 'uniform sampler2D tTop; uniform vec3 uTopC; uniform float uHasTop; varying vec3 vWP; varying vec3 vWN;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+          'vec3 nn = normalize(vWN); vec3 bw = pow(abs(nn), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);\n' +
+          ' vec4 sX = texture2D(map, vec2(vWP.z * .5, vWP.y * .42)), sZ = texture2D(map, vec2(vWP.x * .5, vWP.y * .42));\n' +
+          ' vec3 side = (sX.rgb * bw.x + sZ.rgb * bw.z) / max(.001, bw.x + bw.z);\n' +
+          ' vec3 top = uHasTop > .5 ? texture2D(tTop, vWP.xz * .5).rgb * uTopC * 1.25 : uTopC;\n' +
+          ' float k = smoothstep(.55, .78, nn.y);\n' +
+          ' vec3 col = mix(side, top, k); col *= .86 + .14 * smoothstep(0., 7., vWP.y);\n' +
+          ' diffuseColor.rgb *= col;'); };
+      var sm = new T.Mesh(mg, mm); sm.castShadow = true; sm.receiveShadow = true; mapG.add(sm); }
+    // hauteur des cases (pour les rochers et sapins posés dessus)
+    for (var gx = -R0; gx < W + R0; gx++) for (var gz = -R0; gz < H + R0; gz++) { var cx = gx + .5, cz = gz + .5, hc = hM(cx, cz); if (hc > 1.2) L.push([cx, cz, hc]); }
+    var M = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3();
     // gros blocs et rochers posés sur le dessus
     var Bl = []; L.forEach(function (e, i) { if (hsh3(e[0], e[1], 7) < .22) Bl.push([e[0] + (hsh3(e[0], e[1], 8) - .5) * .4, e[1], .7 + hsh3(e[0], e[1], 9) * .8, i, e[2]]); });
-    if (Bl.length) { var rk = new T.InstancedMesh(G('mtb', function () { return new T.DodecahedronGeometry(.5, 0); }), rockM, Bl.length); Bl.forEach(function (e, i) { p.set(e[0], e[4] + e[2] * .25, e[1]); q.setFromEuler(new T.Euler(e[3], e[3] * .7, 0)); sc.set(e[2], e[2] * .7, e[2]); M.compose(p, q, sc); rk.setMatrixAt(i, M); }); q.set(0, 0, 0, 1); rk.castShadow = true; mapG.add(rk); }
-    if (!des && !m.tox && !vol) { var Pn = []; L.forEach(function (e) { if (hsh3(e[0], e[1], 21) < .3) Pn.push([e[0] + (hsh3(e[0], e[1], 22) - .5) * .5, e[1], .7 + hsh3(e[0], e[1], 23) * .4, e[0], Math.floor(hsh3(e[0], e[1], 24) * 3), e[2]]); }); if (Pn.length) { forestInst(Pn.map(function (e) { return [e[0], e[1], e[2], e[3], e[4]]; }), 'pine', 0x3e9a3c); var ims = mapG.children.slice(-2 * 3); } Pn.length && mapG.children.forEach(function (o) { }); } }
+    if (Bl.length) rockInst(Bl.map(function (e) { return [e[0], e[4] - .1, e[1], e[2] * .9, e[3] * 6.28]; }), des ? 0xe0a070 : m.tox ? 0x8a8090 : 0xb0a8a0);
+    if (!des && !m.tox && !vol) { var Pn = []; L.forEach(function (e) { if (hsh3(e[0], e[1], 21) < .3) Pn.push([e[0] + (hsh3(e[0], e[1], 22) - .5) * .5, e[1], .7 + hsh3(e[0], e[1], 23) * .4, e[0], Math.floor(hsh3(e[0], e[1], 24) * 3), e[2]]); }); if (Pn.length) { forestInst(Pn.map(function (e) { var q = [e[0], e[1], e[2], e[3], e[4]]; q.y = e[5] - .05; return q; }), 'pine', 0x3e9a3c); var ims = mapG.children.slice(-2 * 3); } Pn.length && mapG.children.forEach(function (o) { }); } }
   // entrée de grotte : arche de rochers sombre autour de l'ouverture (on comprend qu'on sort / entre dans une grotte)
   function caveMouth(x, z, ry, inside) { var dz = CURM && CURM.biome === 'desert', g = new T.Group(), rm = std(dz ? 0xb07a4a : 0x6a5e66, { flatShading: true }), rm2 = std(dz ? 0x9a6a40 : 0x55494f, { flatShading: true });
     // grosse porte arrondie, toute noire dedans (avec un peu de profondeur)
@@ -1127,8 +1160,9 @@ var GFX = (function () {
     var tx = x + .5, tz = y + .5;
     if (inside) { tx = Math.max(Math.min(tx, mw - 3.6), 3.6); if (mw <= 9) tx = mw / 2; if (mh <= 11) tz = Math.min(tz, mh / 2 + .6); else tz = Math.max(Math.min(tz, mh - 3), 3); }
     camT.lerp(new T.Vector3(tx, 0, tz), snap || !camInit ? 1 : Math.min(1, dt * 7)); camInit = true;
-    var dist = inside ? 7.2 : 9.4, hgt = inside ? 8.2 : 11.2;
+    var CZ = +((/[?&]camz=([\d.]+)/.exec(location.search) || [0, 1])[1]), dist = (inside ? 7.2 : 9.4) * CZ, hgt = (inside ? 8.2 : 11.2) * CZ;
     if (!inside) edgeBlend(x, y);
+    if (CZ > 1 && world.fog) { world.fog.near = 60; world.fog.far = 160; }
     // lieu mystique : plus on s'approche d'un légendaire, plus l'air devient sombre et brumeux
     if (BASEL) { var md = 99; for (var kc in chars) { var cc = chars[kc]; if (cc.visible && cc.userData.aura2 && cc.userData.rune) md = Math.min(md, Math.hypot(cc.position.x - x - .5, cc.position.z - y - .5)); }
       var mk = Math.max(0, Math.min(1, (8 - md) / 4)); MYS += (mk - MYS) * Math.min(1, dt * 2); if (typeof SND !== 'undefined' && !window.BB) { if (MYS > .6 && SND.cur() === (MAP.music || 'town')) SND.music('sanct'); else if (MYS < .25 && SND.cur() === 'sanct') SND.music(MAP.music || 'town'); }
