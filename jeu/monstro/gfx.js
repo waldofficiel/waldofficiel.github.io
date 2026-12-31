@@ -16,16 +16,16 @@ var GFX = (function () {
   function init(canvas) {
     R3 = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false });
     R3.setPixelRatio(qPR());
-    R3.shadowMap.enabled = true; R3.shadowMap.type = /[?&]pcf/.test(location.search) ? T.PCFSoftShadowMap : T.VSMShadowMap;
+    R3.shadowMap.enabled = true; var MOB = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (window.matchMedia && matchMedia('(pointer:coarse)').matches); window.MM_MOB = MOB; R3.shadowMap.type = (MOB || /[?&]pcf/.test(location.search)) ? T.PCFSoftShadowMap : T.VSMShadowMap; // sur téléphone, les ombres VSM faisaient des traits qui suivaient le perso
     R3.outputEncoding = T.sRGBEncoding;
     setTimeout(function () { try { qsInit(); } catch (e) { } }, 1500);
     rt = new T.WebGLRenderTarget(2, 2, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true, stencilBuffer: true }); try { if (R3.capabilities.isWebGL2 || R3.extensions.get('WEBGL_depth_texture')) { rt.depthTexture = new T.DepthTexture(2, 2); rt.depthTexture.type = T.UnsignedInt248Type; rt.depthTexture.format = T.DepthStencilFormat; } } catch (e) { } // profondeur 24 bits (en 16 bits le sol scintillait en bandes)
     postScene = new T.Scene(); postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     postMat = new T.ShaderMaterial({
-      uniforms: { tD: { value: rt.texture }, uR: { value: new T.Vector2(640, 480) }, uTilt: { value: 1 }, uTint: { value: new T.Vector3(1, 1, 1) }, uFlash: { value: 0 }, uT: { value: 0 }, uSun: { value: new T.Vector2(.18, 1.25) }, uRay: { value: 1 }, uBloom: { value: 1 }, tZ: { value: rt.depthTexture || null }, uQ: { value: GQ }, uNF: { value: new T.Vector2(.1, 100) } },
+      uniforms: { tD: { value: rt.texture }, uR: { value: new T.Vector2(640, 480) }, uTilt: { value: 1 }, uTint: { value: new T.Vector3(1, 1, 1) }, uFlash: { value: 0 }, uT: { value: 0 }, uSun: { value: new T.Vector2(.18, 1.25) }, uRay: { value: 1 }, uBloom: { value: 1 }, tZ: { value: rt.depthTexture || null }, uQ: { value: GQ }, uAO: { value: (window.MM_MOB || /[?&]noao/.test(location.search)) ? 0 : 1 }, uNF: { value: new T.Vector2(.1, 100) } },
       vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: [
-        'uniform sampler2D tD,tZ;uniform vec2 uR,uSun,uNF;uniform float uTilt,uFlash,uT,uRay,uBloom,uQ;uniform vec3 uTint;varying vec2 v;',
+        'uniform sampler2D tD,tZ;uniform vec2 uR,uSun,uNF;uniform float uTilt,uFlash,uT,uRay,uBloom,uQ,uAO;uniform vec3 uTint;varying vec2 v;',
         'float Z(vec2 p){float z=texture2D(tZ,p).x*2.-1.;return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-z*(uNF.y-uNF.x));}',
         'vec3 S(vec2 p){return pow(max(texture2D(tD,p).rgb,vec3(0.)),vec3(.4545));}',
         'void main(){',
@@ -34,7 +34,7 @@ var GFX = (function () {
         '  for(int i=0;i<8;i++){float a=float(i)*.785; vec2 o=vec2(cos(a),sin(a))*b/uR; s+=S(v+o)+S(v+o*2.); w+=2.;}',
         '  c=s/w; } else { vec2 px=1./uR; vec3 nb=S(v+vec2(px.x,0.))+S(v-vec2(px.x,0.))+S(v+vec2(0.,px.y))+S(v-vec2(0.,px.y)); c=clamp(c+(c-nb*.25)*.45,0.,1.); }',
         // occlusion ambiante (Élevé / Max) : coins, pieds des murs et contact des persos plus sombres
-        ' if(uQ>.5){ float dc=Z(v); if(dc<uNF.y*.9){ float ao=0.; float rr=min(22.,9./dc*16.); float zx=(Z(v+vec2(1.,0.)/uR)-Z(v-vec2(1.,0.)/uR))*.5, zy=(Z(v+vec2(0.,1.)/uR)-Z(v-vec2(0.,1.)/uR))*.5; for(int i=0;i<16;i++){ if(uQ<1.5&&i>=8) break; float a=float(i)*2.39996+uQ; float rad=rr*(.35+.65*fract(float(i)*.618)); vec2 o=vec2(cos(a),sin(a))*rad; float ds=Z(v+o/uR); float dd=(dc+o.x*zx+o.y*zy)-ds; ao+=smoothstep(.06*(1.+dc*.03),.45,dd)*(1.-smoothstep(.7,2.,dd)); } ao/=uQ<1.5?8.:16.; c*=1.-ao*(uQ<1.5?.3:.38); } }',
+        ' if(uQ>.5&&uAO>.5){ float dc=Z(v); if(dc<uNF.y*.9){ float ao=0.; float rr=min(22.,9./dc*16.); float zx=(Z(v+vec2(1.,0.)/uR)-Z(v-vec2(1.,0.)/uR))*.5, zy=(Z(v+vec2(0.,1.)/uR)-Z(v-vec2(0.,1.)/uR))*.5; for(int i=0;i<16;i++){ if(uQ<1.5&&i>=8) break; float a=float(i)*2.39996+uQ; float rad=rr*(.35+.65*fract(float(i)*.618)); vec2 o=vec2(cos(a),sin(a))*rad; float ds=Z(v+o/uR); float dd=(dc+o.x*zx+o.y*zy)-ds; ao+=smoothstep(.06*(1.+dc*.03),.45,dd)*(1.-smoothstep(.7,2.,dd)); } ao/=uQ<1.5?8.:16.; c*=1.-ao*(uQ<1.5?.3:.38); } }',
         // halo lumineux doux (bloom) sur 2 anneaux
         ' vec3 gl=vec3(0.); for(int j=0;j<8;j++){float a2=float(j)*.785+.39; vec2 o2=vec2(cos(a2),sin(a2))/uR; gl+=max(S(v+o2*6.)-vec3(.84),vec3(0.))+max(S(v+o2*15.)-vec3(.8),vec3(0.))*.7;} c+=gl*.1*uBloom; if(uQ>1.5){ vec3 g3=vec3(0.); for(int j=0;j<12;j++){float a3=float(j)*.5236; g3+=max(S(v+vec2(cos(a3),sin(a3))/uR*30.)-vec3(.78),vec3(0.));} c+=g3*.05*uBloom; vec2 dq=(v-.5)*.0012; c.r=mix(c.r,S(v+dq).r,.5*smoothstep(.3,.75,length(v-.5))); c.b=mix(c.b,S(v-dq).b,.5*smoothstep(.3,.75,length(v-.5))); }',
         // rayons de lumière qui descendent du soleil
@@ -79,9 +79,51 @@ var GFX = (function () {
     if (TS > 32 && !m.inside) { var rr = 7; function R2() { rr = (rr * 16807) % 2147483647; return rr / 2147483647; }
       for (var y2 = 0; y2 < m.h; y2++) for (var i2 = 0; i2 < m.w; i2++) { var k0 = KD[y2 * m.w + i2]; [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d) { var xx = i2 + d[0], yy = y2 + d[1]; if (xx < 0 || yy < 0 || xx >= m.w || yy >= m.h) return; var k1 = KD[yy * m.w + xx]; if (k1 === k0 || !(k0 === 'grass' || k0 === 'flowers' || k0 === 'ash') || !(k1 === 'path' || k1 === 'sand')) return;
         x.fillStyle = pat(k0); for (var q = 0; q < 3; q++) { var t0 = R2(), bx = (i2 + .5 + d[0] * .5) * TS + (d[1] ? (t0 - .5) * TS : 0), by = (y2 + .5 + d[1] * .5) * TS + (d[0] ? (t0 - .5) * TS : 0), rad = TS * (.04 + R2() * .08); x.beginPath(); x.ellipse(bx + d[0] * rad * .4, by + d[1] * rad * .4, rad, rad * (.6 + R2() * .5), R2() * 3, 0, 7); x.fill(); } }); }
+      softPaths(m, x, KD, TS, pat);
       // ombre douce le long des bords des chemins
-      x.globalAlpha = .12; x.fillStyle = '#000'; for (var y3 = 0; y3 < m.h; y3++) for (var i3 = 0; i3 < m.w; i3++) { var kk = KD[y3 * m.w + i3]; if (kk === 'path' || kk === 'sand') { [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d) { var k1 = KD[(y3 + d[1]) * m.w + i3 + d[0]]; if (k1 && k1 !== kk && i3 + d[0] >= 0 && i3 + d[0] < m.w) { x.fillRect(i3 * TS + (d[0] > 0 ? TS - 3 : 0), y3 * TS + (d[1] > 0 ? TS - 3 : 0), d[0] ? 3 : TS, d[1] ? 3 : TS); } }); } } x.globalAlpha = 1; }
+      if (0) for (var y3 = 0; y3 < m.h; y3++) for (var i3 = 0; i3 < m.w; i3++) { var kk = KD[y3 * m.w + i3]; if (kk === 'path' || kk === 'sand') { [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d) { var k1 = KD[(y3 + d[1]) * m.w + i3 + d[0]]; if (k1 && k1 !== kk && i3 + d[0] >= 0 && i3 + d[0] < m.w) { x.fillRect(i3 * TS + (d[0] > 0 ? TS - 3 : 0), y3 * TS + (d[1] > 0 ? TS - 3 : 0), d[0] ? 3 : TS, d[1] ? 3 : TS); } }); } } }
     return c;
+  }
+
+  // CHEMINS ORGANIQUES : bords arrondis et irréguliers (plus de coins carrés), liseré de terre sombre,
+  // + grandes variations de teinte dans l'herbe (taches jaunies / plus foncées) comme les jeux récents
+  function vnoise(seed) { var P = []; for (var i = 0; i < 512; i++) P.push(Math.abs(Math.sin(i * 127.1 + seed * 311.7) * 43758.5453) % 1);
+    function h(ix, iy) { return P[((ix * 57 + iy * 131) % 512 + 512) % 512]; }
+    return function (x, y) { var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      var a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }; }
+  function softPaths(m, x, KD, TS, pat) {
+    var Wt = m.w, Ht = m.h, S = 16, mw = Wt * S, mh = Ht * S, N1 = vnoise(3), N2 = vnoise(9);
+    function kAt(i, y) { i = Math.max(0, Math.min(Wt - 1, i)); y = Math.max(0, Math.min(Ht - 1, y)); return KD[y * Wt + i]; }
+    var base = {}; KD.forEach(function (k) { base[k] = (base[k] || 0) + 1; });
+    ['path', 'sand'].forEach(function (K) {
+      if (!base[K]) return; var cnt = 0; for (var q in base) if (q !== K) cnt += base[q]; if (!cnt) return;
+      // champ flou : 1 sur les cases K, flou ~0,45 case
+      var F = new Float32Array(Wt * Ht); for (var j = 0; j < Wt * Ht; j++) F[j] = KD[j] === K ? 1 : 0;
+      var md = document.createElement('canvas'); md.width = mw; md.height = mh; var mx = md.getContext('2d'), id = mx.createImageData(mw, mh), D = id.data;
+      var rim = document.createElement('canvas'); rim.width = mw; rim.height = mh; var rx = rim.getContext('2d'), id2 = rx.createImageData(mw, mh), D2 = id2.data;
+      for (var py = 0; py < mh; py++) for (var px = 0; px < mw; px++) {
+        var fx = (px + .5) / S - .5, fy = (py + .5) / S - .5, v = 0, ws = 0;
+        // filtre tente sur un rayon de 1 case (bords arrondis)
+        for (var oy = -1; oy <= 2; oy++) for (var ox = -1; ox <= 2; ox++) { var ti = Math.floor(fx) + ox, tj = Math.floor(fy) + oy, dx = Math.abs(fx - ti), dy = Math.abs(fy - tj), w = Math.max(0, 1.25 - dx) * Math.max(0, 1.25 - dy); if (w <= 0) continue; ws += w; v += w * (kAt(ti, tj) === K ? 1 : 0); }
+        v = v / ws; var n = (N1(px / S * 1.3, py / S * 1.3) - .5) * .34 + (N2(px / S * 4, py / S * 4) - .5) * .14; v += n;
+        var a = Math.max(0, Math.min(1, (v - .44) / .1)), a2 = Math.max(0, Math.min(1, (v - .34) / .1)), o = (py * mw + px) * 4;
+        D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = a * 255; D2[o] = D2[o + 1] = D2[o + 2] = 0; D2[o + 3] = (a2 - a) * (K === 'path' ? (base.ash > base.grass|0 ? 40 : 85) : 50) + a * 0; }
+      mx.putImageData(id, 0, 0); rx.putImageData(id2, 0, 0);
+      // couche du sol K, découpée par le masque
+      var L = document.createElement('canvas'); L.width = x.canvas.width; L.height = x.canvas.height; var lx = L.getContext('2d');
+      lx.fillStyle = pat(K); lx.fillRect(0, 0, L.width, L.height); lx.globalCompositeOperation = 'destination-in'; lx.imageSmoothingEnabled = true; lx.drawImage(md, 0, 0, L.width, L.height);
+      // sous les cases K : on remet le sol voisin dominant (les coins sortants deviennent de l'herbe)
+      for (var y = 0; y < Ht; y++) for (var i = 0; i < Wt; i++) { if (KD[y * Wt + i] !== K) continue; var nb = {}, best = null, bc = 0;
+        for (var dy2 = -2; dy2 <= 2; dy2++) for (var dx2 = -2; dx2 <= 2; dx2++) { var kk = kAt(i + dx2, y + dy2); if (kk !== K) { nb[kk] = (nb[kk] || 0) + 1; if (nb[kk] > bc) { bc = nb[kk]; best = kk; } } }
+        if (best) { x.fillStyle = pat(best); x.fillRect(i * TS, y * TS, TS, TS); } }
+      x.save(); x.imageSmoothingEnabled = true; x.drawImage(rim, 0, 0, x.canvas.width, x.canvas.height); x.drawImage(L, 0, 0); x.restore();
+    });
+    // grandes taches de couleur (herbe jaunie, plus sombre, plus fraîche)
+    var cw = Wt * 4, ch = Ht * 4, tc = document.createElement('canvas'); tc.width = cw; tc.height = ch; var tx2 = tc.getContext('2d'), id3 = tx2.createImageData(cw, ch), D3 = id3.data, N3 = vnoise(21), N4 = vnoise(33);
+    for (var py2 = 0; py2 < ch; py2++) for (var px2 = 0; px2 < cw; px2++) { var a1 = N3(px2 / 4 * .22, py2 / 4 * .22), a3 = N4(px2 / 4 * .5, py2 / 4 * .5), o2 = (py2 * cw + px2) * 4;
+      var yel = Math.max(0, a1 - .55) * 2.2, drk = Math.max(0, .42 - a3) * 2.2;
+      D3[o2] = 128 + yel * 70 - drk * 60; D3[o2 + 1] = 128 + yel * 40 - drk * 40; D3[o2 + 2] = 128 - yel * 60 - drk * 20; D3[o2 + 3] = 255; }
+    tx2.putImageData(id3, 0, 0); x.save(); x.globalCompositeOperation = 'overlay'; x.globalAlpha = .55; x.imageSmoothingEnabled = true; x.drawImage(tc, 0, 0, x.canvas.width, x.canvas.height); x.restore();
   }
   // meuble arrondi (bords biseautés)
   function rbox(g, w, h, d, mat, x, y, z, r) { r = r || Math.min(.05, w * .2, d * .2); var geo = G('rb' + w + '|' + h + '|' + d + '|' + r, function () { var sh = new T.Shape(), a = w / 2 - r, b = d / 2 - r; sh.moveTo(-a, -d / 2); sh.lineTo(a, -d / 2); sh.quadraticCurveTo(w / 2, -d / 2, w / 2, -b); sh.lineTo(w / 2, b); sh.quadraticCurveTo(w / 2, d / 2, a, d / 2); sh.lineTo(-a, d / 2); sh.quadraticCurveTo(-w / 2, d / 2, -w / 2, b); sh.lineTo(-w / 2, -b); sh.quadraticCurveTo(-w / 2, -d / 2, -a, -d / 2);
@@ -991,7 +1033,7 @@ var GFX = (function () {
     cam.position.set(camT.x + shx, hgt + shy, camT.z + dist * .92); cam.lookAt(camT.x + shx * .5, 0, camT.z - .4);
     if (FOCUS) { FOCUS.t -= dt; var fp = FOCUS.c.position, fk = Math.min(1, FOCUS.t, 5.5 - FOCUS.t) ; fk = Math.max(0, Math.min(1, fk * 1.5)); var cp = new T.Vector3(fp.x + 4.2 + shx, 3.4 + shy, fp.z + 5.2); cam.position.lerp(cp, fk); var lk = new T.Vector3(camT.x, 0, camT.z - .4).lerp(new T.Vector3(fp.x, 1.5, fp.z), fk); cam.lookAt(lk); if (FOCUS.t <= 0) FOCUS = null; }
     if (HFOC && window.HEALM) { HFOC.k = Math.max(0, Math.min(1, HFOC.k + (HFOC.on ? 1 : -1) * dt * 2.2)); var ek = HFOC.k * HFOC.k * (3 - 2 * HFOC.k), hp = window.HEALM.p; if (ek > 0) { cam.position.lerp(new T.Vector3(hp.x + 1.05, hp.y + 1.25, hp.z + 1.75), ek); var hl2 = new T.Vector3(camT.x, 0, camT.z - .4).lerp(hp, ek); cam.lookAt(hl2); } else if (!HFOC.on) HFOC = null; }
-    sun.position.set(camT.x - 6, 14, camT.z + 8); sun.target.position.set(camT.x, 0, camT.z);
+    var tsz = 32 / sun.shadow.mapSize.x * 2, sx0 = Math.round(camT.x / tsz) * tsz, sz0 = Math.round(camT.z / tsz) * tsz; sun.position.set(sx0 - 6, 14, sz0 + 8); sun.target.position.set(sx0, 0, sz0); // calé sur les pixels de l'ombre : plus de bords qui grouillent
     torch.position.set(x + .5, 2.2, y + .5);
   }
 
