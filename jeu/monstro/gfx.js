@@ -85,37 +85,81 @@ var GFX = (function () {
   var OPPS = { e: 'w', w: 'e', n: 's', s: 'n' };
   var SEAMS = []; // fondu du sol avec la carte voisine : [{ sd: côté où elle se trouve, at: function (X, Y) -> sa tuile }]
   var SEAMOK = { grass: 1, flowers: 1, ash: 1, sand: 1, path: 1, snow: 1 };
-  function seamPaint(m, x, KD, TS, pat) { var D = 4, rr = 31; function R() { rr = (rr * 16807) % 2147483647; return rr / 2147483647; }
-    SEAMS.forEach(function (S) { var horiz = S.sd === 'e' || S.sd === 'w', L = horiz ? m.h : m.w;
-      for (var j = 0; j < L; j++) { var oX = S.sd === 'e' ? m.w : S.sd === 'w' ? -1 : j, oY = S.sd === 's' ? m.h : S.sd === 'n' ? -1 : j, ka = S.at(oX, oY); if (!SEAMOK[ka]) continue;
-        for (var d = 0; d < D; d++) { var ti = S.sd === 'e' ? m.w - 1 - d : S.sd === 'w' ? d : j, ty = S.sd === 's' ? m.h - 1 - d : S.sd === 'n' ? d : j, k0 = KD[ty * m.w + ti]; if (!k0 || k0 === ka || !SEAMOK[k0]) continue;
-          var al = .5 * Math.pow(1 - d / D, 1.4); x.fillStyle = pat(ka);
-          for (var q = 0; q < 7; q++) { var bx = (ti + R()) * TS, by = (ty + R()) * TS, rad = TS * (.18 + R() * .3); x.globalAlpha = al * (.6 + R() * .5); x.beginPath(); x.ellipse(bx, by, rad, rad * (.6 + R() * .5), R() * 3, 0, 7); x.fill(); }
-          x.globalAlpha = al * .35; x.fillRect(ti * TS, ty * TS, TS, TS); } }
-      x.globalAlpha = 1; }); }
+  // ===== SOL PEINT PAR MORCEAUX DE 8×8 CASES (plus de canevas géant : chaque morceau est petit, peint puis envoyé au GPU séparément) =====
+  // 1) on calcule une fois les types de sol, les masques flous des bords, les taches, les retouches ; 2) chaque morceau se peint avec ces données (coordonnées globales, découpage automatique)
+  var GCK = 8, PATC = null;
   function groundCanvas(m) { var it = groundCanvasG(m), r; do { r = it.next(); } while (!r.done); return r.value; }
   function* groundCanvasG(m) {
-    var TS = m.inside ? 32 : Math.max(32, Math.min(GQ === 0 ? 64 : 96, Math.floor(4096 / Math.max(m.w, m.h)))); if (m.ghost) TS = Math.max(24, Math.floor(TS * .55)); TS = TS, c = ART.cv(m.w * TS, m.h * TS), x = c.getContext('2d'), KD = [], PATS = {};
-    if (TB()) yield 'sol-canevas';
-    function pat(k) { if (PATS[k]) return PATS[k]; var src = ART.tile(k, 0), p = x.createPattern(src, 'repeat'); try { p.setTransform(new DOMMatrix().scale(TS * 2 / src.width)); } catch (e) { } return (PATS[k] = p); }
-    for (var y = 0; y < m.h; y++) for (var i = 0; i < m.w; i++) {
-      if (TB()) yield 'sol-cases'; var t = m.rows[y][i], k;
-      k = kindAt(m, i, y); t = m.rows[y][i];
-      KD.push(k);
-      if (TS > 32 && !m.inside) { x.fillStyle = pat(k); x.fillRect(i * TS, y * TS, TS, TS); }
-      else x.drawImage(ART.tile(k, k === 'gymfloor' ? m.floorV : (i * 7 + y * 13) % 3), i * TS, y * TS, TS, TS);
-      if (t === 'p' && !FL.fin) { var gr = x.createRadialGradient(i * TS + TS / 2, y * TS + TS / 2, 2, i * TS + TS / 2, y * TS + TS / 2, TS / 2); gr.addColorStop(0, '#c0ff50'); gr.addColorStop(.6, '#60b020'); gr.addColorStop(1, 'rgba(60,120,20,0)'); x.fillStyle = gr; x.fillRect(i * TS, y * TS, TS, TS); }
-      if (t === 'O' && m.inside) { x.fillStyle = '#c03860'; x.fillRect(i * TS + 2, y * TS + 4, TS - 4, TS - 8); x.fillStyle = '#f070a0'; x.fillRect(i * TS + 4, y * TS + 6, TS - 8, 2); }
-    }
-    // bords naturels entre deux sols (chemin / herbe…) : morceaux irréguliers du sol voisin qui débordent, plus de quadrillage
-    if (TS > 32 && !m.inside) { var rr = 7; function R2() { rr = (rr * 16807) % 2147483647; return rr / 2147483647; }
-      for (var y2 = 0; y2 < m.h; y2++) for (var i2 = 0; i2 < m.w; i2++) { if (TB()) yield 'sol-bords'; var k0 = KD[y2 * m.w + i2]; [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d) { var xx = i2 + d[0], yy = y2 + d[1]; if (xx < 0 || yy < 0 || xx >= m.w || yy >= m.h) return; var k1 = KD[yy * m.w + xx]; if (k1 === k0 || !(k0 === 'grass' || k0 === 'flowers' || k0 === 'ash') || !(k1 === 'path' || k1 === 'sand')) return;
-        x.fillStyle = pat(k0); for (var q = 0; q < 3; q++) { var t0 = R2(), bx = (i2 + .5 + d[0] * .5) * TS + (d[1] ? (t0 - .5) * TS : 0), by = (y2 + .5 + d[1] * .5) * TS + (d[0] ? (t0 - .5) * TS : 0), rad = TS * (.04 + R2() * .08); x.beginPath(); x.ellipse(bx + d[0] * rad * .4, by + d[1] * rad * .4, rad, rad * (.6 + R2() * .5), R2() * 3, 0, 7); x.fill(); } }); }
-      yield* softPathsG(m, x, KD, TS, pat);
-      if (SEAMS.length) seamPaint(m, x, KD, TS, pat);
-      // ombre douce le long des bords des chemins
-      if (0) for (var y3 = 0; y3 < m.h; y3++) for (var i3 = 0; i3 < m.w; i3++) { var kk = KD[y3 * m.w + i3]; if (kk === 'path' || kk === 'sand') { [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d) { var k1 = KD[(y3 + d[1]) * m.w + i3 + d[0]]; if (k1 && k1 !== kk && i3 + d[0] >= 0 && i3 + d[0] < m.w) { x.fillRect(i3 * TS + (d[0] > 0 ? TS - 3 : 0), y3 * TS + (d[1] > 0 ? TS - 3 : 0), d[0] ? 3 : TS, d[1] ? 3 : TS); } }); } } }
-    return c;
+    var TS = m.inside ? 32 : Math.max(32, Math.min(GQ === 0 ? 64 : 96, Math.floor(4096 / Math.max(m.w, m.h)))); if (m.ghost) TS = Math.max(24, Math.floor(TS * .55));
+    var Wt = m.w, Ht = m.h, KD = [], PATS = {}; if (!PATC) PATC = document.createElement('canvas').getContext('2d');
+    function pat(k) { if (PATS[k]) return PATS[k]; var src = ART.tile(k, 0), p = PATC.createPattern(src, 'repeat'); try { p.setTransform(new DOMMatrix().scale(TS * 2 / src.width)); } catch (e) { } return (PATS[k] = p); }
+    for (var y = 0; y < Ht; y++) { if (TB()) yield 'sol-types'; for (var i = 0; i < Wt; i++) KD.push(kindAt(m, i, y)); }
+    var OPS = [];   // petites taches posées par-dessus (bords irréguliers, raccords avec la carte voisine) : [sol, x, y, rx, ry, rotation, opacité]
+    var HD = TS > 32 && !m.inside;
+    if (HD) { var rr = 7; function R2() { rr = (rr * 16807) % 2147483647; return rr / 2147483647; }
+      for (var y2 = 0; y2 < Ht; y2++) { if (TB()) yield 'sol-bords'; for (var i2 = 0; i2 < Wt; i2++) { var k0 = KD[y2 * Wt + i2];
+        for (var dd = 0; dd < 4; dd++) { var d = [[1, 0], [0, 1], [-1, 0], [0, -1]][dd], xx = i2 + d[0], yy = y2 + d[1]; if (xx < 0 || yy < 0 || xx >= Wt || yy >= Ht) continue; var k1 = KD[yy * Wt + xx]; if (k1 === k0 || !(k0 === 'grass' || k0 === 'flowers' || k0 === 'ash') || !(k1 === 'path' || k1 === 'sand')) continue;
+          for (var q = 0; q < 3; q++) { var t0 = R2(), bx = (i2 + .5 + d[0] * .5) * TS + (d[1] ? (t0 - .5) * TS : 0), by = (y2 + .5 + d[1] * .5) * TS + (d[0] ? (t0 - .5) * TS : 0), rad = TS * (.04 + R2() * .08); OPS.push([k0, bx + d[0] * rad * .4, by + d[1] * rad * .4, rad, rad * (.6 + R2() * .5), R2() * 3, 1]); } } } } }
+    // bords doux de chaque sol (masque flou + liseré)
+    var LAY = [], S = 16, mw = Wt * S, mh = Ht * S, N1 = vnoise(3), N2 = vnoise(9), base = {}; KD.forEach(function (k) { base[k] = (base[k] || 0) + 1; });
+    function kAt(i, y) { i = Math.max(0, Math.min(Wt - 1, i)); y = Math.max(0, Math.min(Ht - 1, y)); return KD[y * Wt + i]; }
+    if (HD) { var dom = Object.keys(base).sort(function (p1, p2) { return base[p2] - base[p1]; })[0];
+      var KS = Object.keys(base).filter(function (K) { return K !== dom && K !== 'cave' && K !== 'floor'; }).sort(function (p1, p2) { var o1 = (p1 === 'path' || p1 === 'sand') ? 1 : 0, o2 = (p2 === 'path' || p2 === 'sand') ? 1 : 0; return o1 - o2 || base[p2] - base[p1]; });
+      for (var KI = 0; KI < KS.length; KI++) { var K = KS[KI]; if (TB()) yield 'sol-doux';
+        var F = new Float32Array(Wt * Ht); for (var j = 0; j < Wt * Ht; j++) F[j] = KD[j] === K ? 1 : 0;
+        var md = document.createElement('canvas'); md.width = mw; md.height = mh; var mx = md.getContext('2d'), id = mx.createImageData(mw, mh), D = id.data;
+        var rim = document.createElement('canvas'); rim.width = mw; rim.height = mh; var rx = rim.getContext('2d'), id2 = rx.createImageData(mw, mh), D2 = id2.data;
+        var WX = new Float32Array(mw * 4), IX = new Int32Array(mw * 4), SX = new Float32Array(mw);
+        for (var px = 0; px < mw; px++) { var fx0 = (px + .5) / S - .5, sx = 0; for (var ox = -1; ox <= 2; ox++) { var ti = Math.floor(fx0) + ox, w0 = Math.max(0, 1.25 - Math.abs(fx0 - ti)); WX[px * 4 + ox + 1] = w0; IX[px * 4 + ox + 1] = Math.max(0, Math.min(Wt - 1, ti)); sx += w0; } SX[px] = sx; }
+        var HR = new Float32Array(Ht * mw); for (var tj0 = 0; tj0 < Ht; tj0++) { if (TB()) yield 'sol-flou'; for (var px = 0; px < mw; px++) { var hv = 0; for (var q4 = 0; q4 < 4; q4++) hv += WX[px * 4 + q4] * F[tj0 * Wt + IX[px * 4 + q4]]; HR[tj0 * mw + px] = hv / SX[px]; } }
+        var rimA = K === 'path' ? (base.ash > base.grass | 0 ? 40 : 85) : K === 'sand' ? 50 : 18;
+        for (var py = 0; py < mh; py++) { if (TB()) yield 'sol-masque'; var fy = (py + .5) / S - .5, wy = [], ty = [], swy = 0; for (var oy = -1; oy <= 2; oy++) { var tj = Math.floor(fy) + oy, w1 = Math.max(0, 1.25 - Math.abs(fy - tj)); wy.push(w1); ty.push(Math.max(0, Math.min(Ht - 1, tj)) * mw); swy += w1; }
+          for (var px = 0; px < mw; px++) { var v = (wy[0] * HR[ty[0] + px] + wy[1] * HR[ty[1] + px] + wy[2] * HR[ty[2] + px] + wy[3] * HR[ty[3] + px]) / swy;
+            v += (N1(px / S * 1.3, py / S * 1.3) - .5) * .34 + (N2(px / S * 4, py / S * 4) - .5) * .14;
+            var a = Math.max(0, Math.min(1, (v - .44) / .1)), a2 = Math.max(0, Math.min(1, (v - .34) / .1)), o = (py * mw + px) * 4;
+            D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = a * 255; D2[o] = D2[o + 1] = D2[o + 2] = 0; D2[o + 3] = (a2 - a) * rimA; } }
+        mx.putImageData(id, 0, 0); rx.putImageData(id2, 0, 0);
+        var REF = []; for (var y3 = 0; y3 < Ht; y3++) { if (TB()) yield 'sol-dessous'; for (var i3 = 0; i3 < Wt; i3++) { if (KD[y3 * Wt + i3] !== K) continue; var nb = {}, best = null, bc = 0;
+          for (var dy2 = -2; dy2 <= 2; dy2++) for (var dx2 = -2; dx2 <= 2; dx2++) { var kk = kAt(i3 + dx2, y3 + dy2); if (kk !== K) { nb[kk] = (nb[kk] || 0) + 1; if (nb[kk] > bc) { bc = nb[kk]; best = kk; } } }
+          if (best) REF.push([i3, y3, best]); } }
+        LAY.push({ K: K, md: md, rim: rim, ref: REF }); } }
+    // grandes taches de couleur (herbe jaunie, plus sombre, plus fraîche)
+    var TCV = null; if (HD) { var cw = Wt * 4, ch = Ht * 4; TCV = document.createElement('canvas'); TCV.width = cw; TCV.height = ch; var tx2 = TCV.getContext('2d'), id3 = tx2.createImageData(cw, ch), D3 = id3.data, N3 = vnoise(21), N4 = vnoise(33);
+      for (var py2 = 0; py2 < ch; py2++) { if (TB()) yield 'sol-taches'; for (var px2 = 0; px2 < cw; px2++) { var a1 = N3(px2 / 4 * .22, py2 / 4 * .22), a3 = N4(px2 / 4 * .5, py2 / 4 * .5), o2 = (py2 * cw + px2) * 4;
+        var yel = Math.max(0, a1 - .55) * 2.2, drk = Math.max(0, .42 - a3) * 2.2; D3[o2] = 128 + yel * 70 - drk * 60; D3[o2 + 1] = 128 + yel * 40 - drk * 40; D3[o2 + 2] = 128 - yel * 60 - drk * 20; D3[o2 + 3] = 255; } }
+      tx2.putImageData(id3, 0, 0); }
+    // raccords avec les cartes voisines (taches du sol d'en face)
+    var SOPS = []; if (HD && SEAMS.length) { var srr = 31; function R() { srr = (srr * 16807) % 2147483647; return srr / 2147483647; } var SD = 4;
+      SEAMS.forEach(function (SM) { var horiz = SM.sd === 'e' || SM.sd === 'w', L = horiz ? Ht : Wt;
+        for (var j2 = 0; j2 < L; j2++) { var oX = SM.sd === 'e' ? Wt : SM.sd === 'w' ? -1 : j2, oY = SM.sd === 's' ? Ht : SM.sd === 'n' ? -1 : j2, ka = SM.at(oX, oY); if (!SEAMOK[ka]) continue;
+          for (var d3 = 0; d3 < SD; d3++) { var ti2 = SM.sd === 'e' ? Wt - 1 - d3 : SM.sd === 'w' ? d3 : j2, ty2 = SM.sd === 's' ? Ht - 1 - d3 : SM.sd === 'n' ? d3 : j2, k02 = KD[ty2 * Wt + ti2]; if (!k02 || k02 === ka || !SEAMOK[k02]) continue;
+            var al = .5 * Math.pow(1 - d3 / SD, 1.4);
+            for (var q5 = 0; q5 < 7; q5++) { var bx2 = (ti2 + R()) * TS, by2 = (ty2 + R()) * TS, rad2 = TS * (.18 + R() * .3), alp = al * (.6 + R() * .5), ry2 = rad2 * (.6 + R() * .5), rt2 = R() * 3; SOPS.push([ka, bx2, by2, rad2, ry2, rt2, alp]); }
+            SOPS.push([ka, (ti2 + .5) * TS, (ty2 + .5) * TS, -TS, 0, 0, al * .35]); } } }); }
+    // 2) les morceaux
+    var LC = document.createElement('canvas'), CH = [];
+    function ops(x, L, X0, Y0, X1, Y1) { for (var n = 0; n < L.length; n++) { var o = L[n]; if (o[3] < 0) { var hh = -o[3] / 2; if (o[1] + hh < X0 || o[1] - hh > X1 || o[2] + hh < Y0 || o[2] - hh > Y1) continue; x.globalAlpha = o[6]; x.fillStyle = pat(o[0]); x.fillRect(o[1] - hh, o[2] - hh, -o[3], -o[3]); continue; }
+        if (o[1] + o[3] < X0 || o[1] - o[3] > X1 || o[2] + o[3] < Y0 || o[2] - o[3] > Y1) continue; x.globalAlpha = o[6]; x.fillStyle = pat(o[0]); x.beginPath(); x.ellipse(o[1], o[2], o[3], o[4], o[5], 0, 7); x.fill(); } x.globalAlpha = 1; }
+    for (var cy0 = 0; cy0 < Ht; cy0 += GCK) for (var cx0 = 0; cx0 < Wt; cx0 += GCK) { if (TB()) yield 'sol-morceau';
+      var cwT = Math.min(GCK, Wt - cx0), chT = Math.min(GCK, Ht - cy0), X0 = cx0 * TS, Y0 = cy0 * TS, CW = cwT * TS, CHh = chT * TS, c = ART.cv(CW, CHh), x = c.getContext('2d');
+      x.setTransform(1, 0, 0, 1, -X0, -Y0);
+      for (var ty3 = Math.max(0, cy0 - 1); ty3 < Math.min(Ht, cy0 + chT + 1); ty3++) for (var tx3 = Math.max(0, cx0 - 1); tx3 < Math.min(Wt, cx0 + cwT + 1); tx3++) { var k3 = KD[ty3 * Wt + tx3], t3 = m.rows[ty3][tx3];
+        if (HD) { x.fillStyle = pat(k3); x.fillRect(tx3 * TS, ty3 * TS, TS, TS); } else x.drawImage(ART.tile(k3, k3 === 'gymfloor' ? m.floorV : (tx3 * 7 + ty3 * 13) % 3), tx3 * TS, ty3 * TS, TS, TS);
+        if (t3 === 'p' && !FL.fin) { var gr = x.createRadialGradient(tx3 * TS + TS / 2, ty3 * TS + TS / 2, 2, tx3 * TS + TS / 2, ty3 * TS + TS / 2, TS / 2); gr.addColorStop(0, '#c0ff50'); gr.addColorStop(.6, '#60b020'); gr.addColorStop(1, 'rgba(60,120,20,0)'); x.fillStyle = gr; x.fillRect(tx3 * TS, ty3 * TS, TS, TS); }
+        if (t3 === 'O' && m.inside) { x.fillStyle = '#c03860'; x.fillRect(tx3 * TS + 2, ty3 * TS + 4, TS - 4, TS - 8); x.fillStyle = '#f070a0'; x.fillRect(tx3 * TS + 4, ty3 * TS + 6, TS - 8, 2); } }
+      if (HD) { ops(x, OPS, X0 - TS, Y0 - TS, X0 + CW + TS, Y0 + CHh + TS); if (TB()) yield 'sol-morceau-bords';
+        var sx0 = X0 / TS * S, sy0 = Y0 / TS * S, sw0 = CW / TS * S, sh0 = CHh / TS * S;
+        for (var li = 0; li < LAY.length; li++) { var Ly = LAY[li];
+          for (var r2 = 0; r2 < Ly.ref.length; r2++) { var f = Ly.ref[r2]; if (f[0] < cx0 - 1 || f[0] > cx0 + cwT || f[1] < cy0 - 1 || f[1] > cy0 + chT) continue; x.fillStyle = pat(f[2]); x.fillRect(f[0] * TS, f[1] * TS, TS, TS); }
+          if (LC.width !== CW) LC.width = CW; if (LC.height !== CHh) LC.height = CHh; var lx = LC.getContext('2d');
+          lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = 'copy'; lx.fillStyle = pat(Ly.K); lx.setTransform(1, 0, 0, 1, -X0, -Y0); lx.fillRect(X0, Y0, CW, CHh); lx.setTransform(1, 0, 0, 1, 0, 0);
+          lx.globalCompositeOperation = 'destination-in'; lx.imageSmoothingEnabled = true; lx.drawImage(Ly.md, sx0, sy0, sw0, sh0, 0, 0, CW, CHh); lx.globalCompositeOperation = 'source-over';
+          x.imageSmoothingEnabled = true; x.drawImage(Ly.rim, sx0, sy0, sw0, sh0, X0, Y0, CW, CHh); x.drawImage(LC, 0, 0, CW, CHh, X0, Y0, CW, CHh);
+          if (TB()) yield 'sol-morceau-couche'; }
+        if (TCV) { x.save(); x.globalCompositeOperation = 'overlay'; x.globalAlpha = .55; x.imageSmoothingEnabled = true; x.drawImage(TCV, X0 / TS * 4, Y0 / TS * 4, CW / TS * 4, CHh / TS * 4, X0, Y0, CW, CHh); x.restore(); }
+        if (SOPS.length) ops(x, SOPS, X0 - TS, Y0 - TS, X0 + CW + TS, Y0 + CHh + TS); }
+      x.setTransform(1, 0, 0, 1, 0, 0); CH.push([cx0, cy0, cwT, chT, c]); }
+    return { TS: TS, ch: CH, w: Wt, h: Ht };
   }
 
 
@@ -142,50 +186,6 @@ var GFX = (function () {
     function h(ix, iy) { return P[((ix * 57 + iy * 131) % 512 + 512) % 512]; }
     return function (x, y) { var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
       var a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }; }
-  var BANDC = null;
-  function* softPathsG(m, x, KD, TS, pat) {
-    var Wt = m.w, Ht = m.h, S = 16, mw = Wt * S, mh = Ht * S, N1 = vnoise(3), N2 = vnoise(9);
-    function kAt(i, y) { i = Math.max(0, Math.min(Wt - 1, i)); y = Math.max(0, Math.min(Ht - 1, y)); return KD[y * Wt + i]; }
-    var base = {}; KD.forEach(function (k) { base[k] = (base[k] || 0) + 1; });
-    /* TOUS les sols ont des bords arrondis et naturels (avant : seulement chemins et sable → carrés d'herbe) : on part du sol le plus courant, puis chaque autre sol est peint par-dessus avec un masque flou */
-    var dom = Object.keys(base).sort(function (p1, p2) { return base[p2] - base[p1]; })[0];
-    var KS = Object.keys(base).filter(function (K) { return K !== dom && K !== 'cave' && K !== 'floor'; }).sort(function (p1, p2) { var o1 = (p1 === 'path' || p1 === 'sand') ? 1 : 0, o2 = (p2 === 'path' || p2 === 'sand') ? 1 : 0; return o1 - o2 || base[p2] - base[p1]; });
-    for (var KI = 0; KI < KS.length; KI++) { var K = KS[KI]; if (TB()) yield 'sol-doux';
-      if (!base[K]) continue; var cnt = 0; for (var q in base) if (q !== K) cnt += base[q]; if (!cnt) continue;
-      // champ flou : 1 sur les cases K, flou ~0,45 case
-      var F = new Float32Array(Wt * Ht); for (var j = 0; j < Wt * Ht; j++) F[j] = KD[j] === K ? 1 : 0;
-      var md = document.createElement('canvas'); md.width = mw; md.height = mh; var mx = md.getContext('2d'), id = mx.createImageData(mw, mh), D = id.data;
-      var rim = document.createElement('canvas'); rim.width = mw; rim.height = mh; var rx = rim.getContext('2d'), id2 = rx.createImageData(mw, mh), D2 = id2.data;
-      // filtre tente séparable (rayon ~1 case, bords arrondis) : d'abord en x pour chaque rangée de cases, puis en y (4× plus rapide)
-      var WX = new Float32Array(mw * 4), IX = new Int32Array(mw * 4), SX = new Float32Array(mw);
-      for (var px = 0; px < mw; px++) { var fx0 = (px + .5) / S - .5, sx = 0; for (var ox = -1; ox <= 2; ox++) { var ti = Math.floor(fx0) + ox, w0 = Math.max(0, 1.25 - Math.abs(fx0 - ti)); WX[px * 4 + ox + 1] = w0; IX[px * 4 + ox + 1] = Math.max(0, Math.min(Wt - 1, ti)); sx += w0; } SX[px] = sx; }
-      var HR = new Float32Array(Ht * mw); for (var tj0 = 0; tj0 < Ht; tj0++) for (var px = 0; px < mw; px++) { if (px === 0 && TB()) yield 'sol-flou'; var hv = 0; for (var q4 = 0; q4 < 4; q4++) hv += WX[px * 4 + q4] * F[tj0 * Wt + IX[px * 4 + q4]]; HR[tj0 * mw + px] = hv / SX[px]; }
-      for (var py = 0; py < mh; py++) { if (TB()) yield 'sol-masque'; var fy = (py + .5) / S - .5, wy = [], ty = [], swy = 0; for (var oy = -1; oy <= 2; oy++) { var tj = Math.floor(fy) + oy, w1 = Math.max(0, 1.25 - Math.abs(fy - tj)); wy.push(w1); ty.push(Math.max(0, Math.min(Ht - 1, tj)) * mw); swy += w1; }
-       for (var px = 0; px < mw; px++) {
-        var v = (wy[0] * HR[ty[0] + px] + wy[1] * HR[ty[1] + px] + wy[2] * HR[ty[2] + px] + wy[3] * HR[ty[3] + px]) / swy;
-        var n = (N1(px / S * 1.3, py / S * 1.3) - .5) * .34 + (N2(px / S * 4, py / S * 4) - .5) * .14; v += n;
-        var a = Math.max(0, Math.min(1, (v - .44) / .1)), a2 = Math.max(0, Math.min(1, (v - .34) / .1)), o = (py * mw + px) * 4;
-        D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = a * 255; D2[o] = D2[o + 1] = D2[o + 2] = 0; D2[o + 3] = (a2 - a) * (K === 'path' ? (base.ash > base.grass|0 ? 40 : 85) : K === 'sand' ? 50 : 18) + a * 0; } }
-      mx.putImageData(id, 0, 0); rx.putImageData(id2, 0, 0);
-      // couche du sol K, découpée par le masque
-      // sol K découpé par le masque, posé PAR BANDES (pour que chaque morceau soit court)
-      // sous les cases K : on remet le sol voisin dominant (les coins sortants deviennent de l'herbe)
-      for (var y = 0; y < Ht; y++) for (var i = 0; i < Wt; i++) { if (i === 0 && TB()) yield 'sol-dessous'; if (KD[y * Wt + i] !== K) continue; var nb = {}, best = null, bc = 0;
-        for (var dy2 = -2; dy2 <= 2; dy2++) for (var dx2 = -2; dx2 <= 2; dx2++) { var kk = kAt(i + dx2, y + dy2); if (kk !== K) { nb[kk] = (nb[kk] || 0) + 1; if (nb[kk] > bc) { bc = nb[kk]; best = kk; } } }
-        if (best) { x.fillStyle = pat(best); x.fillRect(i * TS, y * TS, TS, TS); } }
-      var CW = x.canvas.width, CH = x.canvas.height, BH = 32, BC = BANDC || (BANDC = document.createElement('canvas')); if (BC.width !== CW) BC.width = CW; if (BC.height !== BH) BC.height = BH; var bx = BC.getContext('2d');
-      for (var by = 0; by < CH; by += BH) { if (TB()) yield 'sol-bande'; var bh = Math.min(BH, CH - by), sy = by * mh / CH, sh = bh * mh / CH;
-        bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalCompositeOperation = 'copy'; bx.fillStyle = pat(K); bx.setTransform(1, 0, 0, 1, 0, -by); bx.fillRect(0, by, CW, bh); bx.setTransform(1, 0, 0, 1, 0, 0);
-        bx.globalCompositeOperation = 'destination-in'; bx.imageSmoothingEnabled = true; bx.drawImage(md, 0, sy, mw, sh, 0, 0, CW, bh); bx.globalCompositeOperation = 'source-over';
-        x.save(); x.imageSmoothingEnabled = true; x.drawImage(rim, 0, sy, mw, sh, 0, by, CW, bh); x.drawImage(BC, 0, 0, CW, bh, 0, by, CW, bh); x.restore(); }
-    }
-    // grandes taches de couleur (herbe jaunie, plus sombre, plus fraîche)
-    var cw = Wt * 4, ch = Ht * 4, tc = document.createElement('canvas'); tc.width = cw; tc.height = ch; var tx2 = tc.getContext('2d'), id3 = tx2.createImageData(cw, ch), D3 = id3.data, N3 = vnoise(21), N4 = vnoise(33);
-    for (var py2 = 0; py2 < ch; py2++) for (var px2 = 0; px2 < cw; px2++) { if (px2 === 0 && TB()) yield 'sol-taches'; var a1 = N3(px2 / 4 * .22, py2 / 4 * .22), a3 = N4(px2 / 4 * .5, py2 / 4 * .5), o2 = (py2 * cw + px2) * 4;
-      var yel = Math.max(0, a1 - .55) * 2.2, drk = Math.max(0, .42 - a3) * 2.2;
-      D3[o2] = 128 + yel * 70 - drk * 60; D3[o2 + 1] = 128 + yel * 40 - drk * 40; D3[o2 + 2] = 128 - yel * 60 - drk * 20; D3[o2 + 3] = 255; }
-    tx2.putImageData(id3, 0, 0); for (var tb = 0; tb < x.canvas.height; tb += 48) { if (TB()) yield 'sol-taches2'; var th2 = Math.min(48, x.canvas.height - tb); x.save(); x.globalCompositeOperation = 'overlay'; x.globalAlpha = .55; x.imageSmoothingEnabled = true; x.drawImage(tc, 0, tb * ch / x.canvas.height, cw, th2 * ch / x.canvas.height, 0, tb, x.canvas.width, th2); x.restore(); }
-  }
   // meuble arrondi (bords biseautés)
   function rbox(g, w, h, d, mat, x, y, z, r) { r = r || Math.min(.05, w * .2, d * .2); var geo = G('rb' + w + '|' + h + '|' + d + '|' + r, function () { var sh = new T.Shape(), a = w / 2 - r, b = d / 2 - r; sh.moveTo(-a, -d / 2); sh.lineTo(a, -d / 2); sh.quadraticCurveTo(w / 2, -d / 2, w / 2, -b); sh.lineTo(w / 2, b); sh.quadraticCurveTo(w / 2, d / 2, a, d / 2); sh.lineTo(-a, d / 2); sh.quadraticCurveTo(-w / 2, d / 2, -w / 2, b); sh.lineTo(-w / 2, -b); sh.quadraticCurveTo(-w / 2, -d / 2, -a, -d / 2);
       var bv = Math.min(r * .6, h * .3), eg = new T.ExtrudeGeometry(sh, { depth: Math.max(.001, h - bv * 2), bevelEnabled: true, bevelThickness: bv, bevelSize: bv * .8, bevelSegments: 2, curveSegments: 4 }); eg.rotateX(-Math.PI / 2); eg.translate(0, bv - h / 2 + 0, 0); eg.computeVertexNormals(); return eg; });
@@ -1127,11 +1127,9 @@ var GFX = (function () {
     FL = flags; var gt = yield* groundTexG(m, flags); if (TB()) yield 'sol';
     var REL = reliefOf(m); if (!GHOST) GHM = REL; var gyL = function (x, z) { return reliefAt(REL, x, z); };
     // SOL EN MORCEAUX de 16 cases (chaque morceau a sa texture : envoi au GPU petit à petit) ; normales calculées depuis le relief (pas de couture de lumière)
-    var gcv = gt, CK = 8, gsx = gcv.width / m.w, gsy = gcv.height / m.h;
-    for (var cy0 = 0; cy0 < m.h; cy0 += CK) for (var cx0 = 0; cx0 < m.w; cx0 += CK) { if (TB()) yield 'sol-morceau';
-      var cw0 = Math.min(CK, m.w - cx0), ch0 = Math.min(CK, m.h - cy0), scv = document.createElement('canvas'); scv.width = Math.round(cw0 * gsx); scv.height = Math.round(ch0 * gsy);
-      scv.getContext('2d').drawImage(gcv, Math.round(cx0 * gsx), Math.round(cy0 * gsy), scv.width, scv.height, 0, 0, scv.width, scv.height); if (TB()) yield 'sol-copie';
-      var gtx = tex(scv, false); gtx.anisotropy = 4; var sg = REL ? 4 : 1, gpg = new T.PlaneGeometry(cw0, ch0, cw0 * sg, ch0 * sg);
+    var GCH = gt.ch;
+    for (var gq = 0; gq < GCH.length; gq++) { if (TB()) yield 'sol-morceau'; var cx0 = GCH[gq][0], cy0 = GCH[gq][1], cw0 = GCH[gq][2], ch0 = GCH[gq][3];
+      var gtx = tex(GCH[gq][4], false); gtx.anisotropy = 4; var sg = REL ? 4 : 1, gpg = new T.PlaneGeometry(cw0, ch0, cw0 * sg, ch0 * sg);
       if (REL) { var gpa = gpg.attributes.position, gnm = gpg.attributes.normal, ee = .06;
         for (var gi = 0; gi < gpa.count; gi++) { var wx0 = gpa.getX(gi) + cx0 + cw0 / 2, wz0 = cy0 + ch0 / 2 - gpa.getY(gi), hx0 = (gyL(wx0 + ee, wz0) - gyL(wx0 - ee, wz0)) / (2 * ee), hz0 = (gyL(wx0, wz0 + ee) - gyL(wx0, wz0 - ee)) / (2 * ee), ln0 = Math.hypot(hx0, hz0, 1);
           gpa.setZ(gi, gyL(wx0, wz0)); gnm.setXYZ(gi, -hx0 / ln0, hz0 / ln0, 1 / ln0); } }
