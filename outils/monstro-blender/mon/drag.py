@@ -21,7 +21,7 @@ def drag(st):
             sh = (sd * .25, .72, .08); ha = (sd * .4, .6, .25); b('arm1' + n, sh, ha, 'chest'); M.T('b', [sh, ha], [.08, .06], 'arm1' + n)
         tp = [(0, .5, -.25), (.15, .4, -.45), (.35, .4, -.5)]; M.chain('tail', tp, 'root'); M.T('b', tp, [.1, .07, .03], ['tail1', 'tail2'])
     elif st == 38:
-        P = dict(L=.6, H=.55, W=.3, leg=.13, head=.33, HR=(.3, .28, .34), hy=.5, hz=.32, snout=0, neckR=.2, chestR=.34, belly=1, tail=[(0, .6, -.6), (0, .52, -1.0), (0, .4, -1.35), (0, .3, -1.65)], tailR=[.17, .12, .08, .035])
+        P = dict(L=.6, H=.55, W=.32, leg=.105, head=.33, HR=(.3, .28, .34), hy=.5, hz=.32, snout=0, neckR=.2, chestR=.34, belly=1, torsoT=1, tail=[(0, .6, -.6), (0, .52, -1.0), (0, .4, -1.35), (0, .3, -1.65)], tailR=[.17, .12, .08, .035])
         HC, HR = quad(M, P); head_dragon(M, HC, HR, .55)
     else:
         b('root', (0, .9, -.05), (0, 1.3, 0)); b('spine', (0, 1.3, 0), (0, 1.7, .12), 'root'); b('chest', (0, 1.7, .12), (0, 1.95, .2), 'spine')
@@ -70,4 +70,4 @@ def drag(st):
             base = V((sd * .22, 1.9, -.15)); M.X(lathe('chim%d' % sd, [(.07, 0), (.07, .3), (.1, .32), (.1, .38), (.06, .38)], c=tuple(base)), 'steel', lin('#4a4a52'), 'chest')
             M.X(join([ellN('sm%d%d' % (sd, q), base + V((sd * q * .05, .5 + q * .16, -q * .04)), (.08 + q * .03,) * 3, V((0, 1, 0))) for q in range(4)], 'smoke%d' % sd), 'smoke', lin('#a8e070'), 'chest')
     M.finish(idle_gen(dict(head=6, tail=12, arm=5, wing=8 if st > 37 else 0, bob=.02)), attack_gen('roar'))
-for st in (39,): drag(st)
+for st in (38,): drag(st)

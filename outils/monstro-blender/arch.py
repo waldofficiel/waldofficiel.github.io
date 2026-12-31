@@ -299,7 +299,11 @@ def quad(M, P, g='b'):
     Lb = P.get('L', .55); Hb = P.get('H', .9); Wb = P.get('W', .26); lg = P.get('leg', .09); hr = P.get('head', .3); b = M.bone
     zc = Lb * .75; zh = -Lb * .75
     b('root', (0, Hb, zh), (0, Hb, 0)); b('spine', (0, Hb, 0), (0, Hb + .02, zc * .6), 'root'); b('chest', (0, Hb + .02, zc * .6), (0, Hb + .1, zc), 'spine')
-    M.E(g, (0, Hb + .02, zc * .75), (Wb * 1.05, P.get('chestR', Wb * 1.15), Lb * .5), 'chest'); M.E(g, (0, Hb, 0), (Wb, Wb * 1.05, Lb * .6), 'spine'); M.E(g, (0, Hb + .02, zh * .8), (Wb * 1.02, Wb * 1.08, Lb * .45), 'root')
+    if P.get('torsoT'):  # tronc d'un seul tenant (tube elliptique hanches -> poitrail), pas de boules empilées
+        cr = P.get('chestR', Wb * 1.15)
+        M.T(g, [(0, Hb + .02, zh * 1.15), (0, Hb + .01, zh * .7), (0, Hb, 0), (0, Hb + .02, zc * .7), (0, Hb + .04, zc * 1.1)], [(Wb * .8, Wb * .85), (Wb * 1.0, Wb * 1.05), (Wb * .97, Wb * 1.02), (Wb * 1.05, cr), (Wb * .82, cr * .82)], ['root', 'root', 'spine', 'chest'])
+    else:
+        M.E(g, (0, Hb + .02, zc * .75), (Wb * 1.05, P.get('chestR', Wb * 1.15), Lb * .5), 'chest'); M.E(g, (0, Hb, 0), (Wb, Wb * 1.05, Lb * .6), 'spine'); M.E(g, (0, Hb + .02, zh * .8), (Wb * 1.02, Wb * 1.08, Lb * .45), 'root')
     if P.get('belly'): M.E(g, (0, Hb - Wb * .35, 0), (Wb * .9, Wb * .9, Lb * .55), 'spine')
     HC = P.get('HC', (0, Hb + P.get('hy', .45), zc + P.get('hz', .3))); HR = P.get('HR', (hr, hr * .92, hr * .95))
     nb = (0, Hb + .1, zc + .05)
