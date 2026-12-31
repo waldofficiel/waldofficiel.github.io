@@ -1,0 +1,32 @@
+# REPRISE — Refonte du monde Monstro (travail de nuit en autonomie, 31/12/2026)
+
+Branche de travail : `refonte-monde`. Sauvegarde avant refonte : branche `sauvegarde-v279` (= main au moment du départ, v279).
+Revenir à la version d'avant : `git checkout main && git reset --hard sauvegarde-v279 && git push -f github main` (seulement si main est cassé).
+Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegarde.
+
+## Où se trouve le code
+- Le jeu : `jeu/monstro.html` + `jeu/monstro/*.js` (gfx.js = rendu du monde et des combats, maps.js, region2.js, main.js, fin.js…).
+- Session d'origine : sources de travail dans `/home/claude/mm/src/*.js` (copies identiques de `jeu/monstro/`), site de test `/home/claude/mm/site` (port 8790).
+  Une session neuve peut travailler directement dans `jeu/monstro/` et tester avec `python3 -m http.server 8790` à la racine du dépôt → `http://localhost:8790/jeu/monstro.html?vite&go=carte,x,y,monstro,niveau&tod=12`.
+- Tests : Playwright Chromium `--use-gl=swiftshader --enable-webgl --ignore-gpu-blocklist`, vue 1280×800, attendre ~16 s, capturer `clip {x:216,y:160,w:848,h:480}`.
+- Publier : copier dans `jeu/monstro/`, monter `?v=NNN` dans `jeu/monstro.html` et `wald-royale-3d-vNNN` dans `jeu/sw.js`, ligne « - vNNN (Monstro) : … » dans CLAUDE.md, commit (trailers Co-Authored-By + Claude-Session), push sur main.
+
+## Étapes (consigne de l'utilisateur, dans l'ordre)
+1. MONDE CONTINU — EN COURS
+   - [x] v279 : vraie carte voisine au-delà de chaque `m.edge` (gfx.js `neighbors`, `ghostMap`, mode `GHOST`, `NBR`/`inNb`), remplissage inventé seulement hors des voisines.
+   - [x] v279 : routes 2× plus longues (fin.js `stretch`), passages vérifiés (edges.py : 0 problème), 20 cartes extérieures sans erreur.
+   - [ ] Tirages aux coordonnées d'origine dans la bande voisine (côtés w/n : la bande est recadrée → `hsh3` et formules `(x*13+y*7)` décalés). Faire : globales `GOX/GOY` ajoutées aux coordonnées de tirage dans `loadMap0` quand `GHOST`.
+   - [ ] Mélange de biome sur 4-6 cases à la jonction + lumière/brume interpolées en approchant du bord.
+   - [ ] Préchargement / libération mémoire (les bandes sont reconstruites à chaque entrée de carte : OK pour l'instant).
+   - [ ] Test automatique de tous les bords dans les deux sens avec captures + aller-retour grotte.
+2. MONTAGNES / FALAISES / ROCHERS en maillage continu (remplacer les cubes de `mountainFill`, `cliff` et blocs X ; triplanaire ; 5-6 rochers ; transparence côté caméra).
+3. RELIEF (sol subdivisé 4×4 par case, `groundY(x,z)` unique, logique 2D inchangée).
+4. PERSOS (tête chibi -10/15 %, détails) + yeux/bouches qui traversent (v279 : `polygonOffset` sur les yeux dans monglb ; test Blender `/tmp/eyechk/chk.py` : suspects 20, 23, 29, 31, 40, 42, 49, 61, 63, 65, 66, 80, 88, 98, 100).
+5. REFONTE GRAPHIQUE (Bourg + Route 1 d'abord).
+
+## Bugs connus / pas testé
+- Fluidité sur un vrai téléphone : jamais testée (pas d'appareil).
+- Les bandes voisines n'ont pas de PNJ (normal) ni de transparence des bâtiments.
+
+## Prochaine action exacte
+Étape 1 : coordonnées d'origine dans la bande voisine (GOX/GOY dans gfx.js `ghostMap` / `loadMap0`), puis captures ville3↔route4 et route1↔bourg avant/après.
