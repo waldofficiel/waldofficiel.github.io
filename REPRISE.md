@@ -45,7 +45,7 @@ Mesures v294 : ville3→route4 393 ms au 1er passage, 72-79 ensuite ; ville4→r
 OUTILS : /tmp/angles.py <ids> <sortie> [zoom] (8 angles × repos + 3 moments d'attaque), /tmp/sheets.py (planches de 4), site/t_acc.html + /tmp/acc.py (test auto : traversée par la peau + pièce qui flotte, par matière, 4 images d'animation).
 CORRIGÉ aussi : Daymondes 6 (bandeau collé au crâne + nœud + pans ; bras qui s'étirait en attaque → arch.py `_rel` : poids seulement entre os du même membre, valable pour tous les futurs exports).
 TEST AUTO SUR LES 103 : résultats dans outils/monstro-tests/accessoires_31-12.txt (outils copiés dans outils/monstro-tests/). Beaucoup d'alertes normales (nageoires, cornes, flammes, cristaux 'toxg', 'ein' plantés exprès).
-PROCHAINS MONSTROS (vus de dos le 31/12, planches /tmp/backs1.png et backs2.png) : ~~39 Dracomistro~~ (CORRIGÉ v311), ~~38 Dragonnet~~ (CORRIGÉ v312), 51 Évolix (vérifié : OK), 61-93 regardés de dos (/tmp/backs3.png) : ~~76/77 nageoire en travers~~ (CORRIGÉ v313), le reste OK. Ensuite : autres suspects (18/19 et 3 regardés sous tous les angles le 31/12 : OK ; reste 35/36 paumes, 62 or), puis dresseurs Blender, extérieur.
+PROCHAINS MONSTROS (vus de dos le 31/12, planches /tmp/backs1.png et backs2.png) : ~~39 Dracomistro~~ (CORRIGÉ v311), ~~38 Dragonnet~~ (CORRIGÉ v312), 51 Évolix (vérifié : OK), 61-93 regardés de dos (/tmp/backs3.png) : ~~76/77 nageoire en travers~~ (CORRIGÉ v313), le reste OK. Ensuite : autres suspects (18/19 et 3 regardés sous tous les angles le 31/12 : OK ; 35/36/62 regardés le 31/12 : OK, sauf casque de Taupiraz = galette jaune sans forme), puis dresseurs Blender, extérieur.
 CORRIGÉ v310 : 13/14 (+94/95) tronc en boules empilées → un seul tube. Garde-fou 66-75 dans arch.py.
 SUSPECTS À REGARDER EN GRAND PUIS CORRIGER : bouches enfoncées 5 (CONFIRMÉ : seul le nez se voit), 6, 14, 95 (=14 contaminé) ; yeux de Glacior 57 enfoncés à 98 % ; joues 18/19 (Zappy/Zapzap) ; paumes 35/36 (Taupix/Taupiraz) ; lunettes de Jimipix 3 (51 %) ; dents 38 ; or de 62 (83 %) ; Champimage 41/101 bâton qui traverse le bord du chapeau ; puis relancer contam.py pour 94-103 concernés. (Blender : /opt/bpyenv OK, bpy 5.3.1 ; scripts outils/monstro-blender/)
 - [x] Spectrouille (45) : chapeau d'un seul bloc posé SUR la tête (plus de violet entre bord et haut), cape attachée au cou qui tombe dans le dos (plus de boule rouge/noire). Puis contam.py → 97.
@@ -139,3 +139,13 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 - [ ] Brief de nuit étape 5 : Bourg + Route 1 au niveau des remakes (chemins, clôtures, étangs, plateaux à lèvre d'herbe), puis Ville Frisette, Ville Lagune, Route 2
 - [ ] Liste du 29/12 restante : tous les monstros au niveau des légendaires ; carte plus riche (maisons isolées, scènes) ; visages toujours visibles
 - [ ] Perf : 60 i/s PC, 30 i/s téléphone moyen (à mesurer sur vrai appareil par l'utilisateur)
+
+
+## RESTE À FAIRE (noté le 31/12/2026, 23 h 30)
+1. Taupiraz 36 (kang.py `mole`) : refaire le casque de mineur (vraie coque + lampe frontale qui brille), puis relancer contam.py si besoin.
+2. Attaques encore sans grande scène : morsures (Crocs, Mâchouille), éclats, sons, vagues de chaleur ; Surf : vague plus épaisse avec un vrai creux.
+3. Monstros : passer les 93 de FACE et en attaque (pas seulement de dos) pour trouver d'autres défauts ; tableau avant/après.
+4. Dresseurs refaits dans Blender (bonnet, pilote, kid3, Nieve, chapeaux, sac du héros, chacun unique) + planche avant/après.
+5. Carte niveau remakes : reflets de l'eau, falaises et arbres stylisés.
+6. Optimisation téléphones si besoin (mesurer à nouveau en ville).
+7. Test complet de tous les passages entre cartes (outils/monstro-tests/passages.py).
