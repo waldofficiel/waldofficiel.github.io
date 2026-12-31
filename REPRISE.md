@@ -20,7 +20,7 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
    - [x] v281 : sol fondu des deux côtés (`kindAt`, `SEAMS`, `seamPaint`), `CURM` remis sur la vraie carte après les bandes.
    - [~] Préchargement : non fait (bandes reconstruites à chaque entrée, libérées par `loadMap`) — acceptable.
    - [x] `outils/monstro-tests/passages.py` : 34 passages aller-retour OK. Grotte : se charge sans erreur (warps inchangés).
-2. MONTAGNES / FALAISES / ROCHERS — EN COURS : en maillage continu (remplacer les cubes de `mountainFill`, `cliff` et blocs X ; triplanaire ; 5-6 rochers ; transparence côté caméra).
+2. MONTAGNES / FALAISES / ROCHERS — v282 en ligne (montagnes autour des cartes en maillage + vrais rochers). RESTE : falaises DANS la carte (cases X/# de route3, grotte…) encore en cubes ; transparence si un relief cache le héros (côté sud déjà bas). en maillage continu (remplacer les cubes de `mountainFill`, `cliff` et blocs X ; triplanaire ; 5-6 rochers ; transparence côté caméra).
 3. RELIEF (sol subdivisé 4×4 par case, `groundY(x,z)` unique, logique 2D inchangée).
 4. PERSOS (tête chibi -10/15 %, détails) + yeux/bouches qui traversent (v279 : `polygonOffset` sur les yeux dans monglb ; test Blender `/tmp/eyechk/chk.py` : suspects 20, 23, 29, 31, 40, 42, 49, 61, 63, 65, 66, 80, 88, 98, 100).
 5. REFONTE GRAPHIQUE (Bourg + Route 1 d'abord).
@@ -30,4 +30,4 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 - Les bandes voisines n'ont pas de PNJ (normal) ni de transparence des bâtiments.
 
 ## Prochaine action exacte
-Étape 2 : lire gfx.js `mountainFill` / `caveRim` / falaises (`strataTex`) ; remplacer les blocs par un maillage continu (grille de hauteurs lissée autour des cases X/# de montagne, normales, matériau triplanaire à strates + dessus d'herbe), garder `caveMouth`, rochers instanciés (5-6 modèles), transparence si ça cache le héros. Commencer sur route3 (désert) et victoire.
+Étape 2 (suite) : falaises À L'INTÉRIEUR des cartes (gfx.js, cases de falaise 'X' hors grotte, ex. route3 : chercher où sont faites les boîtes à strates dans loadMap0) → même maillage continu ou au moins bords arrondis + rochers. Sinon passer à l'étape 3 (relief).
