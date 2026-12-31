@@ -604,7 +604,7 @@ var GFX = (function () {
     [-1, 1].forEach(function (s) { var p = new T.Group(); p.position.set(s * .2, .6, 0); p.rotation.z = s * .12;
       p.add(M(caps, toon(L.sleeve || L.shirt), 0, -.11, 0, .11, .24, .11)); p.add(M(sph, skin, 0, -.255, 0, .1, .1, .1)); body.add(p); arms.push(p); });
     // tête
-    var head = new T.Group(); head.position.y = .97; head.rotation.x = -.3; body.add(head);
+    var head = new T.Group(); head.position.y = .94; head.rotation.x = -.3; head.scale.setScalar(.88); body.add(head); // tête chibi un peu plus petite (-12 %)
     var fm = toon(0xffffff, faceTex(L, false)), hm = new T.Mesh(G('thead', function () { return new T.SphereGeometry(.34, 48, 32); }), fm); hm.scale.set(1.04, .97, 1); hm.castShadow = true; head.add(hm); outlineOf(hm, .016);
     var open = faceTex(L, false), shut = faceTex(L, true);
     [-1, 1].forEach(function (s) { var e = M(sph, skin, s * .345, -.02, -.02, .07, .1, .06); head.add(e); });
