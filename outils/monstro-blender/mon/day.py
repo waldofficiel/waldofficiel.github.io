@@ -79,9 +79,26 @@ def build(st):
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < cz.y - .0 and v.co.z < hy + hr[1] * .3 and v.co.z > hy - hr[1] * .6 and abs(v.co.x) < hr[0] * .9], context='VERTS'); bm.to_mesh(hood.data); bm.free()
         M.X(hood, 'hood', lambda x, y, z, v: mix(lin('#7ad0ff'), lin('#2a8ae0'), sstep(hy + .5, hy - .3, y)), 'head')
     if st == 6:  # bandana bleu
-        bd = tor('band', (0, hy + .12, HC[2] - .02), hr[0] * .98, .035, (0, 1, -.15)); M.X(bd, 'cloth', lin('#2a6ad8'), 'head')
-        for q, (dx, dy) in enumerate(((.07, -.12), (-.05, -.16))):
-            o = ellN('knot%d' % q, (dx, hy + .08 + dy * .3, HC[2] - hr[2] - .02 + dy * .1), (.035, .12, .02), V((0, 0, -1)), up=(dx, -1, 0)); M.X(o, 'cloth', lin('#2a6ad8'), 'head')
+        # bandeau COLLÉ au crâne : chaque point est pris sur la vraie surface de la tête (plus d'anneau qui flotte), nœud et deux pans derrière
+        cB = (0, hy + .1, HC[2] - .02); NB = 56; vs = []; fs = []
+        for j in range(NB):
+            yw = j / NB * 360; tilt = 9 * math.cos(math.radians(yw))
+            for pt in (tilt + 7, tilt - 3):
+                p_, n_ = surf(M, cB, yw, pt); vs.append(G(*(p_ + n_ * .013)))
+        for j in range(NB): a0 = j * 2; b0 = ((j + 1) % NB) * 2; fs.append((a0, b0, b0 + 1, a0 + 1))
+        bd = mesh_obj('band', vs, fs); so = bd.modifiers.new('so', 'SOLIDIFY'); so.thickness = .018; so.offset = 1; apply_all(bd)
+        for pg in bd.data.polygons: pg.use_smooth = True
+        M.X(bd, 'cloth', lin('#2a6ad8'), 'head')
+        pk, nk = surf(M, cB, 180, 2); kn = ellN('knot', tuple(pk + nk * .03), (.045, .035, .03), nk); M.X(kn, 'cloth', lin('#2258c0'), 'head')
+        TL = []
+        for sd in (-1, 1):
+            vs2 = []; fs2 = []
+            for i in range(7):
+                t = i / 6; q_ = pk + nk * (.035 + .05 * t) + V((sd * (.02 + .07 * t), -.03 - .2 * t, 0)); w_ = .03 - .012 * t
+                vs2 += [G(*(q_ - V((w_, 0, 0)))), G(*(q_ + V((w_, 0, 0))))]
+                if i: a1 = (i - 1) * 2; fs2.append((a1, a1 + 1, a1 + 3, a1 + 2))
+            o = mesh_obj('tail%d' % sd, vs2, fs2); so = o.modifiers.new('so', 'SOLIDIFY'); so.thickness = .012; apply_all(o); TL.append(o)
+        M.X(join(TL, 'tails'), 'cloth', lin('#2a6ad8'), 'head')
     idle = idle_gen(dict(head=5, tail=12, arm=(10 if st == 4 else 4), ear=10))
     if st == 6:
         base = idle
