@@ -61,14 +61,27 @@ var GFX = (function () {
   var TILEC = { '.': 'grass', ',': 'grass', 'f': 'flowers', '=': 'path', 's': 'sand', '~': 'sand', 'C': 'cave', 'c': 'cave', 'x': 'ash', 'p': 'ash', 'n': 'snow', 'a': 'ash', 'X': 'grass', '#': 'grass', 'F': 'grass', 'r': 'grass', 'K': 'grass', 'k': 'grass', 'S': 'grass', 'H': 'path', 'D': 'path', 'U': 'tower', 'G': 'flowers', 'u': 'path' };
   var removable = {};
   var FL = {};
+  function kindAt(m, i, y) { var r0 = m.rows[y]; if (!r0) return null; var t = r0[i], k; if (t == null) return null;
+    if ('YLWRZ'.indexOf(t) >= 0) { var nb = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0]].map(function (d) { var r = m.rows[y + d[1]]; return r && r[i + d[0]]; }).filter(function (q) { return q && 'YLWRZ=HDS#X'.indexOf(q) < 0; }); t = nb[0] || '.'; }
+    if (m.inside) k = (t === 'O') ? 'path' : m.floor === '_' ? 'floor' : m.floor === 't' ? 'tilefloor' : m.floor === 'g' ? 'gymfloor' : m.floor === 'v' ? 'tower' : 'floor';
+    else { k = TILEC[t] || 'grass'; if (m.id === 'grotte' && (t === 'X' || t === 'r')) k = 'cave'; if (t === 'C' && !m.dark && m.id !== 'grotte') k = m.biome === 'desert' ? 'sand' : 'path'; if (m.tox && (t === '.' || t === ',')) k = 'ash'; if ((m.id === 'ville3') && t === '.') k = 'ash'; if (m.biome === 'desert' && '.,XrSKk#'.indexOf(t) >= 0 && k === 'grass') k = 'sand'; if (FL.fin && (m.tox || m.id === 'ville3') && 'x.,apWRZ'.indexOf(t) >= 0) k = ((i * 7 + y * 5) % 6 === 0) ? 'flowers' : 'grass'; }
+    return k; }
+  var SEAMS = []; // fondu du sol avec la carte voisine : [{ sd: côté où elle se trouve, at: function (X, Y) -> sa tuile }]
+  var SEAMOK = { grass: 1, flowers: 1, ash: 1, sand: 1, path: 1, snow: 1 };
+  function seamPaint(m, x, KD, TS, pat) { var D = 4, rr = 31; function R() { rr = (rr * 16807) % 2147483647; return rr / 2147483647; }
+    SEAMS.forEach(function (S) { var horiz = S.sd === 'e' || S.sd === 'w', L = horiz ? m.h : m.w;
+      for (var j = 0; j < L; j++) { var oX = S.sd === 'e' ? m.w : S.sd === 'w' ? -1 : j, oY = S.sd === 's' ? m.h : S.sd === 'n' ? -1 : j, ka = S.at(oX, oY); if (!SEAMOK[ka]) continue;
+        for (var d = 0; d < D; d++) { var ti = S.sd === 'e' ? m.w - 1 - d : S.sd === 'w' ? d : j, ty = S.sd === 's' ? m.h - 1 - d : S.sd === 'n' ? d : j, k0 = KD[ty * m.w + ti]; if (!k0 || k0 === ka || !SEAMOK[k0]) continue;
+          var al = .5 * Math.pow(1 - d / D, 1.4); x.fillStyle = pat(ka);
+          for (var q = 0; q < 7; q++) { var bx = (ti + R()) * TS, by = (ty + R()) * TS, rad = TS * (.18 + R() * .3); x.globalAlpha = al * (.6 + R() * .5); x.beginPath(); x.ellipse(bx, by, rad, rad * (.6 + R() * .5), R() * 3, 0, 7); x.fill(); }
+          x.globalAlpha = al * .35; x.fillRect(ti * TS, ty * TS, TS, TS); } }
+      x.globalAlpha = 1; }); }
   function groundCanvas(m) {
     var TS = m.inside ? 32 : Math.max(32, Math.min(GQ === 0 ? 64 : 96, Math.floor(4096 / Math.max(m.w, m.h)))), c = ART.cv(m.w * TS, m.h * TS), x = c.getContext('2d'), KD = [], PATS = {};
     function pat(k) { if (PATS[k]) return PATS[k]; var src = ART.tile(k, 0), p = x.createPattern(src, 'repeat'); try { p.setTransform(new DOMMatrix().scale(TS * 2 / src.width)); } catch (e) { } return (PATS[k] = p); }
     for (var y = 0; y < m.h; y++) for (var i = 0; i < m.w; i++) {
       var t = m.rows[y][i], k;
-      if ('YLWRZ'.indexOf(t) >= 0) { var nb = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0]].map(function (d) { var r = m.rows[y + d[1]]; return r && r[i + d[0]]; }).filter(function (q) { return q && 'YLWRZ=HDS#X'.indexOf(q) < 0; }); t = nb[0] || '.'; }
-      if (m.inside) k = (t === 'O') ? 'path' : m.floor === '_' ? 'floor' : m.floor === 't' ? 'tilefloor' : m.floor === 'g' ? 'gymfloor' : m.floor === 'v' ? 'tower' : 'floor';
-      else { k = TILEC[t] || 'grass'; if (m.id === 'grotte' && (t === 'X' || t === 'r')) k = 'cave'; if (t === 'C' && !m.dark && m.id !== 'grotte') k = m.biome === 'desert' ? 'sand' : 'path'; if (m.tox && (t === '.' || t === ',')) k = 'ash'; if ((m.id === 'ville3') && t === '.') k = 'ash'; if (m.biome === 'desert' && '.,XrSKk#'.indexOf(t) >= 0 && k === 'grass') k = 'sand'; if (FL.fin && (m.tox || m.id === 'ville3') && 'x.,apWRZ'.indexOf(t) >= 0) k = ((i * 7 + y * 5) % 6 === 0) ? 'flowers' : 'grass'; }
+      k = kindAt(m, i, y); t = m.rows[y][i];
       KD.push(k);
       if (TS > 32 && !m.inside) { x.fillStyle = pat(k); x.fillRect(i * TS, y * TS, TS, TS); }
       else x.drawImage(ART.tile(k, k === 'gymfloor' ? m.floorV : (i * 7 + y * 13) % 3), i * TS, y * TS, TS, TS);
@@ -80,6 +93,7 @@ var GFX = (function () {
       for (var y2 = 0; y2 < m.h; y2++) for (var i2 = 0; i2 < m.w; i2++) { var k0 = KD[y2 * m.w + i2]; [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d) { var xx = i2 + d[0], yy = y2 + d[1]; if (xx < 0 || yy < 0 || xx >= m.w || yy >= m.h) return; var k1 = KD[yy * m.w + xx]; if (k1 === k0 || !(k0 === 'grass' || k0 === 'flowers' || k0 === 'ash') || !(k1 === 'path' || k1 === 'sand')) return;
         x.fillStyle = pat(k0); for (var q = 0; q < 3; q++) { var t0 = R2(), bx = (i2 + .5 + d[0] * .5) * TS + (d[1] ? (t0 - .5) * TS : 0), by = (y2 + .5 + d[1] * .5) * TS + (d[0] ? (t0 - .5) * TS : 0), rad = TS * (.04 + R2() * .08); x.beginPath(); x.ellipse(bx + d[0] * rad * .4, by + d[1] * rad * .4, rad, rad * (.6 + R2() * .5), R2() * 3, 0, 7); x.fill(); } }); }
       softPaths(m, x, KD, TS, pat);
+      if (SEAMS.length) seamPaint(m, x, KD, TS, pat);
       // ombre douce le long des bords des chemins
       if (0) for (var y3 = 0; y3 < m.h; y3++) for (var i3 = 0; i3 < m.w; i3++) { var kk = KD[y3 * m.w + i3]; if (kk === 'path' || kk === 'sand') { [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d) { var k1 = KD[(y3 + d[1]) * m.w + i3 + d[0]]; if (k1 && k1 !== kk && i3 + d[0] >= 0 && i3 + d[0] < m.w) { x.fillRect(i3 * TS + (d[0] > 0 ? TS - 3 : 0), y3 * TS + (d[1] > 0 ? TS - 3 : 0), d[0] ? 3 : TS, d[1] ? 3 : TS); } }); } } }
     return c;
@@ -826,9 +840,10 @@ var GFX = (function () {
     sub.bld = (N.bld || []).filter(function (b) { return b.x >= nb.c0 && b.x + b.w <= nb.c1 && b.y >= nb.r0 && b.y + b.h <= nb.r1; }).map(function (b) { var c = Object.assign({}, b); c.x -= nb.c0; c.y -= nb.r0; c.mapid = b.mapid || N.id; return c; });
     sub.npcs = []; sub.warps = []; sub.edge = null; sub.signs = {}; sub.ghost = 1;
     var keep = { mapG: mapG, removable: removable, waterMats: waterMats, fires: fires, doorArrows: doorArrows, slideDoors: slideDoors, PEN: PEN, SWAY: SWAY, PETALS: PETALS, SHAFTS: SHAFTS, spinners: spinners, bldFade: bldFade, flags3: flags3, NIGHTM: NIGHTM, TODS: TODS, CURM: CURM, FL: FL };
-    GHOST = true; GOX = nb.c0; GOY = nb.r0; var g = null;
+    GHOST = true; GOX = nb.c0; GOY = nb.r0; var g = null, OPP = { e: 'w', w: 'e', n: 's', s: 'n' }, M0 = CURM;
+    SEAMS = [{ sd: OPP[nb.sd], at: function (X, Y) { return kindAt(M0, X + nb.ox, Y + nb.oz); } }];
     try { loadMap0(sub, flags); g = mapG; } catch (e) { console.warn('carte voisine', N.id, e); if (mapG !== keep.mapG) { world.remove(mapG); } }
-    GHOST = false; GOX = 0; GOY = 0;
+    GHOST = false; GOX = 0; GOY = 0; SEAMS = []; CURM = M0;
     var gw = waterMats, gf = fires, gs = SWAY, gsp = spinners, gfl = flags3, gn = NIGHTM, gsh = SHAFTS;
     mapG = keep.mapG; removable = keep.removable; waterMats = keep.waterMats.concat(gw); fires = keep.fires.concat(gf); doorArrows = keep.doorArrows; slideDoors = keep.slideDoors; PEN = keep.PEN; SWAY = keep.SWAY.concat(gs); PETALS = keep.PETALS; SHAFTS = keep.SHAFTS.concat(gsh); spinners = keep.spinners.concat(gsp); bldFade = keep.bldFade; flags3 = keep.flags3.concat(gfl); NIGHTM = keep.NIGHTM.concat(gn); TODS = keep.TODS; CURM = keep.CURM; FL = keep.FL;
     if (g) { g.position.set(nb.ox, 0, nb.oz); GHOSTG.push(g); } }
@@ -837,7 +852,8 @@ var GFX = (function () {
     var nbs = /[?&]noghost/.test(location.search) ? [] : neighbors(m);
     NBR = nbs.map(function (n) { return [n.ox, n.ox + (n.c1 - n.c0), n.oz, n.oz + (n.r1 - n.r0)]; });
     GHOSTNB = nbs; LBLEND = 0;
-    loadMap0(m, flags);
+    SEAMS = nbs.map(function (nb) { return { sd: nb.sd, at: function (X, Y) { return kindAt(nb.N, X - nb.ox + nb.c0, Y - nb.oz + nb.r0); } }; });
+    try { loadMap0(m, flags); } finally { SEAMS = []; }
     nbs.forEach(function (nb) { try { ghostMap(nb, flags); } catch (e) { console.warn('voisin', e); } });
     // l'heure du jour / les fenêtres : on relance l'éclairage pour inclure les maisons voisines
     try { if (TODS) NIGHTM.forEach(function (mm) { mm.emissive.setRGB(TODS.win, TODS.win * .9, TODS.win * .8); }); } catch (e) { }
