@@ -33,3 +33,13 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 Étape 5 (suite) : Bourg plus détaillé : herbe : plus de variété de teinte (grandes taches dans `groundCanvas`/`softPaths`). Puis étendre aux autres villes/routes (Ville Frisette, Lagune, Route 2). Captures avec `/tmp/blend2.py` (CZ=1.3, TOD=12 et 18).
 
 - 31/12 10h : v290 publiée (barrières de jardin). Reste : variété de teinte de l'herbe, puis Frisette / Lagune / Route 2.
+
+## Demandes du 31/12 midi (PRIORITAIRES, à faire dans cet ordre, cocher)
+- [ ] Entrée de grotte des Terres : porte creusée DANS la paroi (tournée vers la carte), plus à 90° ; épaves dégagées devant
+- [ ] Contours des monstros 3D très légers partout (comme Spectrouille), pas de gros trait noir façon Borderlands
+- [ ] Passages entre cartes SANS latence (cartes voisines déjà construites / en cache, échange instantané, aucun saut de caméra)
+- [ ] Labo du Bourg = le plus grand bâtiment (on y reviendra dans l'histoire)
+- [ ] Sons : TOUTES les attaques font un bruit, chocs différents ; effets d'attaques plus détaillés (niveau remakes récents)
+- [ ] Vipère (cheffe des Brouilleurs) : après le combat elle part et ne revient jamais ; sbires vaincus qui s'enfuient
+- [ ] Casquettes plus petites (persos 3D des combats + carte)
+- [ ] Puis reprendre le brief de nuit : chibis légèrement modifiés + carte façon remakes (étape 4 détails persos, étape 5 graphismes, Frisette / Lagune / Route 2)
