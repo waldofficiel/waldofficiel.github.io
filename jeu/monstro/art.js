@@ -1062,13 +1062,14 @@ var ART = (function () {
     clerk: { skin: '#e8b890', hair: '#3a2a20', shirt: '#4070d8', pants: '#303040', acc: '#f2f2f2', zip: 1, eye: '#3a2a1e' },
     grunt: { mean: 1, skin: '#e8b890', hair: '#404048', shirt: '#4a4a5a', pants: '#2a2a34', hat: '#7a2ac0', cap: 1, acc: '#a060f0', logo: '#1a1028', zip: 1, grumpy: 1, eye: '#5a2a8a' },
     boss: { mean: 1, skin: '#e0b090', hair: '#b0b0c0', shirt: '#2a1a40', pants: '#1a1028', coat: 1, acc: '#c040f0', boss: 1, eye: '#c040f0' },
+    vipere: { mean: 1, fem: 1, long: 1, pony: 1, skin: '#e8c0a0', hair: '#7a30c0', shirt: '#2a1a40', pants: '#1a1028', coat: 1, acc: '#c040f0', boss: 1, eye: '#c040f0', shades: 1 },
     kid: { skin: '#f0c098', hair: '#5a3a20', shirt: '#50b850', pants: '#3060a0', shorts: 1, hat: '#3060a0', cap: 1, logo: '#50b850', eye: '#3a2a1e' },
     girl: { skin: '#f4c8a8', hair: '#e8c060', shirt: '#f0a0c0', pants: '#5060c0', long: 1, fem: 1, skirt: '#5060c0', eye: '#4a7ad0', shoe: '#f070a8' },
     old: { skin: '#e8b898', hair: '#e8e8e8', shirt: '#8a6a4a', pants: '#4a4a40', old: 1, must: '#f0f0f0', eye: '#3a2a1e' },
     hiker: { skin: '#d8a070', hair: '#4a3020', shirt: '#c86a30', pants: '#5a4a30', hat: '#6a8a40', cap: 1, acc: '#f0e0b0', logo: '#6a8a40', pack: '#6a5a30', belt: '#3a2a18', must: '#4a3020', shorts: 1, sock: '#e8e0c8', eye: '#3a2a1e' },
     gym1: { skin: '#c89068', hair: '#3a3a3a', shirt: '#a08048', pants: '#4a3a2a', spiky: 1, belt: '#2a2018', eye: '#3a2a1e', grumpy: 1, beard: '#3a3a3a', hatK: 'band', hat: '#e07020', fat: 1.15, tall: 1.08 },
     gym2: { skin: '#f4c8a8', hair: '#40a0e8', shirt: '#30c0e0', pants: '#203a80', long: 1, fem: 1, skirt: '#203a80', eye: '#2060c0', shoe: '#30c0e0', pony: 1, flower: '#ffffff', scarf: '#ffffff', goggles: '#203a80' },
-    gym3: { mean: 1, skin: '#e0a880', hair: '#e04020', shirt: '#2a2020', pants: '#5a1a10', spiky: 1, zip: 1, acc: '#e04020', eye: '#c03010', grumpy: 1, cape: '#e04020', shades: 1 },
+    gym3: { mean: 1, fem: 1, long: 1, pony: 1, skin: '#e0a880', hair: '#e04020', shirt: '#2a2020', pants: '#5a1a10', spiky: 1, zip: 1, acc: '#e04020', eye: '#c03010', grumpy: 1, cape: '#e04020', shades: 1 },
     swim: { skin: '#f0c098', hair: '#202040', shirt: '#30a0f0', pants: '#30a0f0', shorts: 1, sock: '#f0c098', eye: '#2050a0' },
     // --- PNJ en plus (3× plus de looks) ---
     mamie1: { skin: '#f0c8a8', hair: '#d8d8e0', shirt: '#9a5ab0', pants: '#5a3a6a', fem: 1, old: 1, bun: 1, glasses: 1, skirt: '#5a3a6a', scarf: '#e07090', shoe: '#5a3a3a' },
@@ -1116,7 +1117,14 @@ var ART = (function () {
     jimi: { skin: '#ebb796', hair: '#3b2a1f', shirt: '#f26a1b', pants: '#323a52', glasses: 1, must: '#3b2a1f', eye: '#3a2a1e' }
   };
   var LOOKV = { old: ['old', 'mamie1', 'mamie2', 'mamie3', 'mamie4', 'papi1', 'papi2', 'papi3', 'papi4', 'papi5', 'moine'], kid: ['kid', 'kid2', 'kid3', 'kid4', 'kid5'], girl: ['girl', 'touriste2', 'vendeuse', 'sportive', 'artiste', 'danseuse', 'pecheuse', 'kid2', 'kid5'], hiker: ['hiker', 'mineur', 'fermier', 'pilote', 'costaud', 'chef', 'mariachi', 'savant'], swim: ['swim', 'surfer', 'sailor', 'tourist', 'pecheuse'], clerk: ['clerk', 'vendeuse', 'chef'] };
-  function lookFor(look, id) { var v = LOOKV[look]; if (!v || !id) return look; var h = 7; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return v[h % v.length]; }
+  // sexe d'un dresseur d'après son nom (métier au féminin/masculin, puis prénom) : sert à choisir une variante de look du bon sexe
+  function sexOf(nm) { if (!nm) return 0; var w = nm.split(' '), r = w[0], f = w[w.length - 1];
+    if (/^(Gamine|Fille|Fillette|Nageuse|Skieuse|Danseuse|Exploratrice|Sœurs|Championne|Mamie|Dame)$/.test(r)) return 2;
+    if (/^(Gamin|Nageur|Skieur|Surfeur|Montagnard|Pêcheur|Randonneur|Moine|Mariachi|Vieux|Ermite|Cracheur|Luchador|Chercheur|Champion|Papi|Monsieur|Alpiniste|Archéologue|Karatéka)$/.test(r) && !/ et /.test(nm)) return 1;
+    if (/ et /.test(nm)) return 0;
+    if (/^(Lupita|Inès|Paloma|Brigitte|Frida|Rosa|Léa|Lola|Lina|Nina|Ana|Zoé|Xochi|Rocío|Nieves|Sana|Azul|Maria|Lucia|Carmen|Elena|Sofia|Camila|Itzel|Marta|Clara|Julie|Emma|Chloé)$/.test(f)) return 2;
+    return 1; }
+  function lookFor(look, id, nm) { var v = LOOKV[look]; if (!v || !id) return look; var sx = sexOf(nm); if (sx) { var vv = v.filter(function (k) { var L = LOOK[k] || {}; return sx === 2 ? !!L.fem : !L.fem; }); if (vv.length) v = vv; else { var alt = LOOKV[sx === 2 ? 'girl' : 'hiker'] || [sx === 2 ? 'girl' : 'hiker']; v = alt.filter(function (k) { var L = LOOK[k] || {}; return sx === 2 ? !!L.fem : !L.fem; }); if (!v.length) return sx === 2 ? 'girl' : 'hiker'; } } var h = 7; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return v[h % v.length]; }
   function drawChar(L, dir, fr) { // dir 0 bas 1 haut 2 gauche 3 droite ; fr 0..3
     var c = cv(16, 24), x = c.getContext('2d');
     function R(col, a, b, w, h) { x.fillStyle = col; x.fillRect(a, b, w, h); }
@@ -1211,5 +1219,5 @@ var ART = (function () {
     if (kind === 'tower') { x.fillStyle = '#4a3a6a'; for (var yy = 0; yy < 64; yy += 16) for (var xx = (yy / 16 % 2) * 8; xx < 64; xx += 16) x.fillRect(xx, yy, 14, 14); }
     return c;
   }
-  return { mon: mon, parts: parts, animOf: animOf, charSheet: charSheet, portrait: portrait, tile: tile, wallTex: wallTex, LOOK: LOOK, lookFor: lookFor, cv: cv, sh: sh, flameAt: function (ctx, x, y, s, a) { g = ctx; flame(x, y, s, a); } };
+  return { mon: mon, parts: parts, animOf: animOf, charSheet: charSheet, portrait: portrait, tile: tile, wallTex: wallTex, LOOK: LOOK, lookFor: lookFor, sexOf: sexOf, cv: cv, sh: sh, flameAt: function (ctx, x, y, s, a) { g = ctx; flame(x, y, s, a); } };
 })();

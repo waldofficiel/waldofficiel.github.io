@@ -44,7 +44,7 @@ async function runBattle(o) {
   foeTeam.forEach(function (m) { S.seen[m.id] = 1; });
   BB = { F: fighter(foeTeam[0], 'foe'), P: null, wild: wild, tr: tr, part: {}, runs: 0, trainerParty: wild ? null : foeTeam, evo: [], over: null };
   var hud = UI.push(hudLayer());
-  SND.music(o.music || (wild ? (isLegend(foeTeam[0].id) || foeTeam[0].id === 103 ? 'legend' : 'battle') : (tr.boss ? (/Dylan/.test(tr.name) ? 'rival' : 'boss') : 'battle')));
+  if (window.BMUS) SND.music(BMUS(o, wild, foeTeam, tr)); else SND.music(o.music || (wild ? (isLegend(foeTeam[0].id) || foeTeam[0].id === 103 ? 'legend' : 'battle') : (tr.boss ? (/Dylan/.test(tr.name) ? 'rival' : 'boss') : 'battle')));
   var LG = wild && (isLegend(foeTeam[0].id) || foeTeam[0].id === 103);
   await transition(LG ? 'legend' : wild ? 'wild' : 'trainer');
   if (LG) await legendReveal(foeTeam[0].id);
@@ -154,7 +154,7 @@ function moveMenu() {
       if (eff !== 1) UI.txt(eff > 1 ? 'SUPER !' : eff === 0 ? 'NUL' : 'BOF', 720, 444, eff > 1 ? '#60ff80' : '#ff8080', 11, 'right');
     }, key: function (b) {
       if (b === 'left' || b === 'right') { if ((i ^ 1) < mv.length) i ^= 1; SND.tick(); } else if (b === 'up' || b === 'down') { if ((i ^ 2) < mv.length) i ^= 2; SND.tick(); }
-      else if (b === 'a') { mm._lm = i; UI.remove(L); SND.blip(); res(i); } else if (b === 'b') { UI.remove(L); SND.back(); res(-1); }
+      else if (b === 'a') { mm._lm = i; UI.remove(L); SND.select(); res(i); } else if (b === 'b') { UI.remove(L); SND.back(); res(-1); }
     } });
   });
 }
@@ -237,7 +237,7 @@ async function useMove(A, D, mv, first) {
     var r = calcDamage(A, D, mv); last = r;
     if (r.absorb) { await GFX.attack(A.side, mv); await XB.absorb(A, D, r.absorb); return; }
     if (r.eff === 0) { await bmsg('Ça n\'affecte pas ' + nm(D) + '…'); return; }
-    await GFX.attack(A.side, mv); SND.hit(r.eff > 1 ? 1 : 0);
+    await GFX.attack(A.side, mv); SND.impact(mv, r.eff);
     var sv = XB.survive(D, r.dmg); if (sv) r.dmg = D.m.hp - 1;
     var dd = Math.min(D.m.hp, r.dmg); D.m.hp -= dd; total += dd; n++;
     await waitHP(D);
@@ -339,14 +339,51 @@ async function levelUp(m, idx) {
   for (var mv of nv) await learnMove(m, mv);
   if (evoOf(m) && BB && BB.evo.indexOf(idx) < 0) BB.evo.push(idx);
 }
+
+// ÉCRAN DE COMPARAISON quand un monstro veut une 5e attaque : les 4 attaques + la nouvelle, avec type, catégorie, puissance, précision, PP et effet
+function moveInfo(mv) { var M = MOVES[mv] || [], e = M[6] || {}, L = [], SN = { atk: 'Attaque', def: 'Défense', spa: 'Atq. Spé.', spd: 'Déf. Spé.', spe: 'Vitesse', acc: 'Précision' }, ST = { brn: 'brûler', par: 'paralyser', psn: 'empoisonner', slp: 'endormir', frz: 'geler', tox: 'empoisonner gravement' };
+  if (e.st) L.push((e.ch && e.ch < 100 ? e.ch + ' % de chance de ' : 'Peut ') + (ST[e.st] || e.st) + ' la cible.');
+  function stg(o, who) { for (var k in o) if (SN[k]) L.push((o[k] > 0 ? 'Monte ' : 'Baisse ') + (who ? 'sa ' : 'la ') + SN[k] + (who ? '' : ' de la cible') + (Math.abs(o[k]) > 1 ? ' (beaucoup)' : '') + (e.ch && e.ch < 100 && !e.st ? ' (' + e.ch + ' %)' : '') + '.'); }
+  if (e.foe) stg(e.foe, 0); if (e.self) stg(e.self, 1);
+  if (e.flinch) L.push(e.flinch + ' % de chance d\'apeurer.'); if (e.crit) L.push('Taux de coup critique élevé.'); if (e.prio) L.push('Frappe en premier.');
+  if (e.multi) L.push('Frappe ' + e.multi[0] + ' à ' + e.multi[1] + ' fois.'); if (e.drain) L.push('Rend la moitié des dégâts en PV.'); if (e.recoil) L.push('Blesse aussi le lanceur (' + Math.round(e.recoil * 100) + ' %).');
+  if (e.heal) L.push(e.heal >= 9999 ? 'Soigne tous les PV.' : e.heal <= 1 ? 'Soigne la moitié des PV.' : 'Soigne des PV.');
+  if (e.protect) L.push('Protège pendant ce tour.'); if (e.acrit) L.push('Coup critique garanti.');
+  if (!L.length) L.push(M[2] === 'X' ? 'Attaque de statut.' : 'Attaque sans effet en plus.'); return L; }
+function forgetScreen(m, newMv) {
+  return new Promise(function (res) {
+    var list = m.moves.map(function (o) { return o.m; }).concat([newMv]), i = 4, ty = (SP[m.id] || [0, []])[1] || [];
+    var L = UI.push({ draw: function (c) {
+      UI.box(-100, 6, 840, 468, 'dark');
+      UI.txt(monName(m).toUpperCase() + ' veut apprendre ' + MOVES[newMv][0].toUpperCase() + ' !', 320, 34, '#ffd0f0', 15, 'center');
+      UI.txt('Choisis l\'attaque à OUBLIER (B = ne pas apprendre)', 320, 56, '#c0a0e0', 11, 'center');
+      list.forEach(function (mv, k) { var M = MOVES[mv], y = 74 + k * 64 + (k === 4 ? 16 : 0), sel = k === i, x0 = -84, dk = sel ? '#2a1a3a' : '#ffffff', lb = sel ? '#806080' : '#a080c0';
+        if (k === 4) UI.txt('NOUVELLE ATTAQUE', x0 + 4, y - 14, '#60ff90', 9);
+        UI.box(x0, y, 420, 58, sel ? 'light' : 'dark');
+        UI.txt(M[0], x0 + 14, y + 8, dk, 13); UI.typeTag(M[1], x0 + 14, y + 31, 80);
+        UI.txt(M[2] === 'P' ? 'PHYSIQUE' : M[2] === 'S' ? 'SPÉCIALE' : 'STATUT', x0 + 102, y + 36, M[2] === 'P' ? '#ff8040' : M[2] === 'S' ? '#60a0ff' : '#c0c0c0', 10);
+        UI.txt(String(M[3] || '—'), x0 + 310, y + 9, dk, 15, 'right'); UI.txt('PUISS.', x0 + 310, y + 36, lb, 9, 'right');
+        UI.txt(M[4] ? M[4] + '%' : '—', x0 + 405, y + 9, dk, 15, 'right'); UI.txt('PRÉC.', x0 + 405, y + 36, lb, 9, 'right');
+        if (sel) UI.arrow(x0 - 18, y + 20, '#e0307a'); });
+      var M = MOVES[list[i]], px = 350; UI.box(px, 74, 385, 390, 'light');
+      UI.txt(M[0].toUpperCase(), px + 192, 88, '#2a1a3a', M[0].length > 14 ? 12 : 15, 'center'); UI.typeTag(M[1], px + 20, 116, 110);
+      UI.txt(M[2] === 'P' ? 'PHYSIQUE' : M[2] === 'S' ? 'SPÉCIALE' : 'STATUT', px + 145, 120, M[2] === 'P' ? '#d05010' : M[2] === 'S' ? '#2060d0' : '#606060', 12);
+      [['PUISSANCE', M[3] || '—'], ['PRÉCISION', M[4] ? M[4] + ' %' : '—'], ['PP', M[5]]].forEach(function (r, k) { UI.txt(r[0], px + 20, 152 + k * 26, '#806080', 11); UI.txt(String(r[1]), px + 365, 150 + k * 26, '#2a1a3a', 14, 'right'); });
+      var y2 = 238; if (ty.indexOf(M[1]) >= 0 && M[2] !== 'X') { UI.txt('★ Même type que lui :', px + 20, y2, '#c06000', 10); UI.txt('  dégâts ×1,5', px + 20, y2 + 16, '#c06000', 10); y2 += 40; }
+      moveInfo(list[i]).forEach(function (t) { UI.wrap(t, 27).forEach(function (ln, q) { UI.txt((q ? '  ' : '• ') + ln, px + 20, y2, '#3a2a4a', 11); y2 += 19; }); });
+      if (i < 4) { var A = MOVES[newMv], dp = (A[3] || 0) - (M[3] || 0); UI.txt(A[3] && M[3] ? 'Nouvelle : ' + (dp > 0 ? '+' + dp : dp) + ' de puissance' : 'Rôle différent', px + 192, 436, dp > 0 ? '#109040' : dp < 0 ? '#c02040' : '#606060', 11, 'center'); }
+    }, key: function (b) {
+      if (b === 'up') { i = (i + 4) % 5; SND.tick(); } else if (b === 'down') { i = (i + 1) % 5; SND.tick(); }
+      else if (b === 'a') { SND.select(); UI.remove(L); res(i); } else if (b === 'b') { SND.back(); UI.remove(L); res(-1); }
+    } });
+  });
+}
 async function learnMove(m, mv) {
   if (m.moves.some(function (o) { return o.m === mv; })) return;
   var N = MOVES[mv][0].toUpperCase(), who = monName(m).toUpperCase();
   if (m.moves.length < 4) { m.moves.push({ m: mv, pp: MOVES[mv][5] }); SND.level(); await UI.say(who + ' apprend ' + N + ' !'); return; }
   await UI.say(who + ' veut apprendre ' + N + '. Mais il connaît déjà 4 attaques.');
-  if (!await UI.yesno('Oublier une attaque pour ' + N + ' ?')) { await UI.say(who + ' n\'apprend pas ' + N + '.'); return; }
-  var opts = m.moves.map(function (o) { return MOVES[o.m][0]; }).concat(['ANNULER']);
-  var i = await UI.pick('Quelle attaque oublier ?', opts, { x: 300, y: 120, w: 330 });
+  var i = await forgetScreen(m, mv);
   if (i < 0 || i === 4) { await UI.say(who + ' n\'apprend pas ' + N + '.'); return; }
   var old = MOVES[m.moves[i].m][0]; m.moves[i] = { m: mv, pp: MOVES[mv][5] };
   await UI.say('1, 2, 3… Tadaa ! ' + who + ' oublie ' + old + ' et apprend ' + N + ' !');

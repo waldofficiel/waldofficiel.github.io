@@ -85,6 +85,24 @@ var GFX = (function () {
     return c;
   }
 
+
+  // HEURE DE LA JOURNÉE (vraie heure de l'appareil, ?tod=19 pour tester) : aube, jour, coucher de soleil, nuit
+  var TODK = [ // heure, couleur soleil, force soleil, ciel hémi, sol hémi, force hémi, brume, teinte image, fenêtres, hauteur soleil
+    [0, 0xa8c0ff, .62, 0x8090d8, 0x404a68, 1.05, 0x22305a, [.9, .95, 1.1], 1, 10],
+    [5.5, 0xa8c0ff, .62, 0x8090d8, 0x404a68, 1.05, 0x22305a, [.9, .95, 1.1], 1, 10],
+    [7, 0xffd4b0, .9, 0xf8e4dc, 0x6a7a58, 1, 0xf4d0c8, [1.03, .99, .98], .3, 7],
+    [9, 0xfff1d8, 1, 0xdfeeff, 0x6a8a50, 1, -1, [1, 1, 1], 0, 14],
+    [17, 0xfff1d8, 1, 0xdfeeff, 0x6a8a50, 1, -1, [1, 1, 1], 0, 14],
+    [19, 0xffb47a, .95, 0xffe2d0, 0x6a6048, 1, 0xf4b89a, [1.04, .99, .95], .45, 6],
+    [20.6, 0xc8a0e0, .66, 0x9a88d0, 0x4a4460, 1, 0x5a4a88, [.96, .94, 1.07], .85, 7],
+    [22, 0xa8c0ff, .62, 0x8090d8, 0x404a68, 1.05, 0x22305a, [.9, .95, 1.1], 1, 10],
+    [24, 0xa8c0ff, .62, 0x8090d8, 0x404a68, 1.05, 0x22305a, [.9, .95, 1.1], 1, 10]];
+  function todHour() { var q = /[?&]tod=([\d.]+)/.exec(location.search); if (q) return +q[1]; var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
+  function TOD() { var h = todHour(), i = 0; while (i < TODK.length - 2 && TODK[i + 1][0] <= h) i++; var A = TODK[i], Bk = TODK[i + 1], k = (h - A[0]) / Math.max(.01, Bk[0] - A[0]); k = k * k * (3 - 2 * k);
+    function c(j) { if (A[j] < 0 || Bk[j] < 0) return A[j] < 0 && Bk[j] < 0 ? -1 : (A[j] < 0 ? Bk[j] : A[j]); return new T.Color(A[j]).lerp(new T.Color(Bk[j]), k).getHex(); }
+    function n(j) { return A[j] + (Bk[j] - A[j]) * k; }
+    return { h: h, sun: c(1), sunI: n(2), sky: c(3), gnd: c(4), hemiI: n(5), fog: c(6), tint: [0, 1, 2].map(function (q) { return A[7][q] + (Bk[7][q] - A[7][q]) * k; }), win: n(8), sunY: n(9), night: n(8) > .7, phase: h >= 20.6 || h < 6 ? 2 : (h >= 17.5 && h < 20.6) || (h >= 6 && h < 8) ? 1 : 0 }; }
+  window.MM_TOD = TOD; var NIGHTM = [], TODS = null;
   // CHEMINS ORGANIQUES : bords arrondis et irréguliers (plus de coins carrés), liseré de terre sombre,
   // + grandes variations de teinte dans l'herbe (taches jaunies / plus foncées) comme les jeux récents
   function vnoise(seed) { var P = []; for (var i = 0; i < 512; i++) P.push(Math.abs(Math.sin(i * 127.1 + seed * 311.7) * 43758.5453) % 1);
@@ -221,6 +239,10 @@ var GFX = (function () {
       if ((j + b.x) % 2 === 0 || K !== 'house') { x.fillStyle = '#5a4030'; x.fillRect(j * 64 + 14, 34, 36, 36); x.fillStyle = K === 'base' ? '#a050ff' : '#9cd8ff'; x.fillRect(j * 64 + 17, 37, 30, 30); x.fillStyle = 'rgba(255,255,255,.6)'; x.fillRect(j * 64 + 19, 39, 8, 26); x.fillStyle = '#5a4030'; x.fillRect(j * 64 + 31, 37, 2, 30); x.fillRect(j * 64 + 17, 51, 30, 2);
         if (K === 'house') { x.fillStyle = '#e05878'; x.fillRect(j * 64 + 12, 72, 40, 8); x.fillStyle = '#f8a0c0'; for (var f = 0; f < 5; f++) x.fillRect(j * 64 + 14 + f * 8, 68, 4, 4); } }
     }
+    // carte des fenêtres allumées la nuit
+    var e = ART.cv(b.w * 64, 128), ex = e.getContext('2d'); ex.fillStyle = '#000'; ex.fillRect(0, 0, e.width, 128); ex.fillStyle = K === 'base' ? '#c060ff' : '#ffc070';
+    for (var j2 = 0; j2 < b.w; j2++) { if (j2 === doorX) { if (K === 'center' || K === 'shop' || K === 'lab') ex.fillRect(j2 * 64 + 9, 35, 46, 88); continue; } if ((j2 + b.x) % 2 === 0 || K !== 'house') { if ((j2 * 7 + b.x * 3 + b.y) % 5 !== 0 || K !== 'house') { ex.fillRect(j2 * 64 + 17, 37, 30, 30); } } }
+    b._em = tex(e);
     return tex(c);
   }
   // enseigne (au-dessus de la porte ou sur le toit) : texte + logo
@@ -722,17 +744,24 @@ var GFX = (function () {
     var kind = m.tox && !flags.fin ? 'dead' : m.biome === 'desert' ? 'desert' : (m.dark || m.id === 'grotte') ? 'cave' : m.biome === 'pine' ? 'pine' : 'forest';
     var MS = {}; (m.warps || []).forEach(function (w) { if (w.to !== 'grotte' || m.id === 'grotte') return; if (w.x === 0) MS.w = 1; else if (w.x === W - 1) MS.e = 1; else if (w.y <= 5) MS.n = 1; else if (w.y >= H - 6) MS.s = 1; });
     if (m.id === 'route3' || m.id === 'victoire' || m.biome === 'volcan' || m.snow || /pico|nevado/i.test(m.name || '')) MS = { n: 1, e: 1, s: 1, w: 1 };
-    var Mt = [], A = [], Bk = [], Rk = [], hs = 7;
+    // DÉCOR IDENTIQUE DES DEUX CÔTÉS D'UN PASSAGE : le côté qui mène à une autre carte prend le style commun aux deux cartes (montagne > terres mortes > désert > sapins > forêt)
+    var SKD = {}; (function () { function sty(q) { if (!q || q.inside || q.dark || q.id === 'grotte') return null; var mt = q.id === 'route3' || q.id === 'victoire' || q.biome === 'volcan' || q.snow || /pico|nevado/i.test(q.name || ''); var k = q.tox && !flags.fin ? 'dead' : q.biome === 'desert' ? 'desert' : q.biome === 'pine' ? 'pine' : 'forest'; return { mt: mt, k: k }; }
+      var RK = { forest: 0, pine: 1, desert: 2, dead: 3 }, me = sty(m), nb = {}; if (!me) return;
+      if (m.edge) for (var e in m.edge) if (m.edge[e] && m.edge[e].to) nb[e] = m.edge[e].to;
+      (m.warps || []).forEach(function (w) { var sd = w.x === 0 ? 'w' : w.x === W - 1 ? 'e' : w.y === 0 ? 'n' : w.y === H - 1 ? 's' : null; if (sd && !nb[sd]) nb[sd] = w.to; });
+      for (var sd in nb) { var o = sty(window.MAPS && MAPS[nb[sd]]); if (!o) continue; if (me.mt || o.mt) MS[sd] = 1; else { delete MS[sd]; SKD[sd] = RK[o.k] > RK[me.k] ? o.k : me.k; } } })();
+    var Mt = [], A = [], Bk = [], Rk = [], hs = 7, kind0 = kind;
     for (var gx = -9; gx < W + 9; gx += 1.25) for (var gz = -9; gz < H + 9; gz += 1.25) { hs = (hs * 16807) % 2147483647; var r1 = hs / 2147483647; hs = (hs * 16807) % 2147483647; var r2 = hs / 2147483647;
       var px = gx + (r1 - .5) * .9, pz = gz + (r2 - .5) * .9; if (px > -.4 && px < W + .4 && pz > -.4 && pz < H + .4) continue;
       var d = Math.max(-px, px - W, -pz, pz - H, 0); if (GQ === 0 && d > 5) continue; if (r1 * r2 > Math.max(.3, .97 - d * .04)) continue;
       if (pz < 0 && px > 0 && px < W && near(oN, px)) continue; if (pz > H && px > 0 && px < W && near(oS, px)) continue; if (px < 0 && pz > 0 && pz < H && near(oW, pz)) continue; if (px > W && pz > 0 && pz < H && near(oE, pz)) continue;
       var sd = px < 0 && -px >= Math.max(pz - H, -pz) ? 'w' : px > W && px - W >= Math.max(pz - H, -pz) ? 'e' : pz < 0 ? 'n' : 's';
       if (MS[sd]) continue;
+      kind = SKD[sd] || kind0;
       var sc = .85 + r2 * .6 + Math.min(.6, d * .05), ry = r1 * 6.28;
       if (kind === 'desert' || kind === 'cave') { if (r2 < .7) Rk.push([px, pz, sc * (kind === 'cave' ? 1.3 : .9), ry, .7 + r1 * .9]); }
       else if (kind === 'dead') { if (r2 < .45) A.push([px, pz, sc * .9, ry, 0]); else if (r2 < .75) Rk.push([px, pz, sc, ry, .8 + r1]); } else if (kind === 'pine' || r2 < .8) A.push([px, pz, sc, ry, 0]); else Bk.push([px, pz, sc, ry, 0]); }
-    if (Object.keys(MS).length) mountainFill(m, MS, kind);
+    kind = kind0; if (Object.keys(MS).length) mountainFill(m, MS, kind);
     var tc = kind === 'dead' ? 0x4a3e58 : treeCol[0];
     A.forEach(function (e, i) { e[4] = i % 3; }); Bk.forEach(function (e, i) { e[4] = i % 3; }); forestInst(A, 'pine', tc); forestInst(Bk, 'round', treeCol[1] || tc);
     if (Rk.length) { var rp = new T.Mesh(G('ofr', function () { return new T.DodecahedronGeometry(.55, 0); }), std(kind === 'desert' ? 0xc8925a : 0x4e4448, { flatShading: true })); rp.position.y = .3; var g0 = new T.Group(); g0.add(rp); instOf(g0, Rk).forEach(function (q) { mapG.add(q); }); }
@@ -778,7 +807,7 @@ var GFX = (function () {
   function loadMap(m, flags) { CURM = m;
     mats.length = 0;
     if (mapG) { world.remove(mapG); mapG.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
-    clearChars(); removable = {}; waterMats = []; fires = []; doorArrows = []; slideDoors = []; PEN = []; SWAY = []; PETALS = null; SHAFTS = []; spinners = []; bldFade = []; flags3 = [];
+    clearChars(); removable = {}; waterMats = []; fires = []; doorArrows = []; slideDoors = []; PEN = []; SWAY = []; PETALS = null; SHAFTS = []; spinners = []; bldFade = []; flags3 = []; NIGHTM = []; TODS = null;
     mapG = new T.Group(); world.add(mapG);
     FL = flags; var gc = groundCanvas(m), gt = tex(gc, false); gt.anisotropy = 4;
     var ground = new T.Mesh(new T.PlaneGeometry(m.w, m.h), new T.MeshLambertMaterial({ map: gt }));
@@ -942,7 +971,7 @@ var GFX = (function () {
       b.mapid = m.id; if (b.kind === 'house' && !b.wallc) b.wallc = ['#f8b8c8', '#a8e0d8', '#f8e08a', '#f8b880', '#d0b8f0', '#f4ecd8'][(b.x * 7 + b.y * 3) % 6];
       var hW = b.kind === 'gym' || b.kind === 'base' ? 2.3 : b.kind === 'lab' || b.kind === 'center' || b.kind === 'shop' ? 2.1 : 1.8;
       var wallC = b.wallc ? new T.Color(b.wallc) : { house: 0xf0e2c6, lab: 0xe8eef6, shop: 0xf4f8ff, center: 0xfff0f6, gym: 0xded4ec, base: 0x2a2238 }[b.kind];
-      var front = new T.MeshLambertMaterial({ map: buildingFront(b) }), side = std(wallC), rh, roofMat, SPK = b.kind === 'center' || b.kind === 'shop' || b.kind === 'gym';
+      var front = new T.MeshLambertMaterial({ map: buildingFront(b) }); if (b._em) { front.emissiveMap = b._em; front.emissive = new T.Color(0); NIGHTM.push(front); } var side = std(wallC), rh, roofMat, SPK = b.kind === 'center' || b.kind === 'shop' || b.kind === 'gym';
       if (!SPK) {
       var bx = new T.Mesh(new T.BoxGeometry(b.w, hW, b.h - .2), [side, side, side, side, front, side]);
       bx.position.set(b.x + b.w / 2, hW / 2, b.y + (b.h - .2) / 2); bx.castShadow = bx.receiveShadow = true; mapG.add(bx);
@@ -1009,6 +1038,13 @@ var GFX = (function () {
     world.background = new T.Color(skyC);
     world.fog = m.inside ? null : new T.Fog(skyC, toxNow ? 20 : 16, toxNow ? 42 : 40);
     postMat.uniforms.uTint.value.set(m.tox ? .95 : 1, m.tox ? .98 : 1, m.tox ? 1.08 : 1);
+    // heure de la journée (dehors seulement)
+    if (!m.inside && !dark && !toxNow && m.id !== 'grotte') { var td = TOD(); TODS = td;
+      sun.color.set(m.id === 'ville3' && td.phase === 0 ? 0xffc890 : td.sun); sun.intensity *= td.sunI; hemi.color.set(td.sky); hemi.groundColor.set(td.gnd); hemi.intensity *= td.hemiI;
+      if (td.fog >= 0) { world.background = new T.Color(td.fog); world.fog.color.set(td.fog); }
+      postMat.uniforms.uTint.value.set(td.tint[0], td.tint[1], td.tint[2]);
+      NIGHTM.forEach(function (mm) { mm.emissive.setRGB(td.win, td.win * .9, td.win * .8); });
+      torch.intensity = td.night ? .9 : 0; torch.color.set(0xffc890); torch.distance = 7; }
     camInit = false; BASEL = [hemi.intensity, sun.intensity, world.fog ? world.fog.near : 0, world.fog ? world.fog.far : 0];
   }
   function removeAt(key) { var o = removable[key]; if (!o) return; tweens.push({ t: 0, d: .45, f: function (k) { o.scale.setScalar((1 - k) * (o.userData.s0 || .6)); o.rotation.y += .3; }, done: function () { mapG.remove(o); } }); o.userData.s0 = o.scale.x; delete removable[key]; }
@@ -1033,7 +1069,7 @@ var GFX = (function () {
     cam.position.set(camT.x + shx, hgt + shy, camT.z + dist * .92); cam.lookAt(camT.x + shx * .5, 0, camT.z - .4);
     if (FOCUS) { FOCUS.t -= dt; var fp = FOCUS.c.position, fk = Math.min(1, FOCUS.t, 5.5 - FOCUS.t) ; fk = Math.max(0, Math.min(1, fk * 1.5)); var cp = new T.Vector3(fp.x + 4.2 + shx, 3.4 + shy, fp.z + 5.2); cam.position.lerp(cp, fk); var lk = new T.Vector3(camT.x, 0, camT.z - .4).lerp(new T.Vector3(fp.x, 1.5, fp.z), fk); cam.lookAt(lk); if (FOCUS.t <= 0) FOCUS = null; }
     if (HFOC && window.HEALM) { HFOC.k = Math.max(0, Math.min(1, HFOC.k + (HFOC.on ? 1 : -1) * dt * 2.2)); var ek = HFOC.k * HFOC.k * (3 - 2 * HFOC.k), hp = window.HEALM.p; if (ek > 0) { cam.position.lerp(new T.Vector3(hp.x + 1.05, hp.y + 1.25, hp.z + 1.75), ek); var hl2 = new T.Vector3(camT.x, 0, camT.z - .4).lerp(hp, ek); cam.lookAt(hl2); } else if (!HFOC.on) HFOC = null; }
-    var tsz = 32 / sun.shadow.mapSize.x * 2, sx0 = Math.round(camT.x / tsz) * tsz, sz0 = Math.round(camT.z / tsz) * tsz; sun.position.set(sx0 - 6, 14, sz0 + 8); sun.target.position.set(sx0, 0, sz0); // calé sur les pixels de l'ombre : plus de bords qui grouillent
+    var tsz = 32 / sun.shadow.mapSize.x * 2, sx0 = Math.round(camT.x / tsz) * tsz, sz0 = Math.round(camT.z / tsz) * tsz, sy0 = TODS ? TODS.sunY : 14, slo = TODS ? (14 - sy0) * .9 : 0; sun.position.set(sx0 - 6 - slo, sy0, sz0 + 8 + slo * .3); sun.target.position.set(sx0, 0, sz0); // calé sur les pixels de l'ombre : plus de bords qui grouillent
     torch.position.set(x + .5, 2.2, y + .5);
   }
 
@@ -1194,7 +1230,7 @@ var GFX = (function () {
         if ((k5 + V) % 2 === 0) { var cry = new T.Mesh(G('bcry', function () { var gg = new T.OctahedronGeometry(.5, 0); gg.scale(.5, 1.5, .5); return gg; }), new T.MeshStandardMaterial({ color: cc, emissive: cc, emissiveIntensity: .7 })); cry.position.set(sp5[0] + .8, .8, sp5[1] + .5); cry.rotation.z = .3; g.add(cry); } } }
   }
   function battleSetup(kind) { B.kind = kind; tr3Clear("tr3"); tr3Clear("tr3b"); tr3Clear("pl3");
-    var bk2 = kind + (MAP && GYMTH[MAP.id] ? MAP.id : '') + ((BV + 1) % 3); if (bk2 !== BGK) { B.bg.material.map = bgTex(kind, (BV + 1) % 3); B.bg.material.needsUpdate = true; BGK = bk2; }
+    var bvv = /route|forest|beach|water|desert|snow/.test(kind) ? TOD().phase : (BV + 1) % 3; if (bvv === 2 && /desert|snow/.test(kind)) bvv = 1; var bk2 = kind + (MAP && GYMTH[MAP.id] ? MAP.id : '') + bvv; if (bk2 !== BGK) { B.bg.material.map = bgTex(kind, bvv); B.bg.material.needsUpdate = true; BGK = bk2; }
     var gc = { route: 0x6cc058, forest: 0x3f8a40, cave: 0x5a4a40, nox: 0x4a3a58, tower: 0x4a3070, ash: 0x8a7a74, water: 0x4a90d8, gym: 0x6a6050, legend: 0x2a1a30, desert: 0xd8b070, beach: 0xe8d8a0, snow: 0xeef4fa, palais: 0x8a7040 }[kind] || 0x6cc058;
     BV = (BV + 1 + Math.floor(Math.random() * 2)) % 3; try { battleScen(kind, BV); } catch (e) { console.warn(e); }
     if (kind === 'gym' && GYMTH[MAP && MAP.id]) gc = new T.Color(GYMTH[MAP.id][0]).lerp(new T.Color(0x6a6050), .65).getHex();
@@ -1203,6 +1239,9 @@ var GFX = (function () {
     [B.pFoe, B.pMe, B.pFoe2, B.pMe2].forEach(function (p) { var d = p.children[0]; if (d.userData.top) d.userData.top.material.color.copy(pc); else d.material.color.copy(pc); });
     B.light.intensity = kind === 'cave' || kind === 'tower' || kind === 'legend' ? .6 : .95;
     battle.fog = new T.Fog(new T.Color(gc).offsetHSL(0, 0, -.1), 22, 64);
+    try { paintMountains(kind); } catch (e) { }
+    B.light.color.set(0xffffff); B.light.groundColor.set(0x80a070); B.sun.color.set(0xffffff); B.sun.intensity = .7;
+    if (/route|forest|beach|water|desert|snow/.test(kind)) { var tdb = TOD(); if (tdb.phase) { B.light.color.set(tdb.sky); B.light.groundColor.set(tdb.gnd); B.sun.color.set(tdb.sun); B.sun.intensity = .7 * Math.max(.6, tdb.sunI); B.light.intensity *= Math.max(.82, tdb.hemiI); battle.fog.color.lerp(new T.Color(tdb.fog >= 0 ? tdb.fog : gc), .45); } }
     battle.background = new T.Color(0x000000);
     tr3Clear('tr3'); tr3Clear('tr3b'); tr3Clear('pl3'); dslot('foe', 0); dslot('me', 0); duo(false); [B.foe2, B.me2].forEach(function (q) { q.visible = false; q.userData.sh.visible = false; });
     mode = 'battle';
@@ -1629,7 +1668,8 @@ var GFX = (function () {
   function impactStar(p, col, sz) { sz = sz || 1; var m = new T.Sprite(new T.SpriteMaterial({ map: starTex(), color: col, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending })); m.position.set(p.x, p.y, p.z + .6); battle.add(m);
     var m2 = new T.Sprite(new T.SpriteMaterial({ map: starTex(), color: 0xffffff, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending })); m2.position.copy(m.position); battle.add(m2);
     return tw(.42, function (k) { var e = 1 - Math.pow(1 - k, 3); m.scale.setScalar((.4 + e * 3.6) * sz); m.material.rotation = k * .6; m.material.opacity = 1 - k; m2.scale.setScalar((.3 + e * 1.8) * sz); m2.material.rotation = -k * .9; m2.material.opacity = (1 - k) * .9; }).then(function () { battle.remove(m); battle.remove(m2); m.material.dispose(); m2.material.dispose(); }); }
-  function attack0(side, mvId) {
+  function attack0(side, mvId) { try { if (window.SND && SND.move) SND.move(mvId); } catch (e) { }
+    if (mvId === 'tunnel') return tunnelFx(side, mvId);
     var M = MOVES[mvId], a = sideSpr(side), d = sideSpr(side === 'foe' ? 'me' : 'foe'), fx = TYPEFX[M[1]] || TYPEFX.normal, e = M[6] || {};
     var ua = UA(a), ud = UA(d), ab = a.userData.base, db = d.userData.base, dir = new T.Vector3().subVectors(db, ab);
     if (M[2] === 'X') { // attaque de statut : tourbillon + étincelles
@@ -1664,6 +1704,33 @@ var GFX = (function () {
         postMat.uniforms.uFlash.value *= .86; if (k > .6) B.beam.visible = false;
       });
     }).then(function () { resetUA(a); resetUA(d); B.beam.visible = false; });
+  }
+
+
+  // mottes de terre et cailloux qui volent (vrais petits morceaux, pas des étincelles)
+  var CLODM = null;
+  function clods(x, z, n, sp) { if (!CLODM) CLODM = [new T.MeshLambertMaterial({ color: 0x6a4a2a }), new T.MeshLambertMaterial({ color: 0x8a6a44 }), new T.MeshLambertMaterial({ color: 0x5a5048 })];
+    var geo = G('clod', function () { return new T.DodecahedronGeometry(.09, 0); }), L = [];
+    for (var i = 0; i < n; i++) { var m = new T.Mesh(geo, CLODM[i % 3]), a = Math.random() * 6.283, v = sp * (.4 + Math.random() * .6); m.position.set(x + (Math.random() - .5) * .5, .1, z + (Math.random() - .5) * .5); m.scale.setScalar(.6 + Math.random() * 1.6);
+      m.userData.v = new T.Vector3(Math.cos(a) * v * .45, v * (.8 + Math.random() * .6), Math.sin(a) * v * .45); battle.add(m); L.push(m); }
+    var last = 0; tweens.push({ t: 0, d: 1.3, f: function (k) { var dt = (k - last) * 1.3; last = k; L.forEach(function (m) { var v = m.userData.v; v.y -= 18 * dt; m.position.addScaledVector(v, dt); if (m.position.y < .05) { m.position.y = .05; v.multiplyScalar(.3); v.y = Math.abs(v.y) * .3; } m.rotation.x += dt * 9; m.rotation.z += dt * 7; if (k > .75) m.scale.multiplyScalar(.9); }); }, done: function () { L.forEach(function (m) { battle.remove(m); }); } }); }
+  // TUNNEL EXPRESS (un seul tour) : il creuse, file sous terre jusqu'à l'ennemi, jaillit sous lui et retombe dessus
+  function tunnelFx(side, mvId) {
+    var a = sideSpr(side), d = sideSpr(side === 'foe' ? 'me' : 'foe'), ua = UA(a), ud = UA(d), ab = a.userData.base, db = d.userData.base, hh = a.userData.hh || 1, dir = new T.Vector3().subVectors(db, ab), DIRT = 0x8a6040, deep = -hh * 2.6 - 1;
+    function dirt(x, z, n, sp) { clods(x, z, Math.max(1, n >> 2), sp); if (Math.random() < .5) emit(x, .15, z, 0x6a5030, 2, sp * .3, .5, -2, .4); }
+    ring(ab.x, .08, ab.z, DIRT, 2.2);
+    return tw(.55, function (k) { ua.oy = deep * k * k; ua.rz = Math.sin(k * 40) * .15 * (1 - k); ua.sx = 1 + Math.sin(k * 30) * .06; if (Math.random() < .8) dirt(ab.x, ab.z, 6, 2.5); camShake = .06; })
+      .then(function () { if (window.SND) try { SND.impact('seisme', 1); } catch (e) { }
+        return tw(.6, function (k) { var x = ab.x + dir.x * k, z = ab.z + dir.z * k; ua.ox = dir.x * k; ua.oz = dir.z * k; ua.oy = deep; if (Math.random() < .9) dirt(x, z, 5, 1.6); camShake = .05; }); })
+      .then(function () { ring(db.x, .08, db.z, DIRT, 3.5); clods(db.x, db.z, 26, 7); postMat.uniforms.uFlash.value = .15; camShake = .2;
+        ud.oy = 0; return tw(.32, function (k) { ua.ox = dir.x; ua.oz = dir.z; ua.oy = deep + (hh * 3.2 - deep) * Math.sin(k * Math.PI / 2); ua.sy = 1.15; ua.sx = .9; ua.ry = k * 6.283; ud.oy = Math.sin(k * Math.PI) * .9; ud.rz = (side === 'foe' ? 1 : -1) * k * .4; }); })
+      .then(function () { return tw(.18, function (k) { ua.oy = hh * 3.2 * (1 - k * k) + .2 * k; ua.sy = 1.2 - k * .3; ua.sx = .9 + k * .3; ua.ry = 0; ud.oy = .9 * (1 - k); }); })
+      .then(function () { // gros coup vers le bas
+        clods(db.x, db.z, 22, 6); emit(db.x, db.y, db.z + .5, 0xffffff, 30, 6, .25, 0, .2); impactStar(db, 0xffc070, 1.6); typeFx('sol', db, true, ab); ring(db.x, .08, db.z, 0xffd090, 5);
+        postMat.uniforms.uFlash.value = .5; camShake = .3;
+        return tw(.45, function (k) { ud.sy = 1 - .35 * (1 - k) * Math.abs(Math.cos(k * 8)); ud.sx = 1 + .25 * (1 - k); ud.glowC = 0xffffff; ud.glow = Math.sin(k * 30) > 0 && k < .6 ? .7 : 0; ua.oy = .2 + Math.sin(k * Math.PI) * hh * .6; postMat.uniforms.uFlash.value *= .85; }); })
+      .then(function () { return tw(.45, function (k) { ua.ox = dir.x * (1 - k); ua.oz = dir.z * (1 - k); ua.oy = Math.sin(k * Math.PI) * hh * 1.2; ua.sx = ua.sy = 1; }); })
+      .then(function () { resetUA(a); resetUA(d); });
   }
   function hitStatus(side, col) { var s = sideSpr(side), u = UA(s), b = s.userData.base; u.glowC = col; emit(b.x, b.y, b.z + .3, col, 50, 2.5, .8, 1, 1); return tw(.6, function (k) { u.glow = Math.abs(Math.sin(k * 15)) * .5; u.sx = 1 + Math.sin(k * 30) * .03; }).then(function () { resetUA(s); }); }
   function statFx(side, up) { var s = sideSpr(side), u = UA(s), b = s.userData.base; u.glowC = up ? 0xff6060 : 0x6080ff; for (var i = 0; i < 8; i++) emit(b.x + (Math.random() - .5) * 1.6, b.y + (up ? -1 : 1), b.z + .4, up ? 0xff6060 : 0x6080ff, 6, .5, 1, up ? -3 : 3, .2); return tw(.7, function (k) { u.glow = Math.sin(k * 3.14) * .35; u.sy = 1 + (up ? 1 : -1) * Math.sin(k * 3.14) * .08; }).then(function () { resetUA(s); }); }
@@ -1840,6 +1907,19 @@ var GFX = (function () {
   // lumière de visage : petite lampe douce juste devant la figure, à hauteur des yeux (le visage n'est plus jamais dans l'ombre de la casquette)
   function faceOn(hp, dir, v) { if (!B.faceL) { B.faceL = new T.PointLight(0xfff6ec, 0, 3.2, 1.2); battle.add(B.faceL); } B.faceL.position.set(hp.x + dir.x * .85, hp.y + .1, hp.z + dir.z * .85); B.faceL.intensity = v === undefined ? 1.8 : v; }
   // décor tout autour (on filme aussi vers l'arrière maintenant)
+  // MONTAGNES EN RELIEF autour du terrain (avant : peintes à plat sur le fond) : brume de distance, neige au sommet
+  function battleMountains() { if (B.mtn) return B.mtn; var g = new T.Group(), hs = 11; function Rn() { hs = (hs * 16807) % 2147483647; return hs / 2147483647; }
+    var mat = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    for (var i = 0; i < 16; i++) { var a = i / 16 * 6.283 + Rn() * .3, r = 24 + Rn() * 4, h = 3.5 + Rn() * 5.5, w = 6 + Rn() * 5, geo = new T.ConeGeometry(w, h, 11, 7); geo.translate(0, h / 2 - .6, 0);
+      var P = geo.attributes.position, col = []; for (var k = 0; k < P.count; k++) { var y = P.getY(k), q = (y + .6) / h, x = P.getX(k), z = P.getZ(k), n = (Math.sin(x * 1.1 + i) * Math.cos(z * .9 + i * 2) + Math.sin(x * 2.7 - z * 2.1) * .5) * (1 - q * .6) * w * .16; if (q > .02) { var ys = q > .7 ? .7 + (q - .7) * .45 : q; P.setX(k, x + n); P.setZ(k, z + n * .7); P.setY(k, ys * h - .6 + Math.sin(x * 2.3 + z * 1.7) * .5 * (1 - q)); } q = (P.getY(k) + .6) / (h * .835);
+        col.push(q, 0, 0); }
+      geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.computeVertexNormals(); geo.userData.q = col;
+      var m = new T.Mesh(geo, mat); m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); m.rotation.y = Rn() * 6; g.add(m); }
+    battle.add(g); B.mtn = g; B.mtnMat = mat; return g; }
+  function paintMountains(kind) { var g = battleMountains(), on = /route|forest|desert|snow|beach|water/.test(kind); g.visible = on; if (!on) return;
+    var C0 = { desert: [0xc8824a, 0xe0a060, 0xf0d0a0], snow: [0x8a98b0, 0xc8d4e8, 0xffffff], beach: [0x4a8a50, 0x7a8a70, 0xe8eef8], water: [0x4a8a50, 0x7a8a70, 0xe8eef8] }[kind] || [0x4f8a48, 0x7c8278, 0xf4f8ff];
+    var a = new T.Color(C0[0]), b = new T.Color(C0[1]), c = new T.Color(C0[2]), t = new T.Color();
+    g.children.forEach(function (m) { var q = m.geometry.userData.q, C = m.geometry.attributes.color; for (var k = 0; k < C.count; k++) { var v = q[k * 3]; if (v < .5) t.copy(a).lerp(b, v / .5); else if (v < .78) t.copy(b); else t.copy(b).lerp(c, Math.min(1, (v - .78) / .08)); C.setXYZ(k, t.r, t.g, t.b); } C.needsUpdate = true; }); }
   function bgAround() { if (!B.bgx) { B.bgx = 1; B.bg.geometry.dispose(); B.bg.geometry = new T.CylinderGeometry(30, 30, 22, 96, 1, true); B.bg.position.set(0, 7, -1); B.bg.material.side = T.BackSide; B.bg.material.needsUpdate = true; B.ground.geometry.dispose(); B.ground.geometry = new T.CircleGeometry(44, 72); }
     var mp = B.bg.material.map; if (mp && mp.repeat.x !== 4) { mp.wrapS = T.MirroredRepeatWrapping; mp.repeat.x = 4; mp.needsUpdate = true; } var gm = B.ground.material.map; if (gm) gm.repeat.set(14, 14); }
   function headOf(m) { var h = m.head || (m.head = handBone(m, 'Head')); var v = new T.Vector3(); if (h) h.getWorldPosition(v); else { v.copy(m.g.position); v.y += 2.2; } return v; }

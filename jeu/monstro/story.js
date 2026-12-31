@@ -124,7 +124,7 @@ var TALK = {
   vipere: async function (n) {
     await UI.say('Tiens, tiens… le gamin du Bourg. Le Masque m\'a parlé de toi. Il dit que tu as un starter TRÈS réussi.', { who: 'ADMIN VIPÈRE' });
     await UI.say('Ici, on cherche la Mère-Orbe. Avec elle, Mastro se réveillera et le monde deviendra NOTRE décharge.', { who: 'ADMIN VIPÈRE' });
-    if (await boss(n, 'Admin Vipère', 'boss', [[97, 23], [98, 23], [26, 24]], 2500, 'Tch… Tu ne sais même pas pour qui tu te bats.', { bg: 'cave', boss: 1 })) {
+    if (await boss(n, 'Admin Vipère', 'vipere', [[97, 23], [98, 23], [26, 24]], 2500, 'Tch… Tu ne sais même pas pour qui tu te bats.', { bg: 'cave', boss: 1 })) {
       setF('vipere'); await UI.say('Vipère s\'enfuit… Elle laisse tomber un carnet.'); if (window.runAway) await runAway(n); else n.vis = false;
       await UI.say('« Les trois starters ont réagi au sérum. Mi-hommes, mi-monstros. Parfait. Le gamin ne se doute de rien. — P. »');
       await UI.say('Une odeur de… pistache flotte sur les pages.');

@@ -105,7 +105,7 @@
     var tr = o.trainer, foeTeam = tr.team; foeTeam.forEach(function (m) { S.seen[m.id] = 1; });
     BB = { dbl: 1, F: null, P: null, Ps: [null, null], Fs: [null, null], wild: false, tr: tr, part: {}, runs: 0, trainerParty: foeTeam, evo: [], over: null, pend: {} };
     var hd = UI.push(hud()); run.hud = hd;
-    SND.music(o.music || 'battle');
+    SND.music(window.BMUS ? BMUS(o, false, null, o.trainer || o.tr || {}) : (o.music || 'battle'));
     await transition('trainer');
     GFX.battleSetup(o.bg || 'route'); GFX.duo(true); GFX.setTrainer(tr.look, tr.look2);
     await GFX.battleIntro();

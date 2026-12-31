@@ -81,6 +81,48 @@ var SND = (function () {
     mus = S[name] || null; step = 0; nextT = ac.currentTime + .05;
     if (!timer) timer = setInterval(tick, 40);
   }
+
+  // moteur des sons d'attaque
+  function hsh(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function bandNoise(t, d, v, f0, f1, q, type) { var n = ac.sampleRate * d | 0, b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (var i = 0; i < n; i++) a[i] = Math.random() * 2 - 1;
+    var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = type || 'bandpass'; f.Q.value = q || 1.2; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.03, d * .2)); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + d + .02); }
+  function sweep(t, d, v, f0, f1, type, lfoF, lfoA) { var o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d);
+    if (lfoF) { var l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = lfoF; lg.gain.value = lfoA; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + d + .02); }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(master); o.start(t); o.stop(t + d + .02); }
+  function MV_SND(id, t, ph, eff) {
+    var M = (typeof MOVES !== 'undefined' && MOVES[id]) || ['', 'normal', 'P', 40], ty = M[1], cat = M[2], pw = M[3] || 40, H = hsh(String(id)), r = rnd(H % 2147483646 + 1);
+    var P = .75 + r() * .6, D = .8 + r() * .5, n = 1 + (H % 3), big = Math.min(1.6, .7 + pw / 110), V = .9;
+    if (ph === 1) { // impact : coup + couleur du type
+      V = eff > 1 ? 1.25 : eff < 1 && eff > 0 ? .7 : 1;
+      if (cat !== 'X') { bandNoise(t, .14 * big, .3 * V, 2400 * P, 300, .8, 'lowpass'); sweep(t, .16 * big, .22 * V, 160 * P, 45, 'sine'); }
+      if (eff > 1) { sweep(t + .05, .2, .08, 880, 1760, 'square'); }
+      return;
+    }
+    var T2 = t;
+    switch (ty) {
+      case 'feu': for (var i = 0; i < n + 1; i++) bandNoise(T2 + i * .09 * D, .45 * D * big, .22, 1800 * P, 220, .7); sweep(t, .5 * D, .07, 90 * P, 60, 'sawtooth'); for (var c = 0; c < 6; c++) bandNoise(t + r() * .5, .04, .1, 3000 + r() * 2000, 2000, 4); break;
+      case 'eau': for (var i2 = 0; i2 < 3 + n; i2++) sweep(t + i2 * .07 * D, .12, .09, (500 + r() * 500) * P, (1200 + r() * 800) * P, 'sine'); bandNoise(t + .05, .5 * D * big, .2, 1400 * P, 500, .6); break;
+      case 'plante': for (var i3 = 0; i3 < 4 + n; i3++) bandNoise(t + i3 * .06 * D, .12, .12, 4200 * P, 2600, 2); sweep(t, .4 * D, .05, 600 * P, 300, 'triangle'); break;
+      case 'elec': sweep(t, .5 * D * big, .09, 220 * P, 1800 * P, 'square', 40 + r() * 40, 300); for (var i4 = 0; i4 < 5; i4++) bandNoise(t + r() * .4, .05, .14, 5000, 3000, 3, 'highpass'); break;
+      case 'glace': for (var i5 = 0; i5 < 5 + n; i5++) sweep(t + i5 * .06 * D, .35, .05, (1800 + r() * 1800) * P, (2200 + r() * 1200) * P, 'triangle'); bandNoise(t, .4 * D, .1, 6000, 3000, 2, 'highpass'); break;
+      case 'combat': for (var i6 = 0; i6 < n; i6++) { bandNoise(t + i6 * .12 * D, .12, .3, 900 * P, 120, .7, 'lowpass'); sweep(t + i6 * .12 * D, .12, .2, 140 * P, 50, 'sine'); } break;
+      case 'poison': for (var i7 = 0; i7 < 4 + n; i7++) sweep(t + i7 * .08 * D, .14, .08, (180 + r() * 160) * P, (420 + r() * 200) * P, 'sine'); bandNoise(t, .5 * D, .08, 500 * P, 200, 3); break;
+      case 'sol': bandNoise(t, .8 * D * big, .32, 260 * P, 60, .7, 'lowpass'); sweep(t, .8 * D, .2, 60 * P, 30, 'sine'); for (var i8 = 0; i8 < 4; i8++) bandNoise(t + .2 + r() * .4, .08, .12, 800, 300, 2); break;
+      case 'roche': for (var i9 = 0; i9 < 2 + n; i9++) { bandNoise(t + i9 * .1 * D, .16, .26, 1200 * P, 200, 1, 'lowpass'); sweep(t + i9 * .1 * D, .1, .12, 120 * P, 60, 'square'); } break;
+      case 'vol': bandNoise(t, .6 * D * big, .22, 400 * P, 2400 * P, 1.5); bandNoise(t + .15, .45 * D, .15, 2400 * P, 500, 1.5); break;
+      case 'psy': sweep(t, .8 * D, .07, 300 * P, 900 * P, 'sine', 6 + r() * 6, 80); sweep(t, .8 * D, .05, 450 * P, 1350 * P, 'sine', 7, 100); break;
+      case 'insecte': sweep(t, .55 * D, .06, 180 * P, 260 * P, 'sawtooth', 50 + r() * 30, 40); bandNoise(t, .4 * D, .08, 2000 * P, 1500, 6); break;
+      case 'spectre': sweep(t, 1 * D, .07, 700 * P, 180 * P, 'sine', 5, 60); sweep(t + .1, .9 * D, .04, 1050 * P, 260 * P, 'triangle', 4.5, 50); break;
+      case 'dragon': sweep(t, .7 * D * big, .12, 120 * P, 70, 'sawtooth', 22, 25); bandNoise(t, .7 * D, .14, 900 * P, 200, .8); sweep(t + .2, .4, .06, 240 * P, 160, 'square'); break;
+      case 'tenebres': sweep(t, .7 * D, .1, 90 * P, 55, 'sawtooth'); bandNoise(t + .05, .5 * D, .12, 700 * P, 150, 2); sweep(t + .3, .25, .06, 400 * P, 200, 'square'); break;
+      case 'acier': for (var ia = 0; ia < n; ia++) { var f = (900 + r() * 500) * P; sweep(t + ia * .14 * D, .6, .07, f, f * .98, 'triangle'); sweep(t + ia * .14 * D, .5, .04, f * 2.76, f * 2.7, 'sine'); bandNoise(t + ia * .14 * D, .05, .2, 5000, 3000, 2, 'highpass'); } break;
+      case 'fee': var sc = [0, 4, 7, 12, 16, 19]; for (var ib = 0; ib < 6; ib++) sweep(t + ib * .055 * D, .28, .05, hz(76 + sc[(ib + n) % 6] + (H % 5)) * P * .9, hz(76 + sc[(ib + n) % 6] + (H % 5)) * P * .92, 'triangle'); break;
+      default: if (cat === 'X') { sweep(t, .35 * D, .07, 400 * P, 800 * P, 'triangle'); sweep(t + .12, .3, .05, 600 * P, 1200 * P, 'triangle'); } else { bandNoise(t, .25 * D, .2, 1500 * P, 400, 1); sweep(t, .2, .1, 200 * P, 90, 'square'); }
+    }
+    if (cat === 'S' && ty !== 'fee' && ty !== 'psy') sweep(t, .45 * D, .035, 300 * P, 1200 * P, 'sine'); // montée d'énergie des attaques spéciales
+    if (pw >= 100) bandNoise(t + .25, .6, .14, 300, 60, .7, 'lowpass');
+  }
   function sfx(fn) { if (!ctx() || muted) return; fn(ac.currentTime); }
   return {
     music: music, cur: function () { return cur; }, ctx: ctx, addSong: function (n, d) { S[n] = d; },
@@ -111,6 +153,11 @@ var SND = (function () {
         var vb = ac.createOscillator(), vg = ac.createGain(); vb.frequency.value = 6.2; vg.gain.value = f0 * .025; vb.connect(vg); vg.connect(o.frequency); vb.start(st); vb.stop(st + 2.4);
         g.gain.setValueAtTime(.0001, st); g.gain.exponentialRampToValueAtTime(.09 / (k + 1), st + .25); g.gain.setValueAtTime(.09 / (k + 1), st + 1.2); g.gain.exponentialRampToValueAtTime(.0005, st + 2.3); o.connect(g); out(g, 1); o.start(st); o.stop(st + 2.4); });
       try { cry(58, t + .2); cry(59, t + .5); } catch (e) { } }); },
+
+    // ===== SONS DES ATTAQUES : chaque attaque a son propre son (type + famille + empreinte du nom) =====
+    select: function () { sfx(function (t) { note(880, t, .07, 'square', .05); note(1320, t + .05, .1, 'square', .05); note(1760, t + .1, .12, 'triangle', .04); }); },
+    move: function (id) { sfx(function (t) { MV_SND(id, t, 0); }); },
+    impact: function (id, eff) { sfx(function (t) { MV_SND(id, t, 1, eff); }); },
     blip: function () { sfx(function (t) { note(1320, t, .05, 'square', .04); }); },
     tick: function () { sfx(function (t) { note(990, t, .03, 'square', .03); }); },
     back: function () { sfx(function (t) { note(660, t, .05, 'square', .04); note(440, t + .05, .05, 'square', .04); }); },

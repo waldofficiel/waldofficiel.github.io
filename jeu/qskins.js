@@ -176,11 +176,46 @@
       var tp = new T.Mesh(new T.SphereGeometry(hr * 1.0, 32, 10, 0, Math.PI * 2, 0, Math.PI / 2), bm); tp.scale.y = .25; tp.position.y = hr * 1.19; g.add(tp);
       var br2 = new T.Mesh(new T.CylinderGeometry(hr * 1.12, hr * 1.62, hr * .32, 36, 1, true), bm); br2.material.side = T.DoubleSide; br2.position.y = hr * .5; g.add(br2);
       var band = new T.Mesh(new T.CylinderGeometry(hr * 1.105, hr * 1.115, hr * .14, 32, 1, true), new T.MeshStandardMaterial({ color: C('#c8101c'), roughness: .6 })); band.position.y = hr * .68; g.add(band); }
-    else if (kind === 'cap') { var cm = new T.MeshStandardMaterial({ color: C(R.capC || '#151515'), roughness: .7 });
-      // casquette ajustée : calotte qui épouse le crâne (pas de champignon), visière courte un peu bombée
-      var cd = new T.Mesh(new T.SphereGeometry(hr * .88, 32, 16, 0, Math.PI * 2, 0, Math.PI * .56), cm); cd.scale.set(1, .84, 1.1); cd.position.set(0, hr * .2, -hr * .02); g.add(cd);
-      var vz = new T.Mesh(new T.CylinderGeometry(hr * .7, hr * .7, .014, 24, 1, false, -Math.PI * .5, Math.PI), cm); vz.scale.set(1.05, 1, 1); vz.position.set(0, hr * .22, hr * .82); vz.rotation.x = .2; g.add(vz);
-      var bt = new T.Mesh(new T.SphereGeometry(.011, 10, 8), cm); bt.position.y = hr * .93; g.add(bt); }
+    else if (kind === 'cap') { var CC = C(R.capC || '#151515');
+      // VRAIE CASQUETTE : calotte en 6 panneaux qui épouse le crâne (cheveux dessous), coutures + œillets, bouton, visière courbée à deux faces, bandeau
+      var cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; var cx = cv.getContext('2d'), base = (R.capC && R.capC[0] === '#') ? R.capC : '#' + CC.getHexString();
+      cx.fillStyle = base; cx.fillRect(0, 0, 512, 256); var gd = cx.createLinearGradient(0, 0, 0, 256); gd.addColorStop(0, 'rgba(255,255,255,.10)'); gd.addColorStop(1, 'rgba(0,0,0,.12)'); cx.fillStyle = gd; cx.fillRect(0, 0, 512, 256);
+      for (var ti = 0; ti < 1400; ti++) { cx.fillStyle = 'rgba(' + (ti % 2 ? '255,255,255,.05' : '0,0,0,.06') + ')'; cx.fillRect(Math.random() * 512, Math.random() * 256, 2, 1); }
+      for (var sk = 0; sk < 6; sk++) { var sx = (sk / 6 + 1 / 12) * 512; cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(sx, 0); cx.lineTo(sx, 256); cx.stroke();
+        cx.strokeStyle = 'rgba(255,255,255,.28)'; cx.lineWidth = 1.5; cx.setLineDash([5, 5]); [-7, 7].forEach(function (o) { cx.beginPath(); cx.moveTo(sx + o, 30); cx.lineTo(sx + o, 250); cx.stroke(); }); cx.setLineDash([]);
+        var ex = (sk / 6) * 512 + (sk === 0 ? 512 : 0); if (sk !== 0) { cx.fillStyle = 'rgba(0,0,0,.45)'; cx.beginPath(); cx.arc((sk / 6) * 512, 70, 5, 0, 7); cx.fill(); } }
+      cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(0, 238, 512, 18);
+      if (!R.noLogo) { var lx = 0; [0, 512].forEach(function (ox) { cx.save(); cx.translate(ox, 150); cx.fillStyle = '#ffffff'; cx.beginPath(); cx.ellipse(0, 0, 30, 38, 0, 0, 7); cx.fill(); cx.fillStyle = base; cx.beginPath(); cx.ellipse(0, 0, 21, 28, 0, 0, 7); cx.fill(); cx.fillStyle = '#ffffff'; cx.fillRect(-21, -4, 42, 8); cx.restore(); }); }
+      var ctx2 = new T.CanvasTexture(cv); ctx2.encoding = T.sRGBEncoding; ctx2.wrapS = T.RepeatWrapping; ctx2.anisotropy = 4;
+      var cm = new T.MeshStandardMaterial({ map: ctx2, roughness: .82, metalness: 0 }), cmU = new T.MeshStandardMaterial({ color: CC.clone().multiplyScalar(.55), roughness: .9, side: T.DoubleSide });
+      var Rx = hr * .95, Ry = hr * .95, Rz = hr * 1.02, cY = hr * .15, cZ = -hr * .06;
+      function cutY(th) { var f = Math.cos(th); return f > 0 ? hr * (.12 + .26 * f) : hr * (.12 + .14 * f); } // plus haut devant (front), plus bas derrière
+      function P(th, ph) { return new T.Vector3(Math.sin(th) * Math.sin(ph) * Rx, cY + Math.cos(ph) * Ry, cZ + Math.cos(th) * Math.sin(ph) * Rz); }
+      var NU = 48, NV = 16, pos = [], uv = [], idx = [];
+      for (var iu = 0; iu <= NU; iu++) { var th = iu / NU * Math.PI * 2, phc = Math.acos(Math.max(-1, Math.min(1, (cutY(th) - cY) / Ry)));
+        for (var iv = 0; iv <= NV; iv++) { var ph = iv / NV * phc, pp = P(th, ph); pos.push(pp.x, pp.y, pp.z); uv.push(iu / NU, 1 - iv / NV); } }
+      for (iu = 0; iu < NU; iu++) for (iv = 0; iv < NV; iv++) { var a0 = iu * (NV + 1) + iv, b0 = a0 + NV + 1; idx.push(a0, a0 + 1, b0, b0, a0 + 1, b0 + 1); }
+      var cg = new T.BufferGeometry(); cg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); cg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); cg.setIndex(idx); cg.computeVertexNormals();
+      var crown = new T.Mesh(cg, cm); g.add(crown);
+      var inn = new T.Mesh(cg, cmU); inn.scale.setScalar(.985); inn.material = cmU; g.add(inn);
+      // bandeau le long du bord
+      var bpts = []; for (var bi = 0; bi <= 64; bi++) { var tb = bi / 64 * Math.PI * 2; bpts.push(P(tb, Math.acos((cutY(tb) - cY) / Ry))); }
+      g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(bpts, true), 96, hr * .014, 6, true), new T.MeshStandardMaterial({ color: CC.clone().multiplyScalar(.7), roughness: .85 })));
+      // bouton sur le dessus
+      var bt = new T.Mesh(new T.SphereGeometry(hr * .07, 14, 8), cm); bt.scale.y = .45; bt.position.set(0, cY + Ry * .995, cZ); g.add(bt);
+      // visière courbée (dessus couleur, dessous plus sombre), un peu inclinée vers le bas
+      var A0 = -.95, A1 = .95, NB = 28, NR = 6, vp = [], vu = [], vi = [], L = hr * .78, TH = hr * .04;
+      function brimP(t, r, dy) { var th = A0 + (A1 - A0) * t, ph = Math.acos((cutY(th) - cY) / Ry), e = P(th, ph), out = new T.Vector3(Math.sin(th) * 1.15, 0, Math.cos(th)).normalize(), w = Math.cos((t - .5) * Math.PI) ;
+        var reach = L * (.05 + .95 * Math.pow(w, 1.1)) * r, curl = -Math.pow(Math.abs(t - .5) * 2, 2) * hr * .16 * r; return new T.Vector3(e.x + out.x * reach, e.y - reach * .12 + curl + dy, e.z + out.z * reach); }
+      for (var face = 0; face < 2; face++) { var o0 = vp.length / 3;
+        for (var ib = 0; ib <= NB; ib++) for (var ir = 0; ir <= NR; ir++) { var q = brimP(ib / NB, ir / NR, face ? -TH : 0); vp.push(q.x, q.y, q.z); vu.push(ib / NB, ir / NR); }
+        for (ib = 0; ib < NB; ib++) for (ir = 0; ir < NR; ir++) { var c0 = o0 + ib * (NR + 1) + ir, c1 = c0 + NR + 1; if (face) vi.push(c0, c1, c0 + 1, c0 + 1, c1, c1 + 1); else vi.push(c0, c0 + 1, c1, c1, c0 + 1, c1 + 1); } }
+      var bgm = new T.BufferGeometry(); bgm.setAttribute('position', new T.Float32BufferAttribute(vp, 3)); bgm.setAttribute('uv', new T.Float32BufferAttribute(vu, 2)); bgm.setIndex(vi); bgm.computeVertexNormals();
+      var brimTop = new T.MeshStandardMaterial({ color: CC, roughness: .78 }), brimBot = new T.MeshStandardMaterial({ color: CC.clone().multiplyScalar(.45), roughness: .9 });
+      var bgB = bgm.clone(), hI = NB * NR * 6; bgm.setIndex(vi.slice(0, hI)); bgB.setIndex(vi.slice(hI)); g.add(new T.Mesh(bgm, brimTop)); g.add(new T.Mesh(bgB, brimBot));
+      var ep = []; for (var ie = 0; ie <= 40; ie++) ep.push(brimP(ie / 40, 1, -TH / 2));
+      g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(ep), 60, TH * .62, 6, false), new T.MeshStandardMaterial({ color: CC.clone().multiplyScalar(.8), roughness: .8 })));
+    }
     else if (kind === 'ski' || kind === 'lunettes' || kind === 'visiere') { var ey = -hr * .12, fz = hr * .88;
       var lm = kind === 'visiere' ? new T.MeshStandardMaterial({ color: C('#7ae8ff'), metalness: .6, roughness: .05, transparent: true, opacity: .6, emissive: C('#1a6080'), emissiveIntensity: .8 }) : new T.MeshStandardMaterial({ color: C(kind === 'ski' ? '#3aa8ff' : '#0c0d12'), metalness: .9, roughness: .06, emissive: C(kind === 'ski' ? '#1a60d0' : '#000'), emissiveIntensity: kind === 'ski' ? .55 : 0 });
       if (kind === 'lunettes') { [-1, 1].forEach(function (sd) { var l = new T.Mesh(new T.SphereGeometry(hr * .26, 20, 12), lm); l.scale.set(1, .72, .32); l.position.set(sd * hr * .3, ey, fz); g.add(l); });

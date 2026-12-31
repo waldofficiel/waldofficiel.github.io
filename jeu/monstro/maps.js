@@ -368,7 +368,7 @@ M('grotte', { name: 'Grotte Mistro', music: 'cave', battleBg: 'cave', dark: 1, e
   warps: [{ x: 3, y: 23, to: 'route3', tx: 15, ty: 4 }, { x: 4, y: 23, to: 'route3', tx: 16, ty: 4 }, { x: 29, y: 5, to: 'terres', tx: 1, ty: 13 }],
   npcs: [
     { id: 'g3', x: 14, y: 18, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[94, 21], [96, 22]], money: 500, sight: 4, grunt: 1 }, text: 'On creuse pour trouver la Mère-Orbe !', win: 'Ma pioche est cassée…' },
-    { id: 'vipere', x: 21, y: 10, dir: 2, look: 'boss', talk: 'vipere', hideIf: 'vipere' },
+    { id: 'vipere', x: 21, y: 10, dir: 2, look: 'vipere', talk: 'vipere', hideIf: 'vipere' },
     { id: 'g4', x: 26, y: 6, dir: 2, look: 'grunt', trainer: { name: 'Sbire Brouilleur', team: [[97, 23], [98, 23]], money: 500, sight: 4, grunt: 1 }, text: 'Derrière moi : les Terres Contaminées. Notre maison !', win: 'Vas-y… tu vas respirer la brume.' },
     { id: 'glacior', x: 3, y: 2, dir: 0, mon: 57, lvl: 56, legend: 1, showIf: 'masque', hideIf: 'got57' },
     { id: 'ctball', x: 27, y: 2, dir: 0, obj: 'ball', item: 'ct22' }]

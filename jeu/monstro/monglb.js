@@ -2,7 +2,7 @@
 (function () {
   var T = THREE, CACHE = {}, WAIT = {}, LD = null, BASE = (window.MM_MODELS || 'monstro/models/');
   function grad() { if (grad.t) return grad.t; var d = new Uint8Array([70, 70, 70, 255, 140, 135, 150, 255, 205, 200, 210, 255, 255, 255, 255, 255]), t = new T.DataTexture(d, 4, 1, T.RGBAFormat); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return (grad.t = t); }
-  function rim(sh) { sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>', 'float rimK=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=vec3(1.,.92,1.)*rimK*.35;\n#include <output_fragment>'); }
+  function rim(sh) { sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>', 'float rimK=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=vec3(1.,.92,1.)*rimK*.35;float sssA=dot(diffuseColor.rgb,vec3(.3,.59,.11));float sssS=clamp(dot(outgoingLight,vec3(.3,.59,.11))/max(sssA,.001),0.,1.);outgoingLight+=diffuseColor.rgb*vec3(.95,.38,.3)*sssS*(1.-sssS)*.5;\n#include <output_fragment>'); }
   function eyeTex(iris, pupil, round) { var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d');
     x.fillStyle = '#fff6d8'; x.fillRect(0, 0, 128, 128); var g = x.createRadialGradient(64, 64, 4, 64, 64, 46); g.addColorStop(0, '#fff2a0'); g.addColorStop(.45, iris); g.addColorStop(1, '#300008');
     x.fillStyle = g; x.beginPath(); x.ellipse(64, 64, 38, 44, 0, 0, 7); x.fill(); x.fillStyle = '#080006'; x.beginPath(); if (round) x.arc(64, 66, round > 1 ? round : 17, 0, 7); else x.ellipse(64, 64, pupil || 7, 32, 0, 0, 7); x.fill();

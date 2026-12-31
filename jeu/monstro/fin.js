@@ -129,3 +129,42 @@
   all.forEach(function (m) { if (CF_OLD[m.id]) { m.id = CF_OLD[m.id]; try { m.s = calcStats(m); m.hp = Math.min(m.hp, m.s[0]); } catch (e) { } } });
   ['seen', 'caught'].forEach(function (k) { var o = d[k]; if (!o) return; for (var a in CF_OLD) if (o[a]) { o[CF_OLD[a]] = o[a]; delete o[a]; } });
 } } catch (e) { } return d; }; })();
+
+// ================= MUSIQUES EN PLUS (v277) : un thème par type de combat, routes et villes =================
+(function () {
+  var NS = {
+    trainer: [168, '69 0 72 69 76 0 74 72 71 0 74 71 79 0 77 76 74 0 77 74 81 0 79 77 76 74 72 71 69 0 0 0', '45 45 45 45 43 43 43 43 41 41 41 41 40 40 44 44', 'k h s h k h s k'],
+    wild2: [176, '74 0 77 0 79 81 0 79 77 0 74 0 72 74 0 0 74 0 77 0 79 81 0 84 83 81 79 0 77 0 76 0', '38 38 50 38 36 36 48 36 34 34 46 34 36 36 48 36', 'k h s h k k s h'],
+    gymbattle: [184, '76 0 79 81 0 79 76 0 74 76 0 79 0 74 71 0 72 0 76 79 0 84 83 0 81 79 0 76 0 79 0 0', '40 40 52 40 40 40 52 40 36 36 48 36 38 38 50 38', 'k h s h k k s s'],
+    grunt: [160, '62 63 62 0 65 0 62 0 60 61 60 0 63 0 60 0 62 63 62 0 66 0 65 63 62 0 61 0 62 0 0 0', '38 38 38 38 37 37 37 37 38 38 38 38 36 36 37 37', 'k h s h k k s h'],
+    masque: [176, '74 0 73 74 77 0 76 74 73 0 70 0 69 0 0 0 74 0 73 74 79 0 78 77 76 0 73 0 74 0 0 0', '26 26 38 26 25 25 37 25 22 22 34 22 25 25 37 25', 'k h s h k k s s'],
+    council: [170, '72 0 75 79 0 77 75 0 74 0 77 80 0 79 77 0 75 0 79 82 0 84 82 80 79 0 77 75 74 0 0 0', '36 36 48 36 41 41 53 41 43 43 55 43 39 39 51 43', 'k h s h k k s h'],
+    roi: [188, '79 0 79 82 84 0 82 79 77 0 79 0 75 0 74 0 79 0 79 82 86 0 84 82 84 0 87 0 86 84 82 0', '43 43 55 43 39 39 51 39 41 41 53 41 38 38 50 38', 'k h s s k k s s'],
+    toxbattle: [166, '63 0 66 63 0 70 0 69 66 0 63 0 62 0 0 0 63 0 66 63 0 71 0 70 69 0 66 0 63 0 0 0', '39 39 51 39 38 38 50 38 37 37 49 37 38 38 50 38', 'k h s h k h s s'],
+    cote: [120, '76 0 79 0 83 81 79 0 76 0 74 0 76 0 0 0 79 0 81 83 0 84 83 81 79 0 76 0 74 0 0 0', '52 52 59 59 57 57 52 52 55 55 50 50 52 52 59 59', 'k 0 h s 0 h s h', 1],
+    pinata: [150, '67 69 71 0 72 0 71 69 67 0 64 0 67 0 0 0 69 71 72 0 74 0 72 71 69 0 67 0 66 67 0 0', '43 50 43 50 48 55 48 55 50 57 50 57 43 50 43 50', 'k h s h k h s h', 1],
+    col: [110, '74 0 0 76 78 0 0 81 79 0 78 0 76 0 0 0 74 0 0 76 78 0 81 83 81 0 79 0 78 0 0 0', '38 38 45 45 43 43 47 47 38 38 45 45 43 43 45 45', 'k 0 h 0 s 0 h 0', 1],
+    mirage: [104, '62 0 63 0 66 0 67 66 63 0 62 0 0 0 0 0 62 0 63 0 66 0 69 67 66 0 63 0 62 0 0 0', '38 38 38 45 39 39 39 46 38 38 38 45 36 36 43 43', 'k 0 h 0 s 0 h h', 1],
+    victoire: [132, '72 0 76 79 0 84 0 79 81 0 77 0 72 0 0 0 74 0 77 81 0 86 0 84 83 0 79 0 76 0 0 0', '48 48 55 55 53 53 57 57 50 50 57 57 55 55 59 59', 'k h s h k h s h', 1],
+    gym2: [142, '69 0 72 0 76 0 77 76 74 0 72 0 71 0 0 0 69 0 72 0 76 0 79 77 76 0 74 0 72 0 0 0', '45 45 57 45 41 41 53 41 43 43 55 43 40 40 52 40', 'k h s h k h s s'],
+    base: [100, '57 0 58 0 57 0 0 61 60 0 0 0 0 0 0 0 57 0 58 0 62 0 61 0 60 0 58 0 57 0 0 0', '33 33 33 33 34 34 34 34 33 33 33 33 32 32 32 32', 'k 0 0 h s 0 h 0'],
+    nuit: [76, '72 0 0 76 0 0 79 0 77 0 0 74 0 0 72 0 71 0 0 74 0 0 77 0 76 0 0 72 0 0 0 0', '48 48 45 45 41 41 43 43', '0 0 h 0 0 0 h 0', 1],
+    route1b: [126, '67 0 71 74 0 72 71 0 69 0 67 69 71 0 0 0 67 0 71 74 0 79 78 76 74 0 72 0 71 0 0 0', '43 43 50 50 48 48 52 52 45 45 52 52 50 50 54 54', 'k h s h k h s h', 1]
+  };
+  for (var k in NS) SND.addSong(k, NS[k]);
+  var MS = { route4: 'cote', route6: 'pinata', route7: 'col', route8: 'mirage', victoire: 'victoire', base: 'base', route1: 'route1b' };
+  for (var mk in MS) if (MAPS[mk]) MAPS[mk].music = MS[mk];
+  for (var g = 4; g <= 8; g++) if (MAPS['arene' + g]) MAPS['arene' + g].music = 'gym2';
+  var R2 = /^(route[4-8]|victoire|ville[4-8])$/;
+  window.BMUS = function (o, wild, team, tr) { o = o || {}; tr = tr || {}; var nm = tr.name || '', mid = (window.MAP && MAP.id) || '';
+    if (o.music && o.music !== 'boss' && o.music !== 'battle') return o.music;
+    if (wild) { var f = team && team[0]; if (f && (isLegend(f.id) || f.id === 103)) return 'legend'; if (f && window.isCont && isCont(f.id)) return 'toxbattle'; return R2.test(mid) ? 'wild2' : 'battle'; }
+    if (/Roi/.test(nm)) return 'roi'; if (/Masque/.test(nm)) return 'masque'; if (/Dylan|Rival/.test(nm)) return 'rival';
+    if (mid === 'palais' || /Conseil/.test(nm)) return 'council';
+    if (/Brouilleur|Vip[eè]re|Admin|Sbire|Scientifique/.test(nm)) return 'grunt';
+    if (/^arene/.test(mid) && (tr.boss || o.boss)) return 'gymbattle';
+    if (tr.boss || o.boss) return 'boss'; return 'trainer'; };
+  // la nuit (vraie heure), les villes passent sur une musique douce
+  var TOWNS = { bourg: 1, frisette: 1, town: 1, town2: 1, town3: 1, playa: 1, ruinas: 1, fiesta: 1, nieve: 1, oasis: 1 };
+  var m0 = SND.music; SND.music = function (n) { try { if (TOWNS[n] && window.MAP && !MAP.inside && window.MM_TOD && MM_TOD().phase === 2) n = 'nuit'; } catch (e) { } return m0(n); };
+})();
