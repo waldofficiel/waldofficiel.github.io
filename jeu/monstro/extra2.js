@@ -356,6 +356,7 @@ var TILEACT = {
   var at0 = GFX.attack;
   GFX.attack = async function (side, mv) {
     var M = MOVES[mv]; if (!M || !BB || !BB.P || !BB.F) return at0(side, mv);
+    if (BB.hitN > 0 && GFX.attackQuick) return GFX.attackQuick(side, mv); // attaque à coups multiples : bandeau et mise en scène une seule fois, puis coups rapides
     var lvl = SIG[mv] || (M[3] >= 100 ? 1 : 0);
     if (lvl && !(BB.cin && BB.cin[side + mv] > 2)) { BB.cin = BB.cin || {}; BB.cin[side + mv] = (BB.cin[side + mv] || 0) + 1; await cutIn(side, mv, lvl); if (lvl === 2) { aura(TCOL[M[1]] || '#ff3f8e', 2.2); GFX.flash(.4); } }
     var lk = LCIN[mv]; if (lk && GFX.legendFx) { try { return await GFX.legendFx(lk, side); } catch (e) { console.warn(e); } }

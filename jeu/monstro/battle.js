@@ -237,7 +237,7 @@ async function useMove(A, D, mv, first) {
     var r = calcDamage(A, D, mv); last = r;
     if (r.absorb) { await GFX.attack(A.side, mv); await XB.absorb(A, D, r.absorb); return; }
     if (r.eff === 0) { await bmsg('Ça n\'affecte pas ' + nm(D) + '…'); return; }
-    await GFX.attack(A.side, mv); SND.impact(mv, r.eff);
+    BB.hitN = h; await GFX.attack(A.side, mv); BB.hitN = 0; SND.impact(mv, r.eff);
     var sv = XB.survive(D, r.dmg); if (sv) r.dmg = D.m.hp - 1;
     var dd = Math.min(D.m.hp, r.dmg); D.m.hp -= dd; total += dd; n++;
     await waitHP(D);
