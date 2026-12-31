@@ -22,12 +22,12 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
    - [x] `outils/monstro-tests/passages.py` : 34 passages aller-retour OK. Grotte : se charge sans erreur (warps inchangés).
 2. MONTAGNES / FALAISES / ROCHERS — v282 en ligne (montagnes autour des cartes en maillage + vrais rochers). v283 : falaises DANS les cartes en maillage arrondi (`cliffMesh`, `triMat`). Grotte gardée en blocs (voulu). Étape 2 FAITE. en maillage continu (remplacer les cubes de `mountainFill`, `cliff` et blocs X ; triplanaire ; 5-6 rochers ; transparence côté caméra).
 3. RELIEF — v284 en ligne (collines douces sur l'herbe libre, `groundY`). FAIT. (sol subdivisé 4×4 par case, `groundY(x,z)` unique, logique 2D inchangée).
-4. PERSOS — EN COURS : (tête chibi -10/15 %, détails) + yeux/bouches qui traversent (v279 : `polygonOffset` sur les yeux dans monglb ; test Blender `/tmp/eyechk/chk.py` : suspects 20, 23, 29, 31, 40, 42, 49, 61, 63, 65, 66, 80, 88, 98, 100).
-5. REFONTE GRAPHIQUE (Bourg + Route 1 d'abord).
+4. PERSOS — v285 en ligne : tête chibi -12 % ; yeux vérifiés (les 9 signalés par le test Blender sont visibles au repos et en attaque). RESTE éventuel : plus de détails sur les corps des persos. (tête chibi -10/15 %, détails) + yeux/bouches qui traversent (v279 : `polygonOffset` sur les yeux dans monglb ; test Blender `/tmp/eyechk/chk.py` : suspects 20, 23, 29, 31, 40, 42, 49, 61, 63, 65, 66, 80, 88, 98, 100).
+5. REFONTE GRAPHIQUE — EN COURS : (Bourg + Route 1 d'abord).
 
 ## Bugs connus / pas testé
 - Fluidité sur un vrai téléphone : jamais testée (pas d'appareil).
 - Les bandes voisines n'ont pas de PNJ (normal) ni de transparence des bâtiments.
 
 ## Prochaine action exacte
-Étape 4 : (a) yeux/bouches qui traversent : relancer le test Blender `/tmp/eyechk/chk.py` s'il existe (sinon le refaire : pour chaque glb 1..103, poser idle + attack, tester si les sommets des matières eye/mouth sont à l'intérieur du corps par lancer de rayon) et corriger à la source dans `outils/monstro-blender/mon/*.py` (décaler/réduire les yeux) ; (b) persos du monde : tête chibi -10/15 % dans gfx.js `chibi()` (échelle du groupe head) + détails.
+Étape 5 : Bourg + Route 1 d'abord. Captures AVANT (`/tmp/blend2.py bourg,8,8 route1,10,40`, TOD=12 et 18, CZ=1.3). Pistes : lumière plus chaude (TODK jour : soleil 0xfff1d8 → plus doré, ciel hémi moins violet ; post `uTint`), herbe plus variée (taches), maisons du Bourg plus détaillées (jardinets, boîtes aux lettres, clôtures), vie (papillons/oiseaux), espaces plus ouverts. Noter avant/après sur 10, publier seulement si ≥ 8.
