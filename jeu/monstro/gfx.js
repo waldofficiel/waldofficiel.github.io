@@ -2087,6 +2087,26 @@ var GFX = (function () {
         if (on > .1) { camShake = Math.max(camShake || 0, .12); if (reach >= 1 && R() < rate) emit(tg.x, tg.y, tg.z, R() < .5 ? 0xffffff : col, 6, 5, .45, 0, .6, .5); }
         if (!hit && reach >= 1) { hit = true; bflash(.22); camShake = Math.max(camShake || 0, .45); bfxBall(tg, col, 0xffffff, 1.3 * sz, .9); ring(tg.x, tg.y - .8, tg.z, col, 4 * sz); } })
       .then(function () { fxGone(L.filter(function (o) { return o.isSprite; })); bfxKill(L.filter(function (o) { return !o.isSprite; })); shotOff(false); }); }
+  // PSY / OMBRE puissants : la scène s'assombrit, un vortex tourne au sol sous la cible (psy = anneaux roses et la cible est soulevée et secouée ; ombre = puits noir d'où sortent des volutes et des mains d'ombre), puis éclatement
+  var FS_VORTEX = 'void main(){ vec2 q = vU - .5; float r = length(q) * 2., an = atan(q.y, q.x); float sw = an + r * 5. - uT * 4.; float f = fb(vec3(cos(sw) * 2., sin(sw) * 2., r * 3. - uT)); float arm = pow(max(0., sin(sw * 3.)), 3.);' +
+    ' float a = smoothstep(1., .55, r) * (arm * .7 + f * .5) * (1. - uK); vec3 c = mix(uC, uC2, smoothstep(.2, .9, r)); gl_FragColor = vec4(c * (1.3 - r * .5), a); }';
+  function mindStrike(ab, db, sz, col, side, kind) {
+    var du = sideSpr(side === 'foe' ? 'me' : 'foe'), dua = du ? UA(du) : null, d0 = dua ? [dua.oy, dua.rz] : null, hd = (du && du.userData.hh) || 1, gy = db.y - .88, L = [], shd = kind === 'shadow';
+    var cq = side === 'foe' ? new T.Vector3(db.x + 2.2 + hd, db.y + .6, db.z + 2.4 + hd * .6) : db.clone().add(new T.Vector3(-2.2, 0, 3.4).normalize().multiplyScalar(hd * 2.7 + 3.4)); cq.y = db.y + 1.5;
+    shot(cq, new T.Vector3(db.x, db.y - 1.2, db.z), true, 7); if (!B.cin) { B.li0 = B.light.intensity; B.fog0 = battle.fog ? battle.fog.color.clone() : null; }
+    var vx = bfxAdd(new T.PlaneGeometry(1, 1), bfxMat(FS_VORTEX, col, shd ? 0x0a0010 : 0xffffff), db.x, gy + .05, db.z); vx.rotation.x = -Math.PI / 2; if (shd) vx.material.blending = T.NormalBlending; L.push(vx);
+    var cr = fxSpr('glow', col, db.x, db.y, db.z + .4, 0); L.push(cr);
+    var ob = shd ? new T.Mesh(new T.SphereGeometry(1, 32, 20), new T.MeshBasicMaterial({ color: 0x0c0016, transparent: true, opacity: 0, depthWrite: false })) : null; if (ob) { ob.position.set(db.x, db.y, db.z + .3); ob.renderOrder = 10; battle.add(ob); L.push(ob); }
+    var lk = 0, pop = false, rg = 0;
+    return tw(1.75, function (k) { var dk = Math.max(0, k - lk); lk = k; var rate = Math.min(1, dk * 45), dm = k < .2 ? k / .2 : k > .85 ? (1 - k) / .15 : 1; dimScene((shd ? .55 : .3) * dm);
+        var g = Math.min(1, k / .3); vx.scale.setScalar((1 + g * 4) * sz * hd * .6); vx.material.uniforms.uT.value = k * 3; vx.material.uniforms.uK.value = k > .8 ? (k - .8) * 5 : 0;
+        if (dua) { var lift = Math.sin(Math.min(1, Math.max(0, (k - .25) / .55)) * Math.PI); dua.oy = d0[0] + lift * (shd ? .25 : .9) * hd; dua.rz = d0[1] + Math.sin(k * 60) * .06 * lift; }
+        if (k > .25 && k < .8) { if (!shd && (rg += dk) > .09) { rg = 0; ring(db.x, db.y + (R() - .3) * hd, db.z + .2, col, (2.5 + R() * 2) * sz); }
+          for (var q = 0; q < 3; q++) { if (R() > rate) continue; var a = R() * 6.28, rr = (.6 + R() * 1.4) * hd; emit(db.x + Math.cos(a) * rr, gy + .1, db.z + Math.sin(a) * rr * .7, shd ? (R() < .6 ? 0x1a0828 : col) : (R() < .5 ? 0xffffff : col), 1, 1.2, .9, shd ? -4 : -2, .3, shd ? .9 : .4); }
+          camShake = Math.max(camShake || 0, .06); }
+        var cg = Math.max(0, Math.min(1, (k - .3) / .45)); cr.scale.setScalar(cg * (shd ? 3.4 : 2.6) * sz * hd * (1 + Math.sin(k * 50) * .1)); cr.material.opacity = cg * .7; if (ob) { ob.scale.setScalar(Math.max(.01, cg * .85 * sz * hd * (1 + Math.sin(k * 37) * .06))); ob.material.opacity = cg * .9; }
+        if (!pop && k > .78) { pop = true; bflash(shd ? .12 : .3); camShake = Math.max(camShake || 0, .5); bfxBall(new T.Vector3(db.x, db.y, db.z), col, shd ? 0x200030 : 0xffffff, 1.6 * sz * hd, .7); emit(db.x, db.y, db.z + .3, col, 30, 6, .7, 0, .6, .6); cr.visible = false; if (ob) ob.visible = false; } })
+      .then(function () { dimScene(0); if (dua) { dua.oy = d0[0]; dua.rz = d0[1]; } fxGone(L.filter(function (o) { return o.isSprite; })); bfxKill(L.filter(function (o) { return !o.isSprite; })); shotOff(false); }); }
   function famFx(f, col, sz, side, ab, db) {
     sz = sz * 1.7; var tg = db, L = [], dir = new T.Vector3().subVectors(db, ab), V = new T.Vector3(), up = 2.2 * sz;
     function ph(d, fn) { return tw(d, fn).then(function () { fxGone(L); L = []; }); }
@@ -2123,6 +2143,7 @@ var GFX = (function () {
       return ph(.8, function (k) { V.lerpVectors(ab, db, Math.min(1, k * 1.2)); wv.position.set(V.x, db.y - .3 + Math.sin(k * 3.14) * .5, V.z + .6); wv.scale.set(3.4 * sz, 2.4 * sz * Math.sin(Math.min(1, k * 1.3) * 3.14 * .5 + .4), 1); wv.material.opacity = .75 * (1 - Math.max(0, k - .7) * 3.3); emit(V.x + (R() - .5) * 2.4 * sz, db.y + .6, V.z + .6, 0xffffff, 3, 1.5, .4, 3, .3); emit(V.x + (R() - .5) * 3 * sz, db.y - .6 + R() * 1.6 * sz, V.z + .9, 0xe8f8ff, 4, 1.2, .6, 2, .4, 1.3); }); }
     if (f === 'blizzard' && sz >= 2.2) return blizzardStrike(ab, db, sz / 1.7, col, side);
     if (f === 'blizzard') return ph(.85, function (k) { for (var i = 0; i < 6; i++) emit(db.x - 3 + R() * 1.5, db.y - 1 + R() * 2.8, db.z + .2 + R(), col, 1, 0, .6, 0, 0); var p = B.pv; for (var j = 0; j < 6; j++) { var q = p[(B.pi - 1 - j + p.length) % p.length]; q.vx = 6 * sz; q.vy = -.6; } if (R() < .3) emit(db.x, db.y, db.z + .5, 0xffffff, 5, 2, .4, 0, .8); });
+    if ((f === 'psy' || f === 'shadow') && sz >= 2) return mindStrike(ab, db, sz / 1.7, col, side, f);
     if (f === 'psy') { var Rg = []; for (var i6 = 0; i6 < 3; i6++) { var rr = new T.Mesh(G('shock', function () { return new T.RingGeometry(.6, .78, 40); }), new T.MeshBasicMaterial({ color: col, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); rr.position.set(db.x, db.y, db.z + .6); rr.quaternion.copy(bcam.quaternion); rr.userData.t0 = i6 * .15; battle.add(rr); Rg.push(rr); L.push(rr); }
       var ud = UA(side === 'foe' ? B.me : B.foe);
       return ph(.8, function (k) { Rg.forEach(function (r) { var t = ((k - r.userData.t0) * 2) % 1; if (k < r.userData.t0) t = 0; r.scale.setScalar((2.6 - t * 2.2) * sz); r.material.opacity = t; }); ud.sx = 1 + Math.sin(k * 40) * .06; ud.sy = 1 - Math.sin(k * 40) * .06; ud.glowC = col; ud.glow = .3 + Math.sin(k * 20) * .2; }).then(function () { ud.sx = ud.sy = 1; ud.glow = 0; }); }
