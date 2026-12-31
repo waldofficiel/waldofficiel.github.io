@@ -23,11 +23,11 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 2. MONTAGNES / FALAISES / ROCHERS — v282 en ligne (montagnes autour des cartes en maillage + vrais rochers). v283 : falaises DANS les cartes en maillage arrondi (`cliffMesh`, `triMat`). Grotte gardée en blocs (voulu). Étape 2 FAITE. en maillage continu (remplacer les cubes de `mountainFill`, `cliff` et blocs X ; triplanaire ; 5-6 rochers ; transparence côté caméra).
 3. RELIEF — v284 en ligne (collines douces sur l'herbe libre, `groundY`). FAIT. (sol subdivisé 4×4 par case, `groundY(x,z)` unique, logique 2D inchangée).
 4. PERSOS — v285 en ligne : tête chibi -12 % ; yeux vérifiés (les 9 signalés par le test Blender sont visibles au repos et en attaque). RESTE éventuel : plus de détails sur les corps des persos. (tête chibi -10/15 %, détails) + yeux/bouches qui traversent (v279 : `polygonOffset` sur les yeux dans monglb ; test Blender `/tmp/eyechk/chk.py` : suspects 20, 23, 29, 31, 40, 42, 49, 61, 63, 65, 66, 80, 88, 98, 100).
-5. REFONTE GRAPHIQUE — EN COURS : v286 en ligne (points noirs de l'herbe supprimés = gros gain partout, lumière de jour plus chaude). Note honnête Bourg/Route 1 : avant 5/10, après ~7/10. v287 : papillons. (Bourg + Route 1 d'abord).
+5. REFONTE GRAPHIQUE — EN COURS : v286 en ligne (points noirs de l'herbe supprimés = gros gain partout, lumière de jour plus chaude). Note honnête Bourg/Route 1 : avant 5/10, après ~7/10. v287 : papillons. v288 : boîtes aux lettres. (Bourg + Route 1 d'abord).
 
 ## Bugs connus / pas testé
 - Fluidité sur un vrai téléphone : jamais testée (pas d'appareil).
 - Les bandes voisines n'ont pas de PNJ (normal) ni de transparence des bâtiments.
 
 ## Prochaine action exacte
-Étape 5 (suite) : Bourg plus détaillé : boîtes aux lettres + petites clôtures de jardin devant les maisons (`buildingFront` / décor du Bourg), herbe : plus de variété de teinte (grandes taches plus claires/foncées dans `groundCanvas`), brume du lointain moins bleue. Captures avec `/tmp/blend2.py` (CZ=1.3, TOD=12 et 18).
+Étape 5 (suite) : Bourg plus détaillé : petites clôtures de jardin, herbe : plus de variété de teinte (grandes taches plus claires/foncées dans `groundCanvas`), brume du lointain moins bleue. Captures avec `/tmp/blend2.py` (CZ=1.3, TOD=12 et 18).
