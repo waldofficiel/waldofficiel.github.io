@@ -872,3 +872,4 @@ Référence visuelle : les remakes 3D récents des jeux de monstres (captures en
 - v287 (Monstro) : PAPILLONS dans les prés (`BFLY`, jusqu'à 9 par carte d'herbe, ailes texturées `wingTex` qui battent, vol de fleur en fleur autour de leur point de départ, posés sur le relief ; pas dans le désert, les Terres, les grottes ni dedans).
 - v288 (Monstro) : boîte aux lettres au coin de chaque maison (`houseDeco` : poteau en bois, boîte arrondie de couleur, drapeau rouge).
 - v289 (Monstro) : brume du lointain plus naturelle dehors (ciel/brume de jour 0xb4dcec au lieu d'un bleu vif, brume repoussée 19 → 47).
+- v290 (Monstro) : petites barrières de jardin blanches le long des côtés des maisons (collées au mur, posées sur le relief), dans `houseDeco`.

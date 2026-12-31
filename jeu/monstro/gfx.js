@@ -236,6 +236,10 @@ var GFX = (function () {
       addBox(mb, .06, .62, .06, wood, 0, .31, 0); var bxm = std([0x3a6ad0, 0xd04040, 0x40a060, 0xe0a030][(b.x * 3 + b.y) % 4]);
       addBox(mb, .17, .14, .26, bxm, 0, .69, 0); var top = new T.Mesh(G('mbtop', function () { return new T.CylinderGeometry(.085, .085, .26, 12, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2); }), bxm); top.position.y = .76; mb.add(top);
       addBox(mb, .015, .14, .05, std(0xe02020), .095, .8, -.06); addBox(mb, .015, .05, .08, std(0xe02020), .095, .86, -.02); }
+    if (K === 'house') { // petite barrière de jardin blanche le long des deux côtés de la maison (collée au mur, ne gêne aucun passage)
+      var pkM = std(0xf6f2ea), rlM = std(0xe8e2d6), d0 = b.y + .15, d1 = fz + .3;
+      [b.x - .16, b.x + b.w + .16].forEach(function (px) { for (var pz = d0; pz <= d1 + .001; pz += .22) { var pk = new T.Mesh(G('picket', function () { var gg = new T.BoxGeometry(.05, .4, .05); gg.translate(0, .2, 0); return gg; }), pkM); pk.position.set(px, groundY(px, pz), pz); pk.castShadow = true; g.add(pk); var tp = new T.Mesh(G('pickTop', function () { var gg = new T.ConeGeometry(.04, .08, 4); gg.rotateY(Math.PI / 4); gg.translate(0, .44, 0); return gg; }), pkM); tp.position.copy(pk.position); g.add(tp); }
+        [.14, .3].forEach(function (ry) { addBox(g, .03, .04, d1 - d0 + .06, rlM, px + (px < b.x ? -.035 : .035), groundY(px, (d0 + d1) / 2) + ry, (d0 + d1) / 2, false); }); }); }
     if (K === 'house') for (var k = 0; k < b.w; k++) { if (k === b.doorX || Math.abs(k - b.doorX) === 0) continue; var bx = b.x + k + .5; var bu = new T.Mesh(G('hbush', function () { return new T.IcosahedronGeometry(.26, 1); }), std(k % 2 ? 0x3f9a44 : 0x4aa84a)); bu.scale.set(1.3, .8, .7); bu.position.set(bx, .2, fz + .16); bu.castShadow = true; g.add(bu); if ((k + b.y) % 2) { var fl2 = new T.Mesh(G('hfl', function () { return new T.IcosahedronGeometry(.06, 0); }), std(FL[(k + b.x) % 5])); fl2.position.set(bx + .1, .38, fz + .25); g.add(fl2); } }
     return g; }
   function buildingFront(b) {
