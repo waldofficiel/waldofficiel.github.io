@@ -10,7 +10,7 @@ Fait le 31/12 avant 15h47 :
 - [x] v300 Tonnerre / Fatal-Foudre : ciel qui s'assombrit, nuage d'orage, éclairs épais qui frappent la cible (captures /tmp/thun.jpg regardées)
 - [x] v301 Séisme : faille + dalles qui se soulèvent ; Blizzard : neige + cristaux qui emprisonnent (captures regardées)
 - [x] v302 Optimisation téléphones : monstros 15× plus rapides à créer (LITE), résolution automatique, ×1,5 max en Minimum (mesuré 3 980 → 267 ms pour 12 monstros)
-- [ ] Optimisation suite : carte (herbe, forêts) sur téléphone faible
+- [x] v304 Optimisation carte Minimum : 4,22 M → 2,0 M triangles/image, 1 212 → 979 appels (sapins allégés, sol 2×2, ombres 1 image sur 2)
 - [x] v303 Rayons puissants (beamStrike)
 - [ ] Autres familles : psy, ombre, dragon, plante, poison, combat, tornade, météores
 - [ ] Vague plus épaisse avec un vrai creux sous le rouleau

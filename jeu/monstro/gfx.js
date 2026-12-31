@@ -55,7 +55,7 @@ var GFX = (function () {
     torch = new T.PointLight(0xffc890, 0, 9, 1.6); world.add(torch);
     buildBattle();
   }
-  window.GCAM = function () { return cam; }; window.GDBG = function () { return { post: postMat, sun: sun, R3: R3 }; };
+  window.GCAM = function () { return cam; }; window.GDBG = function () { return { post: postMat, sun: sun, R3: R3, world: world, battle: battle }; };
   function resize(w, h) { W = w; H = h; R3.setSize(w, h, false); var pr = R3.getPixelRatio(); rt.setSize(w * pr, h * pr); postMat.uniforms.uR.value.set(w * pr, h * pr); cam.aspect = bcam.aspect = w / h; cam.updateProjectionMatrix(); bcam.updateProjectionMatrix(); }
 
   // ---------------------------------------------------------------- MONDE
@@ -345,12 +345,12 @@ var GFX = (function () {
 
   // ---------- SAPINS ET HAUTES HERBES façon remake (étages touffus en dents de scie, touffes de feuilles) ----------
   function pineGeo2(col, v) { var key = 'p2|' + col + '|' + v; if (TREEM[key]) return TREEM[key]; var base = new T.Color(col), dk = base.clone().offsetHSL(.03, .05, -.2), mid = base.clone(), hi = base.clone().offsetHSL(-.04, .06, .17), tip = base.clone().offsetHSL(-.06, .1, .27), L = [], q = new T.Color();
-    var NT = 5; for (var i = 0; i < NT; i++) { var R = (1.02 - i * .17) * (1 + (v % 3) * .03), h = .78, y0 = .5 + i * .43, lob = 9 + (i % 2), cg = new T.ConeGeometry(R, h, 54, 4, true), ps = cg.attributes.position, cols = [];
+    var NT = 5; for (var i = 0; i < NT; i++) { var R = (1.02 - i * .17) * (1 + (v % 3) * .03), h = .78, y0 = .5 + i * .43, lob = 9 + (i % 2), cg = new T.ConeGeometry(R, h, GQ === 0 ? 20 : GQ === 1 ? 36 : 54, GQ === 0 ? 2 : 4, true), ps = cg.attributes.position, cols = [];
       for (var k = 0; k < ps.count; k++) { var x = ps.getX(k), y = ps.getY(k), z = ps.getZ(k), a = Math.atan2(z, x), t = (y + h / 2) / h, lb = Math.pow(Math.max(0, Math.cos(a * lob + i * 1.7 + v)), 2), rr = Math.sqrt(x * x + z * z);
         var grow = 1 + lb * .16 * (1 - t) + (hsh3(Math.round(a * 20), i, v) - .5) * .05; x *= grow; z *= grow; y -= lb * .1 * (1 - t) * (1 - t); ps.setXYZ(k, x, y, z);
         var tt = Math.min(1, t * 1.2); q.copy(dk).lerp(mid, Math.min(1, tt * 1.6)); if (tt > .55) q.lerp(hi, (tt - .55) / .45 * .8); q.lerp(tip, lb * (1 - t) * .55); cols.push(q.r, q.g, q.b); }
       cg.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); cg.computeVertexNormals(); var nm = cg.attributes.normal; for (var n2 = 0; n2 < nm.count; n2++) { nm.setY(n2, nm.getY(n2) * .6 + .45); } cg.translate(0, y0 + h / 2, 0);
-      var bot = new T.CircleGeometry(R * 1.05, 24); bot.rotateX(Math.PI / 2); bot.translate(0, y0 + .02, 0); var bc = []; for (var b = 0; b < bot.attributes.position.count; b++) bc.push(dk.r * .7, dk.g * .7, dk.b * .7); bot.setAttribute('color', new T.Float32BufferAttribute(bc, 3));
+      var bot = new T.CircleGeometry(R * 1.05, GQ === 0 ? 10 : 24); bot.rotateX(Math.PI / 2); bot.translate(0, y0 + .02, 0); var bc = []; for (var b = 0; b < bot.attributes.position.count; b++) bc.push(dk.r * .7, dk.g * .7, dk.b * .7); bot.setAttribute('color', new T.Float32BufferAttribute(bc, 3));
       L.push(cg, bot); }
     return (TREEM[key] = mergeGeos(L)); }
   var TRUNKG = null; function trunkGeo() { if (TRUNKG) return TRUNKG; var pts = [[.2, 0], [.15, .07], [.12, .3], [.1, .7]].map(function (q) { return new T.Vector2(q[0], q[1]); }); return (TRUNKG = new T.LatheGeometry(pts, 9)); }
@@ -1129,7 +1129,7 @@ var GFX = (function () {
     // SOL EN MORCEAUX de 16 cases (chaque morceau a sa texture : envoi au GPU petit à petit) ; normales calculées depuis le relief (pas de couture de lumière)
     var GCH = gt.ch;
     for (var gq = 0; gq < GCH.length; gq++) { if (TB()) yield 'sol-morceau'; var cx0 = GCH[gq][0], cy0 = GCH[gq][1], cw0 = GCH[gq][2], ch0 = GCH[gq][3];
-      var gtx = tex(GCH[gq][4], false); gtx.anisotropy = 4; var sg = REL ? 4 : 1, gpg = new T.PlaneGeometry(cw0, ch0, cw0 * sg, ch0 * sg);
+      var gtx = tex(GCH[gq][4], false); gtx.anisotropy = 4; var sg = REL ? (GQ === 0 ? 2 : 4) : 1, gpg = new T.PlaneGeometry(cw0, ch0, cw0 * sg, ch0 * sg);
       if (REL) { var gpa = gpg.attributes.position, gnm = gpg.attributes.normal, ee = .06;
         for (var gi = 0; gi < gpa.count; gi++) { var wx0 = gpa.getX(gi) + cx0 + cw0 / 2, wz0 = cy0 + ch0 / 2 - gpa.getY(gi), hx0 = (gyL(wx0 + ee, wz0) - gyL(wx0 - ee, wz0)) / (2 * ee), hz0 = (gyL(wx0, wz0 + ee) - gyL(wx0, wz0 - ee)) / (2 * ee), ln0 = Math.hypot(hx0, hz0, 1);
           gpa.setZ(gi, gyL(wx0, wz0)); gnm.setXYZ(gi, -hx0 / ln0, hz0 / ln0, 1 / ln0); } }
@@ -2606,6 +2606,7 @@ var GFX = (function () {
     var pr = Math.max(.6, qPR() * k); if (Math.abs(pr - R3.getPixelRatio()) > .02) { R3.setPixelRatio(pr); resize(W, H); } }
   function render(dt) {
     clock += dt; dynRes(dt);
+    if (GQ === 0 && !window.NOSH2) { R3.shadowMap.autoUpdate = false; DYN.f = (DYN.f || 0) + 1; if (DYN.f % 2 === 0) R3.shadowMap.needsUpdate = true; } else R3.shadowMap.autoUpdate = true; // Minimum : ombres recalculées 1 image sur 2
     for (var i = tweens.length - 1; i >= 0; i--) { var t = tweens[i]; t.t += dt; var k = Math.min(1, t.t / t.d); try { t.f(k); } catch (e) { console.warn('anim', e); k = 1; } if (k >= 1) { tweens.splice(i, 1); if (t.done) t.done(); } }
     waterMats.forEach(function (m) { m.uniforms.t.value = clock; });
     fires.forEach(function (f, i) { var k = 1 + Math.sin(clock * 13 + i * 2.1) * .15 + Math.sin(clock * 7.3 + i) * .1; f.scale.set(k, 1 + (k - 1) * 2, k); });
