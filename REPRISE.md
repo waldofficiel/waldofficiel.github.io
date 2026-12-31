@@ -30,4 +30,6 @@ Les tags ne passent pas par le proxy (403) : on utilise des branches de sauvegar
 - Les bandes voisines n'ont pas de PNJ (normal) ni de transparence des bâtiments.
 
 ## Prochaine action exacte
-Étape 5 (suite) : Bourg plus détaillé : petites clôtures de jardin (houseDeco), herbe : plus de variété de teinte (grandes taches dans `groundCanvas`/`softPaths`). Puis étendre aux autres villes/routes (Ville Frisette, Lagune, Route 2). Captures avec `/tmp/blend2.py` (CZ=1.3, TOD=12 et 18).
+Étape 5 (suite) : Bourg plus détaillé : herbe : plus de variété de teinte (grandes taches dans `groundCanvas`/`softPaths`). Puis étendre aux autres villes/routes (Ville Frisette, Lagune, Route 2). Captures avec `/tmp/blend2.py` (CZ=1.3, TOD=12 et 18).
+
+- 31/12 10h : v290 publiée (barrières de jardin). Reste : variété de teinte de l'herbe, puis Frisette / Lagune / Route 2.
