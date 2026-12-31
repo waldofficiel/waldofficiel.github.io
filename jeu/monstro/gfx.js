@@ -836,11 +836,46 @@ var GFX = (function () {
     GHOSTG.forEach(function (g) { world.remove(g); g.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }); GHOSTG = [];
     var nbs = /[?&]noghost/.test(location.search) ? [] : neighbors(m);
     NBR = nbs.map(function (n) { return [n.ox, n.ox + (n.c1 - n.c0), n.oz, n.oz + (n.r1 - n.r0)]; });
+    GHOSTNB = nbs; LBLEND = 0;
     loadMap0(m, flags);
     nbs.forEach(function (nb) { try { ghostMap(nb, flags); } catch (e) { console.warn('voisin', e); } });
     // l'heure du jour / les fenêtres : on relance l'éclairage pour inclure les maisons voisines
     try { if (TODS) NIGHTM.forEach(function (mm) { mm.emissive.setRGB(TODS.win, TODS.win * .9, TODS.win * .8); }); } catch (e) { }
   }
+  // ===== lumière d'une carte (pour la fondre entre deux cartes voisines) =====
+  var LCUR = null, LNB = [], GHOSTNB = [], LBLEND = 0;
+  function lightOf(m, flags) { var L = {}; var dark = m.dark || m.id === 'base'; var toxNow = m.tox && !flags.fin;
+    L.hemiI = dark ? .22 : m.inside ? .6 : toxNow ? .68 : .5; L.sunI = dark ? .1 : m.inside ? .3 : .8;
+    L.sky = new T.Color(toxNow ? 0xd0b0ff : 0xdfeeff); L.gnd = new T.Color(toxNow ? 0x405030 : 0x6a8a50);
+    L.sun = new T.Color(m.id === 'ville3' ? 0xffc890 : toxNow ? 0xd8ffb0 : 0xfff1d8);
+    L.torchI = dark ? 1.6 : m.wall === 'tower' ? .9 : 0; L.torchC = new T.Color(m.wall === 'tower' || m.tox ? 0xd070ff : 0xffc890); L.torchD = null;
+    var skyC = m.inside ? 0x120c18 : m.id === 'grotte' ? 0x0c0806 : toxNow ? 0x5a4478 : m.tox ? 0xf0b8a0 : m.id === 'ville3' ? (flags.fin ? 0xf8c8a0 : 0xc89070) : 0x9ad4ff;
+    L.bg = new T.Color(skyC); L.fog = m.inside ? null : [new T.Color(skyC), toxNow ? 20 : 16, toxNow ? 42 : 40];
+    L.tint = [m.tox ? .95 : 1, m.tox ? .98 : 1, m.tox ? 1.08 : 1]; L.td = null;
+    if (!m.inside && !dark && !toxNow && m.id !== 'grotte') { var td = TOD(); L.td = td;
+      L.sun.set(m.id === 'ville3' && td.phase === 0 ? 0xffc890 : td.sun); L.sunI *= td.sunI; L.sky.set(td.sky); L.gnd.set(td.gnd); L.hemiI *= td.hemiI;
+      if (td.fog >= 0) { L.bg.set(td.fog); L.fog[0].set(td.fog); }
+      L.tint = td.tint.slice(); L.torchI = td.night ? .9 : 0; L.torchC.set(0xffc890); L.torchD = 7; }
+    return L; }
+  function mixL(A, B, k) { if (!B || k <= 0) return A; var L = {}; function c(a, b) { return a.clone().lerp(b, k); } function n(a, b) { return a + (b - a) * k; }
+    L.hemiI = n(A.hemiI, B.hemiI); L.sunI = n(A.sunI, B.sunI); L.sky = c(A.sky, B.sky); L.gnd = c(A.gnd, B.gnd); L.sun = c(A.sun, B.sun);
+    L.torchI = A.torchI; L.torchC = A.torchC; L.torchD = A.torchD; L.bg = c(A.bg, B.bg);
+    L.fog = A.fog && B.fog ? [c(A.fog[0], B.fog[0]), n(A.fog[1], B.fog[1]), n(A.fog[2], B.fog[2])] : A.fog;
+    L.tint = [n(A.tint[0], B.tint[0]), n(A.tint[1], B.tint[1]), n(A.tint[2], B.tint[2])]; L.td = A.td; return L; }
+  function applyL(L, quick) {
+    hemi.intensity = L.hemiI; sun.intensity = L.sunI; hemi.color.copy(L.sky); hemi.groundColor.copy(L.gnd); sun.color.copy(L.sun);
+    if (!quick) { torch.intensity = L.torchI; torch.color.copy(L.torchC); if (L.torchD) torch.distance = L.torchD; }
+    if (quick && world.background && world.background.isColor) world.background.copy(L.bg); else world.background = new T.Color().copy(L.bg);
+    if (!L.fog) world.fog = null; else if (quick && world.fog) { world.fog.color.copy(L.fog[0]); world.fog.near = L.fog[1]; world.fog.far = L.fog[2]; } else world.fog = new T.Fog(L.fog[0].clone(), L.fog[1], L.fog[2]);
+    postMat.uniforms.uTint.value.set(L.tint[0], L.tint[1], L.tint[2]);
+    if (L.td && !quick) { TODS = L.td; NIGHTM.forEach(function (mm) { mm.emissive.setRGB(L.td.win, L.td.win * .9, L.td.win * .8); }); } }
+  // près d'un bord qui donne sur une carte voisine : la lumière / la brume glissent vers celles d'à côté (moitié-moitié pile sur la limite)
+  function edgeBlend(x, y) { if (!LCUR || !LNB.length || !CURM) return; var best = null, bd = 99, m = CURM;
+    LNB.forEach(function (o) { var sd = o.nb.sd, d = sd === 'w' ? x + .5 : sd === 'e' ? m.w - x - .5 : sd === 'n' ? y + .5 : m.h - y - .5; if (d < bd) { bd = d; best = o; } });
+    var k = best ? Math.max(0, Math.min(.5, .5 * (1 - bd / 5))) : 0;
+    if (Math.abs(k - LBLEND) < .004 && !(k === 0 && LBLEND !== 0)) return; LBLEND = k;
+    var L = mixL(LCUR, best && best.L, k); applyL(L, true);
+    BASEL = [hemi.intensity, sun.intensity, world.fog ? world.fog.near : 0, world.fog ? world.fog.far : 0]; }
   function loadMap0(m, flags) { CURM = m;
     if (!GHOST) { mats.length = 0;
     if (mapG) { world.remove(mapG); mapG.traverse(function (o) { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); }
@@ -1066,23 +1101,9 @@ var GFX = (function () {
       bldFade.push({ b: b, mats: fm, o: 1 });
     });
     if (GHOST) return;
-    // éclairage selon le lieu
-    var dark = m.dark || m.id === 'base'; var toxNow = m.tox && !flags.fin;
-    hemi.intensity = dark ? .22 : m.inside ? .6 : toxNow ? .68 : .5; sun.intensity = dark ? .1 : m.inside ? .3 : .8;
-    hemi.color.set(toxNow ? 0xd0b0ff : 0xdfeeff); hemi.groundColor.set(toxNow ? 0x405030 : 0x6a8a50);
-    sun.color.set(m.id === 'ville3' ? 0xffc890 : toxNow ? 0xd8ffb0 : 0xfff1d8);
-    torch.intensity = dark ? 1.6 : m.wall === 'tower' ? .9 : 0; torch.color.set(m.wall === 'tower' || m.tox ? 0xd070ff : 0xffc890);
-    var skyC = m.inside ? 0x120c18 : m.id === 'grotte' ? 0x0c0806 : toxNow ? 0x5a4478 : m.tox ? 0xf0b8a0 : m.id === 'ville3' ? (flags.fin ? 0xf8c8a0 : 0xc89070) : 0x9ad4ff;
-    world.background = new T.Color(skyC);
-    world.fog = m.inside ? null : new T.Fog(skyC, toxNow ? 20 : 16, toxNow ? 42 : 40);
-    postMat.uniforms.uTint.value.set(m.tox ? .95 : 1, m.tox ? .98 : 1, m.tox ? 1.08 : 1);
-    // heure de la journée (dehors seulement)
-    if (!m.inside && !dark && !toxNow && m.id !== 'grotte') { var td = TOD(); TODS = td;
-      sun.color.set(m.id === 'ville3' && td.phase === 0 ? 0xffc890 : td.sun); sun.intensity *= td.sunI; hemi.color.set(td.sky); hemi.groundColor.set(td.gnd); hemi.intensity *= td.hemiI;
-      if (td.fog >= 0) { world.background = new T.Color(td.fog); world.fog.color.set(td.fog); }
-      postMat.uniforms.uTint.value.set(td.tint[0], td.tint[1], td.tint[2]);
-      NIGHTM.forEach(function (mm) { mm.emissive.setRGB(td.win, td.win * .9, td.win * .8); });
-      torch.intensity = td.night ? .9 : 0; torch.color.set(0xffc890); torch.distance = 7; }
+    // éclairage selon le lieu (calculé par lightOf pour pouvoir le fondre avec la carte voisine près d'un bord)
+    var L0 = lightOf(m, flags); LCUR = L0; applyL(L0);
+    LNB = GHOSTNB.map(function (nb) { return { nb: nb, L: lightOf(nb.N, flags) }; });
     camInit = false; BASEL = [hemi.intensity, sun.intensity, world.fog ? world.fog.near : 0, world.fog ? world.fog.far : 0];
   }
   function removeAt(key) { var o = removable[key]; if (!o) return; tweens.push({ t: 0, d: .45, f: function (k) { o.scale.setScalar((1 - k) * (o.userData.s0 || .6)); o.rotation.y += .3; }, done: function () { mapG.remove(o); } }); o.userData.s0 = o.scale.x; delete removable[key]; }
@@ -1091,6 +1112,7 @@ var GFX = (function () {
     if (inside) { tx = Math.max(Math.min(tx, mw - 3.6), 3.6); if (mw <= 9) tx = mw / 2; if (mh <= 11) tz = Math.min(tz, mh / 2 + .6); else tz = Math.max(Math.min(tz, mh - 3), 3); }
     camT.lerp(new T.Vector3(tx, 0, tz), snap || !camInit ? 1 : Math.min(1, dt * 7)); camInit = true;
     var dist = inside ? 7.2 : 9.4, hgt = inside ? 8.2 : 11.2;
+    if (!inside) edgeBlend(x, y);
     // lieu mystique : plus on s'approche d'un légendaire, plus l'air devient sombre et brumeux
     if (BASEL) { var md = 99; for (var kc in chars) { var cc = chars[kc]; if (cc.visible && cc.userData.aura2 && cc.userData.rune) md = Math.min(md, Math.hypot(cc.position.x - x - .5, cc.position.z - y - .5)); }
       var mk = Math.max(0, Math.min(1, (8 - md) / 4)); MYS += (mk - MYS) * Math.min(1, dt * 2); if (typeof SND !== 'undefined' && !window.BB) { if (MYS > .6 && SND.cur() === (MAP.music || 'town')) SND.music('sanct'); else if (MYS < .25 && SND.cur() === 'sanct') SND.music(MAP.music || 'town'); }
