@@ -3,6 +3,7 @@ var GFX = (function () {
   (function () { var C = THREE.Color.prototype, sh = C.setHex, ss = C.setStyle; C.setHex = function (h) { sh.call(this, h); return this.convertSRGBToLinear(); }; C.setStyle = function (st) { ss.call(this, st); return this.convertSRGBToLinear(); }; })();
   var T = THREE, R3, W = 640, H = 480, rt, postScene, postCam, postMat;
   var world = new T.Scene(), battle = new T.Scene(), cam = new T.PerspectiveCamera(36, 4 / 3, .1, 200), bcam = new T.PerspectiveCamera(40, 4 / 3, .1, 200);
+  var BFLY = [], WINGT = null; function wingTex() { if (WINGT) return WINGT; var c = ART.cv(64, 64), x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); x.ellipse(30, 22, 26, 18, -.3, 0, 7); x.fill(); x.beginPath(); x.ellipse(26, 46, 18, 13, .4, 0, 7); x.fill(); x.fillStyle = 'rgba(40,20,20,.85)'; x.beginPath(); x.arc(40, 18, 5, 0, 7); x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(40,20,20,.7)'; x.beginPath(); x.ellipse(30, 22, 25, 17, -.3, 0, 7); x.stroke(); WINGT = tex(c, false); return WINGT; }
   var WIND = { value: 0 }, SWAY = [], PETALS = null, SHAFTS = [], doorArrows = [], slideDoors = [], spinners = [], bldFade = [], wShake = 0, BASEL = null, MYS = 0, FOCUS = null, HFOC = null;
   // QUALITÉ GRAPHIQUE : 0 = minimum, 1 = normal, 2 = max (gardée sur l'appareil)
   var GQ = (function () { try { var v = localStorage.getItem('mm_gfx'); if (v !== null) return +v; } catch (e) { } return /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent) ? 0 : 1; })();
@@ -1122,6 +1123,14 @@ var GFX = (function () {
       for (var pi = 0; pi < NP; pi++) { ppos[pi * 3] = Math.random() * 24 - 12; ppos[pi * 3 + 1] = Math.random() * 4; ppos[pi * 3 + 2] = Math.random() * 18 - 9; pc2.setHex(m.biome === 'desert' ? 0xe8c890 : [0xffb0d0, 0xffffff, 0x9ad860, 0xffe080][pi % 4]); pcol[pi * 3] = pc2.r; pcol[pi * 3 + 1] = pc2.g; pcol[pi * 3 + 2] = pc2.b; }
       var pgeo = new T.BufferGeometry(); pgeo.setAttribute('position', new T.BufferAttribute(ppos, 3)); pgeo.setAttribute('color', new T.BufferAttribute(pcol, 3));
       PETALS = new T.Points(pgeo, new T.PointsMaterial({ size: .09, vertexColors: true, transparent: true, opacity: .85, depthWrite: false })); PETALS.frustumCulled = false; mapG.add(PETALS); }
+    // PAPILLONS qui volent au-dessus de l'herbe (la vie dans les prés)
+    if (!GHOST) { BFLY = []; window.MM_BFLY = BFLY; } if (!GHOST && !m.inside && !m.dark && !(m.tox && !flags.fin) && m.biome !== 'desert' && m.id !== 'grotte') { var gcells = [];
+      for (var by = 0; by < m.h; by++) for (var bx = 0; bx < m.w; bx++) { var bt = m.rows[by][bx]; if (bt === '.' || bt === 'f' || bt === ',') gcells.push([bx + .5, by + .5]); }
+      var nB = Math.min(GQ === 0 ? 4 : 9, Math.floor(gcells.length / 25)), BC = [0xffd040, 0xff7ab0, 0xffffff, 0x8ad0ff, 0xffa040, 0xc890ff];
+      for (var bi = 0; bi < nB; bi++) { var c0 = gcells[Math.floor(hsh3(bi, 3, 77) * gcells.length)], g = new T.Group(), wm = new T.MeshBasicMaterial({ map: wingTex(), color: BC[bi % BC.length], transparent: true, alphaTest: .4, side: T.DoubleSide, depthWrite: true });
+        var wg = G('bwing', function () { var q = new T.PlaneGeometry(.16, .13); q.translate(.08, 0, 0); q.rotateX(-Math.PI / 2); return q; }), wl = new T.Mesh(wg, wm), wr = new T.Mesh(wg, wm); wr.scale.x = -1;
+        var body = new T.Mesh(G('bbody', function () { return new T.CylinderGeometry(.012, .012, .1, 5).rotateX(Math.PI / 2); }), std(0x302020)); g.add(wl); g.add(wr); g.add(body);
+        g.position.set(c0[0], .5, c0[1]); mapG.add(g); BFLY.push({ g: g, wl: wl, wr: wr, hx: c0[0], hz: c0[1], tx: c0[0], tz: c0[1], ph: bi * 1.7, t: 0 }); } }
     try { penGarden(m); } catch (e) { console.warn(e); }
     // bâtiments
     (m.bld || []).forEach(function (b) {
@@ -1207,6 +1216,10 @@ var GFX = (function () {
     var tt = clock;
     WIND.value = clock; SWAY.forEach(function (g, i) { var u = g.userData.sw; if (!u.r) u.r = [g.rotation.x, g.rotation.z]; var w = Math.sin(clock * 1.3 + u.ph + g.position.x * .3) * .7 + Math.sin(clock * 2.9 + u.ph) * .3; g.rotation.z = u.r[1] + w * u.a; g.rotation.x = u.r[0] + Math.cos(clock * 1.1 + u.ph) * u.a * .5; });
     SHAFTS.forEach(function (sh, i) { sh.material.opacity = .28 + Math.sin(clock * .6 + i * 1.7) * .14; });
+    BFLY.forEach(function (b) { b.t -= dt; var dx = b.tx - b.g.position.x, dz = b.tz - b.g.position.z, d = Math.hypot(dx, dz);
+      if (b.t <= 0 || d < .2) { b.t = 2 + Math.random() * 3; b.tx = b.hx + (Math.random() - .5) * 6; b.tz = b.hz + (Math.random() - .5) * 6; }
+      var sp = Math.min(d, dt * .9); if (d > .01) { b.g.position.x += dx / d * sp; b.g.position.z += dz / d * sp; var ta = Math.atan2(dx, dz), da = ta - b.g.rotation.y; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; b.g.rotation.y += da * Math.min(1, dt * 3); }
+      b.ph += dt * 14; b.g.position.y = groundY(b.g.position.x, b.g.position.z) + .45 + Math.sin(b.ph * .13) * .18; var fl = Math.sin(b.ph) * 1.1; b.wl.rotation.z = fl; b.wr.rotation.z = -fl; });
     if (PETALS) { PETALS.position.set(camT.x, 0, camT.z); var pp = PETALS.geometry.attributes.position; for (var pi2 = 0; pi2 < pp.count; pi2++) { var px2 = pp.getX(pi2) + dt * (1.1 + (pi2 % 5) * .25), py2 = pp.getY(pi2) + Math.sin(clock * 2 + pi2) * dt * .4 - dt * .15, pz2 = pp.getZ(pi2) + Math.sin(clock * .7 + pi2) * dt * .3; if (px2 > 12) px2 -= 24; if (py2 < 0) py2 += 4; pp.setXYZ(pi2, px2, py2, pz2); } pp.needsUpdate = true; }
     slideDoors.forEach(function (d) { var near = Math.abs(x + .5 - (d.cx + .5)) < 1.6 && y > d.cy - 1.5 && y < d.cy + 2.2; d.k += ((near ? 1 : 0) - d.k) * Math.min(1, dt * 7); d.o.position.x = d.x0 + d.q * d.k * .62; });
     doorArrows.forEach(function (a, i) { a.material.opacity = .35 + .35 * Math.sin(tt * 4 + i); a.position.y = .04; });
